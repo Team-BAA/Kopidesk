@@ -167,6 +167,20 @@ to capture the model's raw verdict. An offline compatibility check exercised all
 ten core inputs using test doubles. The model pass rate awaits Bryan's live
 recording. The daily-run integration follows in #27 after the writer handoff.
 
+## 5 December 2026 · #28 Plant-an-error switch
+
+Bryan confirmed `PUT /desks/{desk_id}/demo/plant-an-error` and assigned the React
+button to Adrian. Send `{"enabled": true}` or `{"enabled": false}` and render
+the returned brief. The existing Corrections view labels rows with `planted: true`.
+
+Codex added a test snapshot for each normal edition. First enable changes one
+figure in a copy of a verified draft claim, then sends only its story through
+the checker and repairer. The snapshot is selectable after the number check
+catches the error and the checked repair restores the original figure. Enable
+once and turn it off before the demo to prepare the offline fallback. Subsequent
+enables on that edition select the saved snapshot. Off and Reset cancel a pending
+enable. A 409 indicates a conflicting demo or an unavailable checked repair.
+
 ## Issue #39 · Daily updates to pinned timelines
 
 After checking, the daily run uses the saved article sentences for each matched pin to select new events. The source must state a complete event date on or before the run’s Malaysia date. Each event keeps its source sentence and link. The brief stores the updated thread and each story’s `timeline_event_count` together, before audio. The story page can use a positive count to link to that thread. Unpinned stories get zero. Older snapshots can omit the count.
