@@ -23,6 +23,7 @@ def pipeline(tmp_path, monkeypatch):
     rows = [IngestedArticle(title=brief.stories[0].headline.text, published_at=brief.run_at,
                             article=a) for a in brief.stories[0].articles]
     monkeypatch.setattr(ingestion, "fetch_source", lambda s, _: SourceResult(source_id=s.id, articles=rows))
+    monkeypatch.setattr(daily_run.web_search, "fill_gaps", AsyncMock())
 
     async def select(_, run):
         ids = [a.article.id for a in rows]
