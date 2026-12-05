@@ -45,6 +45,13 @@ def model_verdict(numbers, verdict: Verdict = "supported", article_id="source-a"
     ("0.7%", "百分之零点七"),
     ("US$1.2 billion", "十二亿美元"),
     ("20 kW", "20千瓦"),
+    ("20 kW", "二十千瓦"),
+    ("one trillion", "一万亿"),
+    ("in December", "pada bulan Disember"),
+    ("RM3 per MWh", "RM3/MWh"),
+    ("a million ringgit", "RM1 juta"),
+    ("-RM1 million", "RM-1 juta"),
+    ("105 MW", "one hundred and five megawatts"),
 ])
 def test_equivalent_figures_preserve_support(claim, source):
     result = apply_code_checks(claim, article(source), model_verdict([1]))
@@ -68,6 +75,13 @@ def test_equivalent_figures_preserve_support(claim, source):
     ("1H2026", "1H2027"), ("H1 2026", "H2 2026"),
     ("RM3 per MW", "RM3 million per MW"),
     ("three percentage points", "3%"),
+    ("CAD200", "The budget is pending."), ("CAD 200", "NZD 200"),
+    ("RM3 per MWh", "RM3 per kWh"), ("5 MW", "5 MW/h"),
+    ("10,000", "一万亿"), ("one trillion", "1万"),
+    ("in December", "the campus opens in June"),
+    ("opens on Tuesday", "opens on Wednesday"),
+    ("a billion", "the cost is unknown"), ("-RM1 million", "RM1 million"),
+    ("5 MW", "one hundred and five megawatts"),
 ])
 def test_mismatch_overrides_support_with_a_reason(claim, source):
     result = apply_code_checks(claim, article(source), model_verdict([1]))
