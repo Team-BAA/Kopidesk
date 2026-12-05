@@ -232,3 +232,20 @@ not contribute to the history.
 Bryan chose `source_health[].underperforming` with a default of `false` for older
 briefs. Bryan also approved using that flag for replacement eligibility. The health
 panel already shows the five counts. Adrian owns the visual badge.
+
+## Issue #23 · JavaScript article extraction
+
+During desk approval, select “Render JavaScript” on the accepted feeds that
+need it. The approval API takes their zero-based scorecard indices in
+`javascript_source_indices`. Existing desks default to trafilatura.
+
+On the ingestion machine, install Chromium once with
+`uv run --extra browser python -m playwright install chromium`. Run the desk
+with `uv run --extra browser python -m backend.daily_run DESK_ID` to enable
+Crawl4AI. The ordinary installation still runs every desk. An unavailable
+browser or failed extraction retains the feed summary with summary_only depth.
+The source-health row records the article extractor attempted in this run.
+
+Bryan requested this stretch issue directly. A Chromium fixture loaded a
+separate script to render its article text. Offline tests cover extraction
+selection, original numbered sentences, retries, fallback and SQLite reload.

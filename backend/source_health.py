@@ -107,6 +107,7 @@ async def _source_health(desk: Desk, source: DeskSource, result: SourceResult,
     return SourceHealth(
         source_id=source.id, outlet=source.name, status=status,
         last_fetch=max(attempted, default=None), fallback=fallback, reason=reason,
+        extractor=next((f.extractor for f in result.fetches if f.extractor), None),
         track_record=TrackRecord(
             fetched=len({web_search.article_url(str(a.article.url)) for a in result.articles}), kept=0, passed_checking=0,
             used=0, failures=len(failures),
