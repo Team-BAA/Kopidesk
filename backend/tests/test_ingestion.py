@@ -4,8 +4,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from backend import daily_run, ingestion, selection
-from backend.models import Desk, DeskSource
+from backend import daily_run, ingestion, selection, source_fetch
+from backend.code_checks import apply_code_checks
+from backend.models import Claim, Desk, DeskSource, Evidence, claim_strength
 from backend.source_fetch import SourceUnavailable
 from backend.storage import BriefStore
 
@@ -14,10 +15,61 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RUN_AT = datetime.fromisoformat("2026-12-05T00:15:00+08:00")
 
 
+def mock_complete_responses(monkeypatch, read):
+    def resource(url, *, fresh=False):
+        return source_fetch.PublicResource(url, {}, read(url, fresh=fresh))
+
+    monkeypatch.setattr(source_fetch, "read_public_resource", resource)
+
+
 @pytest.fixture
 def source():
     return DeskSource(id="press", name="Press", language="ms", source_type="trade",
                       url="https://press.test", feed_address="https://press.test/rss")
+
+
+@pytest.mark.parametrize("retry_status,expected_depth,expected_last_sentence", [
+    pytest.param(200, "full_text", "Pengendali menjangka pembinaan fasa kedua akan bermula tahun depan.",
+                 id="complete-retry"),
+    pytest.param(206, "summary_only", "容量为20兆瓦！", id="partial-retry"),
+])
+def test_partial_article_retries_before_assigning_read_depth(
+        source, monkeypatch, tmp_path, retry_status, expected_depth, expected_last_sentence):
+    html = (FIXTURES / "ingestion.html").read_bytes()
+    partial = html.split(b"<p>Pengendali")[0]
+    article_url = "https://press.test/hall"
+
+    def read(url, *, fresh=False):
+        if url == str(source.feed_address):
+            return source_fetch.PublicResource(url, {}, (FIXTURES / "ingestion.xml").read_bytes())
+        assert url == article_url
+        status = retry_status if fresh else 206
+        return source_fetch.PublicResource(url, {}, html if status == 200 else partial, status)
+
+    monkeypatch.setattr(source_fetch, "read_public_resource", read)
+    result = ingestion.fetch_source(source, RUN_AT, since=RUN_AT - timedelta(hours=2))
+    store = BriefStore(tmp_path / "desk.db")
+    desk = Desk(id="test", name="Test", industry="Data centres", company_lens="Operator",
+                regions=[], languages=["ms"], roles=["sales"], sources=[source], watchlist=[],
+                signals=[], exclusions=[], pinned_thread_ids=[])
+    store.save_desk(desk)
+    store.save_ingestion_run(ingestion.IngestionRun(id="run", desk_id=desk.id, run_at=RUN_AT, sources=[result]))
+    saved, = store.load_ingestion_run("run").sources
+    attempts = [f for f in saved.fetches if f.url == article_url]
+    assert [f.attempt for f in attempts] == [1, 2]
+    assert "206" in attempts[0].error
+    assert bool(attempts[1].error) == (retry_status == 206)
+    item, = saved.articles
+    article = item.article
+    assert article.read_depth == expected_depth
+    sentence = article.sentences[-1]
+    assert sentence.text == expected_last_sentence
+    raw = Evidence(article_id=article.id, verdict="supported", sentence_numbers=[sentence.number])
+    evidence = apply_code_checks(sentence.text, article, raw)
+    assert evidence.quote_check_passed and evidence.number_check_passed
+    claim = Claim(id="claim", text=sentence.text, evidence=[evidence])
+    _, checked = claim_strength(claim, {article.id: article})
+    assert checked == (expected_depth == "full_text")
 
 
 def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
@@ -28,7 +80,7 @@ def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
                    "https://press.test/campus": "ingestion.html"}[url]
         return (FIXTURES / fixture).read_bytes()
 
-    monkeypatch.setattr(ingestion, "read_public", read)
+    mock_complete_responses(monkeypatch, read)
     result = ingestion.fetch_source(source, RUN_AT)
     assert len(result.articles) == 2
     assert result.fetches[0].extractor is None
@@ -73,7 +125,7 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
         calls.append(url)
         return responses[url]
 
-    monkeypatch.setattr(ingestion, "read_public", read)
+    mock_complete_responses(monkeypatch, read)
     with pytest.raises(SystemExit, match="approved"):
         daily_run.main(["test"])
     assert calls == []
@@ -122,7 +174,7 @@ def test_seven_day_feed_window(source, monkeypatch):
         b"Thu, 03 Dec 2026", b"Sat, 28 Nov 2026"
     ).replace(b"Wed, 02 Dec 2026 16:14:59 GMT", b"Fri, 27 Nov 2026 16:14:59 GMT")
     article = (FIXTURES / "ingestion.html").read_bytes()
-    monkeypatch.setattr(ingestion, "read_public", lambda url, **kw: feed if url.endswith("/rss") else article)
+    mock_complete_responses(monkeypatch, lambda url, **kw: feed if url.endswith("/rss") else article)
     result = ingestion.fetch_source(source, RUN_AT, start)
     assert [item.published_at for item in result.articles] == [start, RUN_AT - timedelta(minutes=75)]
 

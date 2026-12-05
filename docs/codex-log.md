@@ -245,6 +245,17 @@ Bryan chose `source_health[].underperforming` with a default of `false` for olde
 briefs. Bryan also approved using that flag for replacement eligibility. The health
 panel already shows the five counts. Adrian owns the visual badge.
 
+## Issue #121 · Reject partial article responses
+
+The default article reader checks the HTTP status before sending the body to
+trafilatura. HTTP 206 now triggers a fresh fetch. A successful HTTP 200 retry
+with extractable text can supply full-text evidence. After two partial responses,
+the reader stores the feed summary when available.
+
+Offline tests reproduce both paths with stored RSS and HTML. They reload the
+article from SQLite and verify that only the full-text result can count toward
+the story’s checked claims.
+
 ## Issue #23 · JavaScript article extraction
 
 During desk approval, select “Render JavaScript” on the accepted feeds that

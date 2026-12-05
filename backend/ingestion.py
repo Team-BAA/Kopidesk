@@ -14,6 +14,7 @@ import feedparser
 import trafilatura
 from pydantic import AwareDatetime, Field, HttpUrl
 
+from backend import source_fetch
 from backend.browser_extraction import rendered_article_text
 from backend.models import Article, ArticleExtractor, DeskSource, ReadDepth, Record, Sentence, SourceHealth
 from backend.source_fetch import SourceUnavailable, read_public
@@ -120,9 +121,11 @@ def _recent_entries(feed, feed_url: str, run_at: datetime, cutoff: datetime):
 
 
 def _article_text(url: str, *, fresh: bool) -> str:
-    page = read_public(url, fresh=fresh)
+    page = source_fetch.read_public_resource(url, fresh=fresh)
+    if page.status != 200:
+        raise SourceUnavailable(f"Expected a complete article (HTTP 200), received HTTP {page.status}.")
     try:
-        text = trafilatura.extract(page, url=url, include_comments=False)
+        text = trafilatura.extract(page.body, url=url, include_comments=False)
     except Exception as exc:
         # An extractor failure is local to this article; retain the feed evidence.
         raise SourceUnavailable(f"Article extraction failed: {exc}") from exc
