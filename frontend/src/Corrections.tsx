@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import type { Brief } from "./lib/brief"
 
 type Story = Brief["stories"][number]
@@ -28,7 +29,15 @@ function CorrectionEvidence({ evidence, articles }: {
 }
 
 export default function Corrections({ brief }: { brief: Brief }) {
-  return <section className="end" id="corrections" aria-labelledby="corrections-title" tabIndex={-1}>
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    // The browser can resolve the fragment before the stored brief has loaded.
+    if (window.location.hash === "#corrections") {
+      section.current?.focus({ preventScroll: true })
+      section.current?.scrollIntoView()
+    }
+  }, [])
+  return <section ref={section} className="end" id="corrections" aria-labelledby="corrections-title" tabIndex={-1}>
     <h2 id="corrections-title">Corrections</h2>
     {brief.corrections.length === 0 ? <p>No corrections in this brief.</p> :
       <div>{brief.corrections.map((entry, index) => {
