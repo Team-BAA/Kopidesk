@@ -14,11 +14,15 @@ def malaysia_now() -> datetime:
     return datetime.now(ingestion.MALAYSIA)
 
 
-def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.IngestionRun:
+def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
+              outage_source_id: str | None = None) -> ingestion.IngestionRun:
     desk = store.load_run_desk(desk_id)
     if desk is None:
         raise ValueError(f"No approved desk for {desk_id}.")
-    sources = [ingestion.fetch_source(source, run_at) for source in desk.sources]
+    if outage_source_id is not None and all(s.id != outage_source_id for s in desk.sources):
+        raise ValueError("Outage source is absent from the approved desk.")
+    sources = [ingestion.simulate_outage(source) if source.id == outage_source_id
+               else ingestion.fetch_source(source, run_at) for source in desk.sources]
     run = ingestion.IngestionRun(id=str(uuid4()), desk_id=desk.id, run_at=run_at, sources=sources)
 
     async def process_stories() -> None:
@@ -55,11 +59,13 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
             brief = await repair.check_brief(brief)
             brief.source_health, brief.coverage_footer = writer.coverage(run, selected, brief.stories)
             await timelines.update_pinned_timelines(brief, desk.pinned_thread_ids)
+            if outage_source_id is not None:
+                brief.kind = "outage_test"
             store.save_brief(brief)
         except Exception as exc:
             exc.add_note(f"Brief publication failed. Evidence and thread matches are saved under run {run.id}.")
             raise
-        if brief.stories and anchor_audio.has_checked_content(brief):
+        if outage_source_id is None and brief.stories and anchor_audio.has_checked_content(brief):
             for preset in anchor_audio.AUDIO_PRESETS:
                 await anchor_audio.generate_audio(store, brief, preset)
 

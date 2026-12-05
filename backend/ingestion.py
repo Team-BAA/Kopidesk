@@ -150,6 +150,16 @@ def _with_retry[T](url: str, fetch: Callable[..., T], result: SourceResult) -> T
     return None
 
 
+def simulate_outage(source: DeskSource) -> SourceResult:
+    """Exercise the same two attempts without contacting the disabled feed."""
+    def unavailable(url: str, *, fresh: bool) -> None:
+        raise SourceUnavailable("Simulated outage (test).")
+
+    result = SourceResult(source_id=source.id)
+    _with_retry(str(source.feed_address or source.url), unavailable, result)
+    return result
+
+
 def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
     result = SourceResult(source_id=source.id)
     if source.feed_address is None:

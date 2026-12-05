@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
 from backend.models import Brief, SourceHealth, Story
+from backend.outage_demo import router as outage_router
 from backend.storage import BriefStore, database_path
 from backend.story_questions import StoryAnswer, StoryQuestion, answer_question
 
@@ -69,6 +70,7 @@ def read_audio(digest: str, request: Request) -> Response:
 
 
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
+app.include_router(outage_router)
 app.include_router(approval_router)
 app.include_router(desk_router)
 
