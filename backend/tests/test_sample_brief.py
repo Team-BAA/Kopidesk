@@ -63,3 +63,17 @@ def test_read_endpoints_follow_the_selected_snapshot(tmp_path, monkeypatch, kind
         assert client.get(f"{prefix}/stories/missing").status_code == 404
         assert client.get("/desks/missing/brief").status_code == 404
         assert client.get("/docs").status_code == 200
+
+
+def test_pinned_event_counts_are_in_the_saved_sample_and_old_briefs_still_load(tmp_path):
+    store = BriefStore(tmp_path / "sample.db")
+    sample = load_sample(store)
+    counts = {thread.id: len(thread.events) for thread in sample.threads}
+    assert [s.timeline_event_count for s in sample.stories] == [
+        counts.get(s.thread_id, 0) for s in sample.stories
+    ]
+    legacy = sample.model_dump(mode="json")
+    for story in legacy["stories"]:
+        del story["timeline_event_count"]
+    # Older snapshots did not record which threads were pinned at publication.
+    assert all(s.timeline_event_count is None for s in Brief.model_validate(legacy).stories)

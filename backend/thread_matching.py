@@ -41,7 +41,8 @@ matcher = Agent(
 
 
 async def match_stories(run: IngestionRun, selection: ArticleSelection,
-                        threads: dict[str, Thread], previous: dict[str, StoryMatch]) -> RunMatches:
+                        threads: dict[str, Thread], previous: dict[str, StoryMatch],
+                        pinned_thread_ids: frozenset[str] = frozenset()) -> RunMatches:
     articles = {item.article.id: item for source in run.sources for item in source.articles}
     today = run.run_at.astimezone(MALAYSIA).date()
     candidates = {}
@@ -91,8 +92,9 @@ async def match_stories(run: IngestionRun, selection: ArticleSelection,
 
         update = updates.setdefault(thread_id, Thread(id=thread_id, title=title, story_ids=[], events=[]))
         update.story_ids.append(story_id)
-        if since is None:
-            # The feed dates this report. It does not necessarily date the underlying event.
+        if since is None and thread_id not in pinned_thread_ids:
+            # Pinned timelines require a date in the source text. For other threads,
+            # the feed dates the report itself.
             first = min(items, key=lambda item: item.published_at)
             update.events.append(TimelineEvent(
                 date=first.published_at.astimezone(MALAYSIA).date(),

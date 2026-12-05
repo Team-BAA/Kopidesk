@@ -213,7 +213,8 @@
           ]
         },
         "updated_since": "2023-01-19",
-        "thread_id": "jhb1"
+        "thread_id": "jhb1",
+        "timeline_event_count": 2
       },
       {
         "id": "malaysia-investment",
@@ -314,7 +315,8 @@
           ]
         },
         "updated_since": null,
-        "thread_id": null
+        "thread_id": null,
+        "timeline_event_count": 0
       },
       {
         "id": "power-outlook",
@@ -392,7 +394,8 @@
           ]
         },
         "updated_since": null,
-        "thread_id": null
+        "thread_id": null,
+        "timeline_event_count": 0
       },
       {
         "id": "australian-benchmark",
@@ -477,7 +480,8 @@
           ]
         },
         "updated_since": null,
-        "thread_id": null
+        "thread_id": null,
+        "timeline_event_count": 0
       },
       {
         "id": "singapore-roadmap",
@@ -555,7 +559,8 @@
           ]
         },
         "updated_since": null,
-        "thread_id": null
+        "thread_id": null,
+        "timeline_event_count": 0
       }
     ],
     "threads": [

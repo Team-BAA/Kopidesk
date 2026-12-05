@@ -253,6 +253,10 @@ class BriefStore:
             if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
                 raise ValueError("The stored brief changed. Reload it before recording.")
             # Preserve existing anchor URLs and SQLite rows from #48.
+            # The count is derived from thread events and does not affect narration.
+            # Omit it from the cache key so pre-count recordings remain reusable.
+            for story in snapshot["stories"]:
+                story.pop("timeline_event_count", None)
             cache_key = json.dumps(snapshot, sort_keys=True)
             if preset != "anchor":
                 cache_key = preset + ":" + cache_key

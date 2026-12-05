@@ -151,6 +151,7 @@ class Story(Record):
     disagreements: list[Disagreement]
     draft: WriterDraft
     thread_id: Text | None = None
+    timeline_event_count: NonNegativeInt | None = None  # Absent from older brief snapshots.
 
     @model_validator(mode="after")
     def validate_story(self) -> Self:
