@@ -15,6 +15,10 @@ Copy this folder to the presentation laptop before disconnecting. Play the [90-s
 
 The closing screenshot comes from the approved live edition in [PR #113](https://github.com/Team-BAA/Kopidesk/pull/113). The five data centre captures use the repository’s sample brief and the frontend at commit `5fed43c`. The outage replay used the demo controls with an empty outlet-search response. The setup capture shows the filled form before research. The brief and corrections are sample material assembled from reporting on different dates.
 
+## Preloaded source agreement demo
+
+For the six-minute Malaysia briefing, open the ten-story desk and play its saved British executive bulletin. Every story has two linked articles and locally readable passages. [Load the prepared edition](../demo/malaysia-cross-check/README.md)
+
 ## Run the sample without internet
 
 Prepare once while connected. From the checkout, install the Python dependencies with `uv sync`. From `frontend/`, run `npm ci` and `npm run build` to prepare the matching production assets on the presenter’s laptop.

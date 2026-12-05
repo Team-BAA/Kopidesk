@@ -1,0 +1,1624 @@
+{
+  "desk": {
+    "id": "malaysia-dc-evidence",
+    "name": "Malaysia data centres · prepared briefing",
+    "industry": "Data centres",
+    "company_lens": "Malaysia data centre operator preparing for a capacity-planning meeting",
+    "regions": [
+      "Malaysia"
+    ],
+    "languages": [
+      "en"
+    ],
+    "roles": [
+      "executive",
+      "finance",
+      "sales"
+    ],
+    "sources": [
+      {
+        "id": "bernama",
+        "name": "Bernama",
+        "url": "https://bernama.com/tv/news.php?id=2643470",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "malay-mail",
+        "name": "Malay Mail",
+        "url": "https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "crescendo",
+        "name": "Crescendo Corporation (Bursa filing via KLSE Screener)",
+        "url": "https://cdn.klsescreener.com/v2/announcements/view/11714577",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "the-edge",
+        "name": "The Edge Malaysia",
+        "url": "https://theedgemalaysia.com/node/828218",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "the-star",
+        "name": "The Star",
+        "url": "https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "reuters",
+        "name": "Reuters (via CNA)",
+        "url": "https://www.channelnewsasia.com/asia/malaysia-asks-us-names-firms-import-nvidia-chips-6595596",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "telekom-malaysia",
+        "name": "Telekom Malaysia (Bursa filing)",
+        "url": "https://tm.listedcompany.com/news.html/id/2635312",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "dayone",
+        "name": "DayOne",
+        "url": "https://dayonedc.com/headliners/dayone-expands-water-infrastructure-to-advance-johors-sustainable-growth",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "google",
+        "name": "Google Malaysia",
+        "url": "https://blog.google/intl/en-my/company-news/inside-google/google-investment-malaysia-digital-infrastructure-november-2026/",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "airtrunk",
+        "name": "AirTrunk",
+        "url": "https://airtrunk.com/airtrunk-doubles-down-in-malaysia-with-two-new-hyperscale-campuses-in-johor-bahru/",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "dcd",
+        "name": "Data Center Dynamics",
+        "url": "https://www.datacenterdynamics.com/en/news/airtrunk-to-develop-280mw-of-data-center-capacity-in-johor-malaysia/",
+        "language": "en",
+        "source_type": "trade"
+      }
+    ],
+    "watchlist": [],
+    "signals": [
+      "Utility connection costs",
+      "Power and planning approvals",
+      "Cooling water",
+      "Chip import controls",
+      "Network resilience",
+      "Procurement and expansion"
+    ],
+    "exclusions": [],
+    "pinned_thread_ids": []
+  },
+  "brief": {
+    "id": "malaysia-dc-2026-12-05-ten",
+    "desk_id": "malaysia-dc-evidence",
+    "desk_name": "Malaysia data centres · prepared briefing",
+    "kind": "normal",
+    "run_at": "2026-12-05T09:00:00+08:00",
+    "funnel": {
+      "articles": 20,
+      "sources": 11,
+      "languages": 1,
+      "grouped_stories": 10,
+      "published_stories": 10
+    },
+    "stories": [
+      {
+        "id": "grid-connection",
+        "headline": {
+          "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+          "claim_ids": [
+            "grid-connection-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+            "claim_ids": [
+              "grid-connection-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Which proposed phases still need a utility offer, and which rate does each offer specify?",
+          "finance": "Ask finance to price the connection using the contracted kilowatts before approving the next hall.",
+          "sales": "Which customer quotes depend on connection costs or renewable procurement assumptions?"
+        },
+        "articles": [
+          {
+            "id": "bernama",
+            "source_id": "bernama",
+            "outlet": "Bernama",
+            "url": "https://bernama.com/tv/news.php?id=2643470",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "New data centre projects are now subject to a load connection charge of RM89.64 per kilowatt (kW), up from the previous rate of RM8.50 per kilowatt, according to the Digital Ministry."
+              },
+              {
+                "number": 2,
+                "text": "Furthermore, new projects are now required to meet a minimum 30 per cent renewable energy usage threshold."
+              }
+            ]
+          },
+          {
+            "id": "mail-grid",
+            "source_id": "malay-mail",
+            "outlet": "Malay Mail",
+            "url": "https://www.malaymail.com/news/malaysia/2026/12/04/digital-ministry-malaysias-rm3857b-data-centre-boom-draws-7pc-of-peninsulas-electricity-supply/245836",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "The Digital Ministry said new data centre projects were subject to significantly higher electricity connection charges and renewable energy requirements."
+              },
+              {
+                "number": 2,
+                "text": "In a written parliamentary reply dated December 3, the ministry said new projects were subject to a load connection charge of RM89.64 per kilowatt (kW), more than 10 times the previous rate of RM8.50 per kW."
+              },
+              {
+                "number": 3,
+                "text": "They are also required to meet a minimum renewable energy requirement of 30 per cent."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "grid-connection-1",
+            "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+            "evidence": [
+              {
+                "article_id": "bernama",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-grid",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "grid-connection-2",
+            "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+            "evidence": [
+              {
+                "article_id": "bernama",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-grid",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  3
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+          "summary": [
+            "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects."
+          ],
+          "claims": [
+            {
+              "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+              "article_ids": [
+                "bernama",
+                "mail-grid"
+              ]
+            },
+            {
+              "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+              "article_ids": [
+                "bernama",
+                "mail-grid"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "johor-land-sale",
+        "headline": {
+          "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+          "claim_ids": [
+            "johor-land-sale-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+            "claim_ids": [
+              "johor-land-sale-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Ask the project lead which utility and planning approvals are still open before committing to a handover date.",
+          "finance": "Which deposits or financing commitments depend on closing the land deal?",
+          "sales": "Which customer commitments depend on a power confirmation letter?"
+        },
+        "articles": [
+          {
+            "id": "crescendo",
+            "source_id": "crescendo",
+            "outlet": "Crescendo Corporation (Bursa filing via KLSE Screener)",
+            "url": "https://cdn.klsescreener.com/v2/announcements/view/11714577",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "DISPOSAL OF LAND BY CRESCENDO DEVELOPMENT SDN BHD, A WHOLLY-OWNED SUBSIDIARY OF CCB, TO DIGITAL EDGE DATA CENTERS (MALAYSIA) SDN. BHD."
+              },
+              {
+                "number": 2,
+                "text": "The Board of CCB wishes to announce that the Vendor and the Purchaser had on 1 December 2026, entered into an addendum to the SPA to further extend the SPA Conditional Period for a further period of 6 months, commencing from 10 December 2026 and expiring on 9 June 2027 (inclusive), thus providing the Purchaser additional time to fulfil the outstanding conditions precedent of the SPA, being obtaining:-"
+              },
+              {
+                "number": 3,
+                "text": "(a) the written approval of the Data Centre Task Force for the Purchaser's Proposed Development on the Land; and"
+              },
+              {
+                "number": 4,
+                "text": "(b) the commercial approval letter and any other letter(s) from Tenaga Nasional Berhad confirming power arrangements relating to the Land, to the satisfaction of the Purchaser."
+              }
+            ]
+          },
+          {
+            "id": "edge",
+            "source_id": "the-edge",
+            "outlet": "The Edge Malaysia",
+            "url": "https://theedgemalaysia.com/node/828218",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "In a Bursa filing on Wednesday, the company noted that its subsidiary Crescendo Development Sdn Bhd and Digital Edge have entered into an addendum to the sale and purchase agreement (SPA) on Tuesday, Dec 1."
+              },
+              {
+                "number": 2,
+                "text": "This extends the SPA conditional period from Dec 10, 2026 to June 9, 2027."
+              },
+              {
+                "number": 3,
+                "text": "The extension gives the parties more time to secure written approval from the Data Centre Task Force for the proposed development, as well as a commercial approval letter from Tenaga confirming power arrangements relating to the land."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "johor-land-sale-1",
+            "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+            "evidence": [
+              {
+                "article_id": "crescendo",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "edge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "johor-land-sale-2",
+            "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+            "evidence": [
+              {
+                "article_id": "crescendo",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2,
+                  3,
+                  4
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "edge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  3
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+          "summary": [
+            "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements."
+          ],
+          "claims": [
+            {
+              "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+              "article_ids": [
+                "crescendo",
+                "edge"
+              ]
+            },
+            {
+              "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+              "article_ids": [
+                "crescendo",
+                "edge"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "johor-water",
+        "headline": {
+          "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+          "claim_ids": [
+            "johor-water-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+            "claim_ids": [
+              "johor-water-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "What is our own approved daily allocation, and how much headroom remains on a hot day?",
+          "finance": "Would the next hall need a larger water allocation or a different cooling design?",
+          "sales": "What water headroom can we document before committing capacity to a tenant?"
+        },
+        "articles": [
+          {
+            "id": "star",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Water usage at all 19 data centres in Johor makes up only 1.05% of the state’s total treated production, says state executive councillor Mohamad Fazli Mohamad Salleh."
+              },
+              {
+                "number": 2,
+                "text": "The Johor works, transportation, infrastructure and communications committee chairman said the data centres initially requested a combined water supply of 73.088 million litres per day (MLD), but only 21.277 MLD was approved."
+              }
+            ]
+          },
+          {
+            "id": "mail-water",
+            "source_id": "malay-mail",
+            "outlet": "Malay Mail",
+            "url": "https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "The 19 data centres in Johor consume 21.277 million litres per day (MLD) of treated water, which makes up only 1.05 per cent of the state’s total treated water production, said State Public Works, Transport, Infrastructure and Communications Committee chairman Mohamad Fazli Mohamad Salleh."
+              },
+              {
+                "number": 2,
+                "text": "He explained that the data centres had initially requested 73.088 MLD of water, but a lower volume of 21.277 MLD was approved instead, which makes up 3.35 per cent of the industrial sector’s total water consumption."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "johor-water-1",
+            "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+            "evidence": [
+              {
+                "article_id": "star",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-water",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "johor-water-2",
+            "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+            "evidence": [
+              {
+                "article_id": "star",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-water",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+          "summary": [
+            "The councillor said the water allocation approved for the centres was lower than the volume they requested."
+          ],
+          "claims": [
+            {
+              "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+              "article_ids": [
+                "star",
+                "mail-water"
+              ]
+            },
+            {
+              "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+              "article_ids": [
+                "star",
+                "mail-water"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "chip-importers",
+        "headline": {
+          "text": "Malaysia asked the US to identify companies importing Nvidia chips.",
+          "claim_ids": [
+            "chip-importers-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The trade minister said identifying importers would help Malaysia monitor onward exports.",
+            "claim_ids": [
+              "chip-importers-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Who can identify the importer and end customer for each GPU shipment before installation?",
+          "finance": "Which equipment payments depend on clearance, and when do we need confirmation?",
+          "sales": "Which customer delivery dates depend on GPU shipments still awaiting clearance?"
+        },
+        "articles": [
+          {
+            "id": "chipreuters",
+            "source_id": "reuters",
+            "outlet": "Reuters (via CNA)",
+            "url": "https://www.channelnewsasia.com/asia/malaysia-asks-us-names-firms-import-nvidia-chips-6595596",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Malaysia has asked the United States for a list of companies importing advanced Nvidia chips"
+              },
+              {
+                "number": 2,
+                "text": "prevent their transshipment to other countries"
+              }
+            ]
+          },
+          {
+            "id": "chipstar",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/news/nation/2026/12/01/us-must-list-nvidia-chip-importers-in-m039sia-to-help-monitor-export-restrictions-says-minister",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "provide Malaysia with a list of companies and data centre operators importing Nvidia chips"
+              },
+              {
+                "number": 2,
+                "text": "prevent the chips from being re-exported to other countries"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "chip-importers-1",
+            "text": "Malaysia asked the US to identify companies importing Nvidia chips.",
+            "evidence": [
+              {
+                "article_id": "chipreuters",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 1 December 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "chipstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 1 December 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "chip-importers-2",
+            "text": "The trade minister said identifying importers would help Malaysia monitor onward exports.",
+            "evidence": [
+              {
+                "article_id": "chipreuters",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 1 December 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "chipstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 1 December 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Malaysia asked the US to identify companies importing Nvidia chips.",
+          "summary": [
+            "The trade minister said identifying importers would help Malaysia monitor onward exports."
+          ],
+          "claims": [
+            {
+              "text": "Malaysia asked the US to identify companies importing Nvidia chips.",
+              "article_ids": [
+                "chipreuters",
+                "chipstar"
+              ]
+            },
+            {
+              "text": "The trade minister said identifying importers would help Malaysia monitor onward exports.",
+              "article_ids": [
+                "chipreuters",
+                "chipstar"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "salam-cable",
+        "headline": {
+          "text": "Telekom Malaysia outlined four submarine cable segments for the proposed SALAM project.",
+          "claim_ids": [
+            "salam-cable-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "Its conditional schedule called for phased completion by the first quarter of 2030.",
+            "claim_ids": [
+              "salam-cable-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Which of our carriers already use physically separate routes to customers in East Malaysia?",
+          "finance": "What would a second independent route cost before the proposed cable is available?",
+          "sales": "Which latency or redundancy promises can we demonstrate on routes in service today?"
+        },
+        "articles": [
+          {
+            "id": "tm",
+            "source_id": "telekom-malaysia",
+            "outlet": "Telekom Malaysia (Bursa filing)",
+            "url": "https://tm.listedcompany.com/news.html/id/2635312",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "(SALAM) (PART 1) PROJECT"
+              },
+              {
+                "number": 2,
+                "text": "all four (4) submarine cable segments"
+              },
+              {
+                "number": 3,
+                "text": "completed in phases by the first quarter of 2030, subject to formal acceptance"
+              }
+            ]
+          },
+          {
+            "id": "cablestar",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/business/business-news/2026/11/17/tm-receives-usp-notification-of-approval-for-salam-submarine-cable-project",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "for SALAM submarine cable project"
+              },
+              {
+                "number": 2,
+                "text": "Upon acceptance of the notification"
+              },
+              {
+                "number": 3,
+                "text": "across four submarine cable segments"
+              },
+              {
+                "number": 4,
+                "text": "completed in phases by the first quarter of 2030"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "salam-cable-1",
+            "text": "Telekom Malaysia outlined four submarine cable segments for the proposed SALAM project.",
+            "evidence": [
+              {
+                "article_id": "tm",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 17 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "cablestar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2,
+                  3
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 17 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "salam-cable-2",
+            "text": "Its conditional schedule called for phased completion by the first quarter of 2030.",
+            "evidence": [
+              {
+                "article_id": "tm",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  3
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 17 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "cablestar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2,
+                  4
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 17 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Telekom Malaysia outlined four submarine cable segments for the proposed SALAM project.",
+          "summary": [
+            "Its conditional schedule called for phased completion by the first quarter of 2030."
+          ],
+          "claims": [
+            {
+              "text": "Telekom Malaysia outlined four submarine cable segments for the proposed SALAM project.",
+              "article_ids": [
+                "tm",
+                "cablestar"
+              ]
+            },
+            {
+              "text": "Its conditional schedule called for phased completion by the first quarter of 2030.",
+              "article_ids": [
+                "tm",
+                "cablestar"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "kempas-cooling",
+        "headline": {
+          "text": "DayOne uses treated river water at its Kempas data centre.",
+          "claim_ids": [
+            "kempas-cooling-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "A second phase would expand the Kempas water treatment plant.",
+            "claim_ids": [
+              "kempas-cooling-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "How long could our cooling plant sustain a full hall if its primary water supply stopped?",
+          "finance": "How do our treatment and maintenance costs compare with a utility water contract?",
+          "sales": "What site-level measurements can we share with tenants asking about water resilience?"
+        },
+        "articles": [
+          {
+            "id": "dayone",
+            "source_id": "dayone",
+            "outlet": "DayOne",
+            "url": "https://dayonedc.com/headliners/dayone-expands-water-infrastructure-to-advance-johors-sustainable-growth",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Phase 2 expansion of its Kempas Tech Park Water Treatment Plant"
+              },
+              {
+                "number": 2,
+                "text": "draw and treat river water on-site for data center cooling"
+              }
+            ]
+          },
+          {
+            "id": "waterstar",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/news/nation/2026/11/05/johor-govt-mulls-treating-surplus-water-from-data-centre-ops-for-public-consumption",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "DayOne is using polluted water from Sungai Tebrau, treating it and using it for its operations"
+              },
+              {
+                "number": 2,
+                "text": "Kempas Tech Park Water Treatment Plant Phase Two extension"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "kempas-cooling-1",
+            "text": "DayOne uses treated river water at its Kempas data centre.",
+            "evidence": [
+              {
+                "article_id": "dayone",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 5 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "waterstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 5 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "kempas-cooling-2",
+            "text": "A second phase would expand the Kempas water treatment plant.",
+            "evidence": [
+              {
+                "article_id": "dayone",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 5 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "waterstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 5 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "DayOne uses treated river water at its Kempas data centre.",
+          "summary": [
+            "A second phase would expand the Kempas water treatment plant."
+          ],
+          "claims": [
+            {
+              "text": "DayOne uses treated river water at its Kempas data centre.",
+              "article_ids": [
+                "dayone",
+                "waterstar"
+              ]
+            },
+            {
+              "text": "A second phase would expand the Kempas water treatment plant.",
+              "article_ids": [
+                "dayone",
+                "waterstar"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "google-expansion",
+        "headline": {
+          "text": "Google announced plans to invest US$15 billion in Malaysian digital infrastructure.",
+          "claim_ids": [
+            "google-expansion-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "Its plans included new campuses in Selangor and Negeri Sembilan.",
+            "claim_ids": [
+              "google-expansion-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Which critical facilities shifts would be hardest to cover if hiring accelerates nearby?",
+          "finance": "What retention or training budget would cover the posts with the longest replacement times?",
+          "sales": "Which prospects need local capacity before the announced campuses are available?"
+        },
+        "articles": [
+          {
+            "id": "gblog",
+            "source_id": "google",
+            "outlet": "Google Malaysia",
+            "url": "https://blog.google/intl/en-my/company-news/inside-google/google-investment-malaysia-digital-infrastructure-november-2026/",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "digital infrastructure development in Malaysia, including an investment of US$15 billion"
+              },
+              {
+                "number": 2,
+                "text": "new, planned campuses in Selangor and Negeri Sembilan"
+              }
+            ]
+          },
+          {
+            "id": "gnews",
+            "source_id": "malay-mail",
+            "outlet": "Malay Mail",
+            "url": "https://www.malaymail.com/news/malaysia/2026/11/04/google-commits-additional-us15b-to-malaysia-data-centre-expansion-over-two-years-projects-37000-jobs-as-anwar-hails-investment/241985",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Google will invest an additional US$15 billion (RM61 billion) in Malaysia"
+              },
+              {
+                "number": 2,
+                "text": "expand its data centre infrastructure"
+              },
+              {
+                "number": 3,
+                "text": "new planned campuses in Selangor and Negeri Sembilan"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "google-expansion-1",
+            "text": "Google announced plans to invest US$15 billion in Malaysian digital infrastructure.",
+            "evidence": [
+              {
+                "article_id": "gblog",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 4 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "gnews",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 4 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "google-expansion-2",
+            "text": "Its plans included new campuses in Selangor and Negeri Sembilan.",
+            "evidence": [
+              {
+                "article_id": "gblog",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 4 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "gnews",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  3
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 4 November 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Google announced plans to invest US$15 billion in Malaysian digital infrastructure.",
+          "summary": [
+            "Its plans included new campuses in Selangor and Negeri Sembilan."
+          ],
+          "claims": [
+            {
+              "text": "Google announced plans to invest US$15 billion in Malaysian digital infrastructure.",
+              "article_ids": [
+                "gblog",
+                "gnews"
+              ]
+            },
+            {
+              "text": "Its plans included new campuses in Selangor and Negeri Sembilan.",
+              "article_ids": [
+                "gblog",
+                "gnews"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "utility-approvals",
+        "headline": {
+          "text": "Malaysia’s trade minister said new data centre approvals depend on available water.",
+          "claim_ids": [
+            "utility-approvals-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "He said the government would consult Tenaga Nasional about power availability.",
+            "claim_ids": [
+              "utility-approvals-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Which sites have written confirmation from both the water authority and the electricity utility?",
+          "finance": "Which deposits can we defer until the utilities confirm capacity?",
+          "sales": "Which sales commitments still assume an unconfirmed utility connection date?"
+        },
+        "articles": [
+          {
+            "id": "gateber",
+            "source_id": "bernama",
+            "outlet": "Bernama",
+            "url": "https://bernama.com/tv/news.php?id=2626853",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "state governments must confirm water availability before data centre projects could be considered for approval"
+              },
+              {
+                "number": 2,
+                "text": "input from Tenaga Nasional Bhd (TNB) on electricity supply adequacy"
+              }
+            ]
+          },
+          {
+            "id": "gateedge",
+            "source_id": "the-edge",
+            "outlet": "The Edge Malaysia",
+            "url": "https://theedgemalaysia.com/node/823645",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "States without sufficient water supply will not be allowed to host data centres"
+              },
+              {
+                "number": 2,
+                "text": "electricity availability will be evaluated in consultation with Tenaga Nasional Bhd"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "utility-approvals-1",
+            "text": "Malaysia’s trade minister said new data centre approvals depend on available water.",
+            "evidence": [
+              {
+                "article_id": "gateber",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 28 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "gateedge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 28 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "utility-approvals-2",
+            "text": "He said the government would consult Tenaga Nasional about power availability.",
+            "evidence": [
+              {
+                "article_id": "gateber",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 28 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "gateedge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 28 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Malaysia’s trade minister said new data centre approvals depend on available water.",
+          "summary": [
+            "He said the government would consult Tenaga Nasional about power availability."
+          ],
+          "claims": [
+            {
+              "text": "Malaysia’s trade minister said new data centre approvals depend on available water.",
+              "article_ids": [
+                "gateber",
+                "gateedge"
+              ]
+            },
+            {
+              "text": "He said the government would consult Tenaga Nasional about power availability.",
+              "article_ids": [
+                "gateber",
+                "gateedge"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "local-content",
+        "headline": {
+          "text": "The Digital Ministry said projects approved by Malaysia’s Data Centre Task Force face a 30 per cent local content minimum.",
+          "claim_ids": [
+            "local-content-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The ministry said projects must submit implementation reports every six months.",
+            "claim_ids": [
+              "local-content-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Who owns our local procurement records for the next reporting period?",
+          "finance": "Which orders have supplier records that support our local content calculation?",
+          "sales": "Can we document our local sourcing when a customer includes it in a tender?"
+        },
+        "articles": [
+          {
+            "id": "localber",
+            "source_id": "bernama",
+            "outlet": "Bernama",
+            "url": "https://www.bernama.com/en/region/news.php?id=2620497",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "DCTF are subject to a minimum local content requirement of 30 per cent"
+              },
+              {
+                "number": 2,
+                "text": "project implementation reports that must be submitted every six months"
+              }
+            ]
+          },
+          {
+            "id": "localstar",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/news/nation/2026/10/15/27-data-centre-projects-worth-rm22597bil-approved-under-task-force-says-digital-ministry",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "under the DCTF are also subject to having at least 30% of local domestic content"
+              },
+              {
+                "number": 2,
+                "text": "Implementation Reports, which must be submitted every six months"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "local-content-1",
+            "text": "The Digital Ministry said projects approved by Malaysia’s Data Centre Task Force face a 30 per cent local content minimum.",
+            "evidence": [
+              {
+                "article_id": "localber",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 14 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "localstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 15 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "local-content-2",
+            "text": "The ministry said projects must submit implementation reports every six months.",
+            "evidence": [
+              {
+                "article_id": "localber",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 14 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "localstar",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 15 October 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "The Digital Ministry said projects approved by Malaysia’s Data Centre Task Force face a 30 per cent local content minimum.",
+          "summary": [
+            "The ministry said projects must submit implementation reports every six months."
+          ],
+          "claims": [
+            {
+              "text": "The Digital Ministry said projects approved by Malaysia’s Data Centre Task Force face a 30 per cent local content minimum.",
+              "article_ids": [
+                "localber",
+                "localstar"
+              ]
+            },
+            {
+              "text": "The ministry said projects must submit implementation reports every six months.",
+              "article_ids": [
+                "localber",
+                "localstar"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "airtrunk-johor",
+        "headline": {
+          "text": "AirTrunk planned more than 280 MW of combined IT capacity for its JHB3 and JHB4 campuses in Johor.",
+          "claim_ids": [
+            "airtrunk-johor-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The campus designs call for recycled water in the cooling systems.",
+            "claim_ids": [
+              "airtrunk-johor-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "What portion of competing capacity has a confirmed energisation date?",
+          "finance": "Are we comparing our next phase with a competitor’s funded phase or its full campus design?",
+          "sales": "What can we commit to a tenant today based on commissioned capacity?"
+        },
+        "articles": [
+          {
+            "id": "airtrunk",
+            "source_id": "airtrunk",
+            "outlet": "AirTrunk",
+            "url": "https://airtrunk.com/airtrunk-doubles-down-in-malaysia-with-two-new-hyperscale-campuses-in-johor-bahru/",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "JHB3 and JHB4 will have a combined capacity of more than 280 megawatts (MW) of IT load"
+              },
+              {
+                "number": 2,
+                "text": "cooling systems that utilise 100% recycled water"
+              }
+            ]
+          },
+          {
+            "id": "airdcd",
+            "source_id": "dcd",
+            "outlet": "Data Center Dynamics",
+            "url": "https://www.datacenterdynamics.com/en/news/airtrunk-to-develop-280mw-of-data-center-capacity-in-johor-malaysia/",
+            "language": "en",
+            "source_type": "trade",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "in Johor, JHB3 and JHB4 will offer more than 280MW of IT capacity"
+              },
+              {
+                "number": 2,
+                "text": "use recycled water for their cooling systems."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "airtrunk-johor-1",
+            "text": "AirTrunk planned more than 280 MW of combined IT capacity for its JHB3 and JHB4 campuses in Johor.",
+            "evidence": [
+              {
+                "article_id": "airtrunk",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 30 April 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "airdcd",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 30 April 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "airtrunk-johor-2",
+            "text": "The campus designs call for recycled water in the cooling systems.",
+            "evidence": [
+              {
+                "article_id": "airtrunk",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 30 April 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "airdcd",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Editorial review of the cited passage. Publication: 30 April 2026.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "AirTrunk planned more than 280 MW of combined IT capacity for its JHB3 and JHB4 campuses in Johor.",
+          "summary": [
+            "The campus designs call for recycled water in the cooling systems."
+          ],
+          "claims": [
+            {
+              "text": "AirTrunk planned more than 280 MW of combined IT capacity for its JHB3 and JHB4 campuses in Johor.",
+              "article_ids": [
+                "airtrunk",
+                "airdcd"
+              ]
+            },
+            {
+              "text": "The campus designs call for recycled water in the cooling systems.",
+              "article_ids": [
+                "airtrunk",
+                "airdcd"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "threads": [],
+    "corrections": [],
+    "left_out": [],
+    "talking_points": [
+      "Which proposed phases still need a utility offer, and which rate does each offer specify?",
+      "Ask the project lead which utility and planning approvals are still open before committing to a handover date.",
+      "What is our own approved daily allocation, and how much headroom remains on a hot day?"
+    ],
+    "quiet_day": false,
+    "coverage_footer": "Prepared retrospective from 20 publications dated 30 April–4 December 2026. An editor compared each pair of passages and replayed KopiDesk’s citation and number checks. Both publishers in each pair describe the same underlying event or disclosure. Feed health was not measured.",
+    "source_health": [],
+    "audio": {}
+  }
+}
