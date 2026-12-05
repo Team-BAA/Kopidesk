@@ -133,11 +133,14 @@ def test_writer_publishes_citations_in_rank_order(edition):
 
 
 def test_published_brief_explains_cutoff_once_per_group(edition, monkeypatch):
-    desk, run, selected, _, _, store = edition
+    desk, run, selected, copy, _, store = edition
+    cited = {(c.text, aid) for story in copy.stories for c in story.claims for aid in c.article_ids}
 
     async def recorded_verdicts(claims, article):
-        return {n: Evidence(article_id=article.id, verdict="supported", sentence_numbers=[1],
-                            reason="Supported by the recorded source.") for n in claims}
+        return {n: Evidence(article_id=article.id,
+                            verdict="supported" if (text, article.id) in cited else "not_in_source",
+                            sentence_numbers=[1] if (text, article.id) in cited else [],
+                            reason="Recorded source assessment.") for n, text in claims.items()}
 
     monkeypatch.setattr(claim_checker, "_assess", recorded_verdicts)
     monkeypatch.setattr(daily_run.anchor_audio, "generate_audio", AsyncMock())
@@ -209,6 +212,6 @@ def test_saved_writer_draft_passes_directly_to_checker(edition, monkeypatch):
     monkeypatch.setattr(claim_checker.Runner, "run", review)
     results = asyncio.run(claim_checker.check_story(story.draft, story.articles))
     assert [[e.article_id for e in row] for row in results] == [
-        claim.article_ids for claim in story.draft.claims
+        list(dict.fromkeys([*claim.article_ids, *(a.id for a in story.articles)])) for claim in story.draft.claims
     ]
     assert all(e.verdict == "not_in_source" for row in results for e in row)

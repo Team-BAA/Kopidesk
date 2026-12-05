@@ -33,9 +33,12 @@ def test_switch_edits_one_draft_and_reuses_a_checked_snapshot(saved, monkeypatch
     async def replay(agent, payload, **kwargs):
         reply = Mock()
         if agent is claim_checker.checker:
-            assert json.loads(payload)["sentences"] == [s.model_dump() for s in target.articles[0].sentences]
+            sentences = json.loads(payload)["sentences"]
+            assert sentences in [[s.model_dump() for s in a.sentences] for a in target.articles]
+            cited = sentences == [s.model_dump() for s in target.articles[0].sentences]
             reply.final_output_as.return_value = claim_checker.SourceVerdicts(verdicts=[{
-                "claim_number": 1, "verdict": "supported", "sentence_numbers": [1], "reason": "Stated.",
+                "claim_number": 1, "verdict": "supported" if cited else "not_in_source",
+                "sentence_numbers": [1] if cited else [], "reason": "Assessment from the recorded excerpt.",
             }])
         else:
             assert agent is repair.repairer
@@ -65,7 +68,7 @@ def test_switch_edits_one_draft_and_reuses_a_checked_snapshot(saved, monkeypatch
         assert client.put(url, json={"enabled": True}).json() == demo
         assert client.post(f"/desks/{normal.desk_id}/demo/reset").json() == normal.model_dump(mode="json")
         assert [c.args[0] for c in calls.await_args_list] == [
-            claim_checker.checker, repair.repairer, claim_checker.checker]
+            claim_checker.checker, claim_checker.checker, repair.repairer, claim_checker.checker, claim_checker.checker]
         assert client.put(url, json={"enabled": False}).status_code == 200
         assert store.current_brief(normal.desk_id) == normal
 

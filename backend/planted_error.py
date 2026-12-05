@@ -52,7 +52,7 @@ def choose_claim(normal: Brief, drafts: Brief) -> tuple[int, Story, str, str]:
         for pos, (claim, draft) in enumerate(zip(original.claims, original.draft.claims, strict=True)):
             if claim.id not in approved or approved[claim.id].text != draft.text:
                 continue
-            available = {key for a in original.articles if a.id in draft.article_ids
+            available = {key for a in original.articles
                          for s in a.sentences for key, _ in figures(s.text, cited=True)}
             changed = change_number(draft.text, available)
             if changed and all(c.text != changed for c in original.draft.claims):

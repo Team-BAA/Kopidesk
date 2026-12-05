@@ -34,11 +34,20 @@ async def rewrite_claim(text: str, evidence: list[Evidence], articles: dict[str,
     return reply.final_output_as(Rewrite, raise_if_incorrect_type=True).text
 
 
-def disagreement(text: str, evidence: list[Evidence]) -> Disagreement | None:
-    if len({e.verdict for e in evidence}) < 2:
+def disagreement(text: str, evidence: list[Evidence], articles: dict[str, Article]) -> Disagreement | None:
+    relevant = [e for e in evidence if e.verdict in {"supported", "contradicted"} and e.quote_check_passed]
+    agreeing = {articles[e.article_id].source_id for e in relevant if e.verdict == "supported" and e.number_check_passed}
+    differing = {articles[e.article_id].source_id for e in relevant if e.verdict == "contradicted"}
+    if not any(a != b for a in agreeing for b in differing):
         return None
-    details = "; ".join(f"{e.article_id}: {e.verdict}" for e in evidence)
-    return Disagreement(article_ids=[e.article_id for e in evidence], description=f"{text} ({details})")
+    details = []
+    for e in relevant:
+        if e.verdict == "contradicted":
+            article = articles[e.article_id]
+            passage = " ".join(s.text for s in article.sentences if s.number in e.sentence_numbers)
+            details.append(f'{article.outlet}: “{passage}”')
+    return Disagreement(article_ids=[e.article_id for e in relevant],
+                        description=f'Wording under review: “{text}” ' + " ".join(details))
 
 
 async def check_one_story(original: Story) -> tuple[Story, list[Correction]]:
@@ -52,7 +61,7 @@ async def check_one_story(original: Story) -> tuple[Story, list[Correction]]:
     for claim, draft, initial in zip(story.claims, story.draft.claims, assessments, strict=True):
         text = draft.text
         evidence = initial
-        if diff := disagreement(text, initial):
+        if diff := disagreement(text, initial, articles):
             differences.append(diff)
         if any(e.verdict == "contradicted" for e in initial):
             text = await rewrite_claim(text, initial, articles)
@@ -61,7 +70,7 @@ async def check_one_story(original: Story) -> tuple[Story, list[Correction]]:
                 retry = WriterDraft(headline=text, summary=[], claims=[
                     DraftClaim(text=text, article_ids=draft.article_ids)])
                 evidence, = await claim_checker.check_story(retry, story.articles)
-                if diff := disagreement(text, evidence):
+                if diff := disagreement(text, evidence, articles):
                     if diff not in differences:
                         differences.append(diff)
         if (not text or any(e.verdict == "contradicted" for e in evidence)

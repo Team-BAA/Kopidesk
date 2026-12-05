@@ -13,6 +13,28 @@ type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
 type Events = Brief["threads"][number]["events"]
 
+function Agreement({ articles, checks }: { articles: Map<string, Article>, checks: Citation[][] }) {
+  const agree = new Set<string>(), differ = new Set<string>()
+  let incomplete = false
+  for (const row of checks) {
+    const reviewed = new Set<string>()
+    for (const evidence of row) {
+      const article = articles.get(evidence.article_id)
+      if (!article || evidence.status === "pending") continue
+      reviewed.add(article.id)
+      if (evidence.verdict === "contradicted" && evidence.quote_check_passed) differ.add(article.source_id)
+      if (evidence.verdict === "supported" && evidence.quote_check_passed && evidence.number_check_passed
+          && article.read_depth === "full_text") agree.add(article.source_id)
+    }
+    if (reviewed.size < articles.size) incomplete = true
+  }
+  for (const source of differ) agree.delete(source)
+  return <p className="agreement-count">
+    <strong>{agree.size} {agree.size === 1 ? "source agrees" : "sources agree"}, {differ.size} {differ.size === 1 ? "differs" : "differ"}</strong>
+    {incomplete && <span> · Partial source coverage in this edition</span>}
+  </p>
+}
+
 function EvidenceVerdict({ check, article }: { check: Citation, article: Article }) {
   if (check.status === "pending") return <Chip tone="warn">Awaiting check</Chip>
   if (check.verdict !== "supported") return <Chip tone="bad">{verdicts[check.verdict]}</Chip>
@@ -126,8 +148,8 @@ function Timeline({ events, headline }: { events: Events, headline: string }) {
   </section>
 }
 
-function StoryEvidence({ story, events, endpoint, glosses, language }: {
-  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language,
+function StoryEvidence({ story, events, endpoint, glosses, language, corrections }: {
+  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language, corrections: Brief["corrections"],
 }) {
   const articles = new Map(story.articles.map(article => [article.id, article]))
   return <>
@@ -136,6 +158,23 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
       <p className="evidence-count" lang={language}><StoryLabel story={story} language={language} />
         <ClaimCount story={story} language={language} /></p>
     </header>
+    <section className="end">
+      <h2>Source agreement</h2>
+      <div><Agreement articles={articles} checks={story.claims.map(claim => claim.evidence)} />
+        <p className="source-meta">Each outlet counts once. Agreement requires full-text support for at least one published claim.
+          A conflicting cited passage counts as a difference. Silence counts toward neither.</p>
+        {corrections.filter(c => c.story_id === story.id && c.evidence.some(e => e.verdict === "contradicted")).map((c, i) =>
+          <details key={i}><summary>Before correction · {c.before}</summary>
+            <Agreement articles={articles} checks={[c.evidence]} />
+            {c.evidence.filter(e => e.verdict === "contradicted").map(e => {
+              const source = articles.get(e.article_id)
+              return source && <div key={source.id}><a href={source.url}>{source.outlet}</a>
+                <Passages sentences={source.sentences.filter(s => e.sentence_numbers.includes(s.number))}
+                  language={source.language} glosses={glosses} /></div>
+            })}
+          </details>)}
+      </div>
+    </section>
     <section className="end">
       <h2>Claim evidence</h2>
       <div>{story.claims.map((claim, index) => <details key={claim.id} open={index === 0}>
@@ -220,7 +259,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
     {brief && <EditionRibbon kind={brief.kind} />}
     {language !== "en" && <p lang={language}>{notices[language]}</p>}
     {fallback && <p role="status">Translation unavailable. Showing the checked English original.</p>}
-    {brief && story ? <StoryEvidence story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
+    {brief && story ? <StoryEvidence corrections={brief.corrections} story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}
     </>}

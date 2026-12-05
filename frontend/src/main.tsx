@@ -35,7 +35,8 @@ function StoryCard({ deskId, story, role, eventCount, language }: { deskId: stri
       <h2 lang={language}><a className="story-link" href={storyUrl}>{story.headline.text}</a></h2>
       {story.summary.map((line, i) => {
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
-        const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
+        const cited = new Set(claims.flatMap(claim => claim.evidence.filter(check => check.status === "pending" ||
+          (check.verdict === "supported" && check.quote_check_passed && check.number_check_passed)).map(check => check.article_id)))
         return <p key={i} className="summary" lang={language}>{line.text}{" "}
           <span className="citations">{story.articles.map((article, n) => cited.has(article.id) &&
             <a key={article.id} href={article.url} aria-label={`Source ${n + 1}, ${article.outlet}`} data-outlet={article.outlet}>{n + 1}</a>)}</span>

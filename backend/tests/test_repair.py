@@ -62,7 +62,7 @@ def test_disagreement_and_weakest_claim_control_story_label(tmp_path, monkeypatc
     checked, changes = asyncio.run(repair.check_one_story(story))
     assert [c.label for c in checked.claims] == ["reported", "unconfirmed"]
     assert checked.checked_claim_count == 2 and checked.label == "unconfirmed"
-    assert checked.disagreements and not changes
+    assert not checked.disagreements and not changes  # A silent source does not dispute the claim.
     story.articles[1].read_depth = "web_search"
     checked, _ = asyncio.run(repair.check_one_story(story))
     assert checked.checked_claim_count == 1 and checked.label == "unconfirmed"
@@ -75,3 +75,17 @@ def test_unchanged_rewrite_cannot_overturn_a_contradiction(tmp_path, monkeypatch
     monkeypatch.setattr(repair, "rewrite_claim", AsyncMock(return_value=story.draft.claims[0].text))
     _, changes = asyncio.run(repair.check_one_story(story))
     assert changes[0].after is None and check.await_count == 1
+
+
+def test_uncited_conflict_is_repaired_and_its_original_passage_survives(tmp_path, monkeypatch):
+    story = load_sample(BriefStore(tmp_path / "db")).stories[1]
+    cited, other = story.articles
+    assert story.draft.claims[0].article_ids == [cited.id]
+    before = [verdict(story, "supported"), verdict(story, "contradicted", 1)]
+    after = [verdict(story, "supported"), verdict(story, "not_in_source", 1)]
+    monkeypatch.setattr(repair.claim_checker, "check_story", AsyncMock(side_effect=[[before], [after]]))
+    monkeypatch.setattr(repair, "rewrite_claim", AsyncMock(return_value="AWS described its own investment estimate."))
+    published, changes = asyncio.run(repair.check_one_story(story))
+    assert changes[0].evidence == before and published.claims[0].evidence == after
+    difference, = published.disagreements
+    assert other.outlet in difference.description and other.sentences[0].text in difference.description
