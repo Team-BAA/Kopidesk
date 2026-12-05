@@ -19,11 +19,11 @@ from backend.models import AudioFile
 from backend.storage import BriefStore
 
 
-def wav_clip(frames=40, rate=8000):
+def wav_clip(frames=40, rate=8000, sample=b"\x42\x00"):
     buffer = BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setparams((1, 2, rate, 0, "NONE", "not compressed"))
-        out.writeframes(b"\x42\x00" * frames)
+        out.writeframes(sample * frames)
     return SimpleNamespace(content=buffer.getvalue())
 
 
@@ -150,7 +150,7 @@ def test_daily_audio_uses_only_exact_run_snapshot(setup, monkeypatch):
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
     daily_run.run_daily(store, desk.id, brief.run_at)
     assert speech.await_count > 0
-    assert set(store.load_brief(desk.id, brief.id).audio) == {"anchor", "exec60"}
+    assert set(store.load_brief(desk.id, brief.id).audio) == {"anchor", "exec60", "podcast"}
     assert not store.load_brief(desk.id, "different-run").audio
 
 
@@ -226,3 +226,59 @@ def test_long_quantified_summary_falls_back_to_a_complete_shorter_line(setup):
     lines = asyncio.run(anchor.anchor_script(brief, "exec60"))
     assert lines[1].text.startswith(story.label.capitalize() + ". " + anchor.punctuate(story.headline.text))
     assert len(" ".join(line.text for line in lines).split()) <= anchor.EXEC_WORD_TARGET
+
+
+def test_two_host_podcast_records_checked_dialogue_in_order(setup):
+    store, brief, plan, runner, speech = setup
+    plan.stories[0].transition = "Next."  # No banter before the first headline.
+    audio_kinds = [asyncio.run(anchor.generate_audio(store, brief, preset)) for preset in ("anchor", "exec60")]
+    speech.reset_mock()
+    samples = {"marin": b"\x01\x00", "cedar": b"\x02\x00"}
+    speech.side_effect = lambda **kwargs: wav_clip(sample=samples[kwargs["voice"]])
+    podcast = asyncio.run(anchor.generate_audio(store, brief, "podcast"))
+    calls = [call.kwargs for call in speech.await_args_list]
+    assert calls[0]["voice"] == "marin" and calls[0]["input"] == anchor.PODCAST_NOTICE
+    assert len(calls) == 1 + 2 * len(brief.stories)
+    for i, story in enumerate(brief.stories):
+        host, analyst = calls[1 + i * 2:3 + i * 2]
+        transition = f"{plan.stories[i].transition} " if i and plan.stories[i].transition else ""
+        assert host["input"].startswith(transition + story.label.capitalize() + ". " + story.headline.text)
+        assert host["input"].endswith("?")
+        assert (host["voice"], host["instructions"]) == ("marin", anchor.PODCAST_HOST)
+        assert (analyst["voice"], analyst["instructions"]) == ("cedar", anchor.PODCAST_ANALYST)
+        expected = [story.summary[j].text for j in plan.stories[i].summary_indices]
+        expected.extend(item.description for item in story.disagreements)
+        expected.extend(["Analysis.", story.why_it_matters["executive"]])
+        assert analyst["input"] == " ".join(anchor.punctuate(line) for line in expected)
+    assert len({audio.file for audio in [*audio_kinds, podcast]}) == 3
+    with TestClient(app) as client:
+        data = client.get(f"/desks/{brief.desk_id}/brief").json()
+        assert data["audio"]["podcast"] == podcast.model_dump()
+        with wave.open(BytesIO(client.get(podcast.file).content)) as stream:
+            assert stream.readframes(stream.getnframes()) == b"".join(samples[c["voice"]] * 40 for c in calls)
+    runner.reset_mock()
+    speech.reset_mock()
+    assert asyncio.run(anchor.generate_audio(BriefStore(store.path), brief, "podcast")) == podcast
+    runner.assert_not_called()
+    speech.assert_not_called()
+
+
+def test_podcast_long_answer_keeps_the_analyst_voice(setup):
+    _, brief, *_ = setup
+    brief.stories = brief.stories[:1]
+    sentence = "本地蓬勃發展" * 14 + "。"
+    brief.stories[0].why_it_matters = {"finance": sentence * 25}
+    notice, host, *answer = asyncio.run(anchor.anchor_script(brief, "podcast"))
+    assert notice.speaker == host.speaker == "host" and "finance" in host.text
+    assert len(answer) > 1
+    assert all(s.speaker == "analyst" and len(s.text.encode()) <= anchor.MAX_TEXT_BYTES for s in answer)
+    assert sentence * 25 in "".join(s.text.replace(" ", "") for s in answer)
+
+
+def test_podcast_failure_keeps_existing_recording(setup):
+    store, brief, _, _, speech = setup
+    saved = asyncio.run(anchor.generate_anchor(store, brief))
+    speech.side_effect = [wav_clip(), wav_clip(), ConnectionError("analyst unavailable")]
+    with pytest.raises(ConnectionError, match="analyst unavailable"):
+        asyncio.run(anchor.generate_audio(store, brief, "podcast"))
+    assert store.load_brief(brief.desk_id, brief.id).audio == {"anchor": saved}
