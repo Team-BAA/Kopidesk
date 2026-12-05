@@ -73,31 +73,25 @@ class Article(Record):
     sentences: list[Sentence]
 
 
-class Citation(Record):
+class PendingCitation(Record):
     article_id: Text
-    verdict: Verdict | None  # None until the checker has assessed this source.
+    status: Literal["pending"]
+
+
+class Evidence(Record):
+    article_id: Text
+    status: Literal["assessed"] = "assessed"
+    verdict: Verdict
     sentence_numbers: list[PositiveInt]
     reason: Text | None = None
     quote_check_passed: bool = False
     number_check_passed: bool = False
 
-    @model_validator(mode="after")
-    def validate_pending(self) -> Self:
-        if self.verdict is None and (
-            self.sentence_numbers or self.quote_check_passed or self.number_check_passed
-        ):
-            raise ValueError("Pending citations cannot carry checker results")
-        return self
-
-
-class Evidence(Citation):
-    verdict: Verdict
-
 
 class Claim(Record):
     id: Text
     text: Text
-    evidence: list[Citation] = Field(min_length=1)
+    evidence: list[Evidence | PendingCitation] = Field(min_length=1)
 
 
 class CitedLine(Record):
@@ -128,12 +122,14 @@ def unique_index[T, K: Hashable](items: Sequence[T], key: Callable[[T], K]) -> d
     return index
 
 
-def validate_evidence(evidence: Sequence[Citation], articles: dict[str, Article]) -> None:
+def validate_evidence(evidence: Sequence[Evidence | PendingCitation], articles: dict[str, Article]) -> None:
     unique_index(evidence, lambda check: check.article_id)
     for check in evidence:
         article = articles.get(check.article_id)
         if article is None:
             raise ValueError(f"Unknown evidence article {check.article_id}")
+        if isinstance(check, PendingCitation):
+            continue
         numbers = {s.number for s in article.sentences}
         if not numbers.issuperset(check.sentence_numbers):
             raise ValueError(f"Unknown sentence in article {article.id}")
@@ -176,7 +172,7 @@ class Story(Record):
         verified_sources = set()
         for claim in self.claims:
             validate_evidence(claim.evidence, articles)
-            if any(check.verdict in (None, "contradicted") for check in claim.evidence):
+            if any(isinstance(check, PendingCitation) or check.verdict == "contradicted" for check in claim.evidence):
                 continue
             supported_by = [
                 articles[check.article_id] for check in claim.evidence

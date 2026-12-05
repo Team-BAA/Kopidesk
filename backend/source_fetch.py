@@ -52,16 +52,16 @@ def _fetch(url: str, cache_period: int) -> tuple[int, str, bytes]:
         return response.status, response.headers.get("Location", ""), body
 
 
-def _read(url: str, *, robots: bool = False) -> bytes:
+def _read(url: str, *, robots: bool = False, fresh: bool = False) -> bytes:
     for _ in range(6):
         target = urlsplit(url)
         if not robots:
             policy = RobotFileParser()
-            rules = _read(urljoin(url, "/robots.txt"), robots=True)
+            rules = _read(urljoin(url, "/robots.txt"), robots=True, fresh=fresh)
             policy.parse(rules.decode("utf-8-sig", "replace").splitlines())
             if not policy.can_fetch(USER_AGENT, url):
                 raise SourceUnavailable("Access denied by robots.txt.")
-        status, location, body = _fetch(url, int(time.monotonic() // 300))
+        status, location, body = _fetch(url, time.monotonic_ns() if fresh else int(time.monotonic() // 300))
         if status in {301, 302, 303, 307, 308} and location:
             url = urljoin(target.geturl(), location)
             continue
@@ -74,9 +74,9 @@ def _read(url: str, *, robots: bool = False) -> bytes:
     raise SourceUnavailable("Too many redirects.")
 
 
-def read_public(url: str) -> bytes:
+def read_public(url: str, *, fresh: bool = False) -> bytes:
     try:
-        return _read(url)
+        return _read(url, fresh=fresh)
     except SourceUnavailable:
         raise
     except (ValueError, OSError, urllib3.exceptions.HTTPError) as exc:

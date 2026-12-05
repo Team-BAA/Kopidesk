@@ -261,24 +261,6 @@ export interface components {
         };
         /** @enum {string} */
         BriefKind: "normal" | "outage_test" | "planted_error_test";
-        /** Citation */
-        Citation: {
-            article_id: components["schemas"]["Text"];
-            verdict: components["schemas"]["Verdict"] | null;
-            /** Sentence Numbers */
-            sentence_numbers: number[];
-            reason?: components["schemas"]["Text"] | null;
-            /**
-             * Quote Check Passed
-             * @default false
-             */
-            quote_check_passed: boolean;
-            /**
-             * Number Check Passed
-             * @default false
-             */
-            number_check_passed: boolean;
-        };
         /** CitedLine */
         CitedLine: {
             text: components["schemas"]["Text"];
@@ -290,7 +272,7 @@ export interface components {
             id: components["schemas"]["Text"];
             text: components["schemas"]["Text"];
             /** Evidence */
-            evidence: components["schemas"]["Citation"][];
+            evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
         };
         /** Correction */
         Correction: {
@@ -398,6 +380,12 @@ export interface components {
         /** Evidence */
         Evidence: {
             article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @default assessed
+             * @constant
+             */
+            status: "assessed";
             verdict: components["schemas"]["Verdict"];
             /** Sentence Numbers */
             sentence_numbers: number[];
@@ -437,6 +425,15 @@ export interface components {
         LeftOutItem: {
             title: components["schemas"]["Text"];
             reason: components["schemas"]["Text"];
+        };
+        /** PendingCitation */
+        PendingCitation: {
+            article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
         };
         /** PinnedStory */
         PinnedStory: {

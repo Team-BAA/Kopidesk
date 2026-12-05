@@ -7,8 +7,8 @@ from pydantic import Field
 
 from backend.ingestion import IngestionRun
 from backend.models import (
-    Article, Brief, Citation, CitedLine, Claim, Desk, DraftClaim, Record, Role,
-    SourceHealth, Story, Text, Thread, TrackRecord, WriterDraft, unique_index,
+    Article, Brief, CitedLine, Claim, Desk, DraftClaim, PendingCitation, Record, Role,
+    SourceHealth, Story, Text, Thread, WriterDraft, unique_index,
 )
 from backend.selection import ArticleSelection
 from backend.thread_matching import RunMatches, StoryMatch
@@ -66,45 +66,25 @@ def assemble_story(copy: StoryCopy, articles: list[Article], roles: list[Role], 
         thread_id=match.thread_id, updated_since=match.updated_since,
         disagreements=[], why_it_matters={role: line.text for role, line in analysis.items()},
         claims=[Claim(id=c.id, text=c.text, evidence=[
-            Citation(article_id=aid, verdict=None, sentence_numbers=[]) for aid in c.article_ids
+            PendingCitation(article_id=aid, status="pending") for aid in c.article_ids
         ]) for c in copy.claims],
         draft=WriterDraft(headline=copy.headline.text, summary=[s.text for s in copy.summary],
                           claims=[DraftClaim(text=c.text, article_ids=c.article_ids) for c in copy.claims]),
     )
 
 
-def coverage(desk: Desk, run: IngestionRun, selected: ArticleSelection,
+def coverage(run: IngestionRun, selected: ArticleSelection,
              stories: list[Story]) -> tuple[list[SourceHealth], str]:
-    outlets = {s.id: s.name for s in desk.sources}
     kept = {aid for group in selected.stories for aid in group}
     used = {c.article_id for story in stories for claim in story.claims for c in claim.evidence}
+    by_source = {source.source_id: {item.article.id for item in source.articles}
+                 for source in run.sources}
     health = []
-    for source in run.sources:
-        # Watchlist search can discover outlets outside the approved feed list.
-        if source.source_id not in outlets:
-            continue
-        errors = [fetch.error for fetch in source.fetches if fetch.error]
-        articles = [item.article for item in source.articles]
-        status = "ok"
-        if errors or not source.fetches:
-            reached = any(f.error is None for f in source.fetches)
-            status = "degraded" if reached or articles else "down"
-        depths = {article.read_depth for article in articles}
-        fallbacks = [depth for depth in ("summary_only", "web_search") if depth in depths]
-        ids = {a.id for a in articles}
-        health.append(SourceHealth(
-            source_id=source.source_id, outlet=outlets[source.source_id], status=status,
-            last_fetch=run.run_at if any(f.url for f in source.fetches) else None,
-            reason=errors[0] if errors else None, fallback=", ".join(fallbacks) or None,
-            track_record=TrackRecord(fetched=len(ids), kept=len(ids & kept), used=len(ids & used),
-                                     passed_checking=0, failures=len(errors)),
-        ))
-    ok = sum(s.status == "ok" for s in health)
-    parts = [f"{ok} of {len(health)} sources OK."]
-    for status, description in (("down", "Unavailable"), ("degraded", "Degraded")):
-        names = [s.outlet for s in health if s.status == status]
-        if names:
-            parts.append(f"{description}: {', '.join(names)}.")
+    for row in run.source_health:
+        ids = by_source.get(row.source_id, set())
+        counts = row.track_record.model_copy(update={"kept": len(ids & kept), "used": len(ids & used)})
+        health.append(row.model_copy(update={"track_record": counts}))
+    parts = [run.coverage_footer] if run.coverage_footer else []
     web_only = sum(all(a.read_depth == "web_search" for a in s.articles) for s in stories)
     parts.append(f"{web_only} published {'story' if web_only == 1 else 'stories'} found only through web search.")
     if run.search_errors:
@@ -140,7 +120,7 @@ async def write_brief(desk: Desk, run: IngestionRun, selected: ArticleSelection,
         stories = [assemble_story(by_story[m.story_id], groups[m.story_id], desk.roles, m) for m in ranked]
         talking_points = copy.talking_points
 
-    health, footer = coverage(desk, run, selected, stories)
+    health, footer = coverage(run, selected, stories)
     return Brief(
         id=run.id, desk_id=desk.id, desk_name=desk.name, run_at=run.run_at, kind="normal",
         funnel=selected.funnel.model_copy(update={"published_stories": len(stories)}),

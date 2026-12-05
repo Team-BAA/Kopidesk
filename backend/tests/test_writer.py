@@ -61,6 +61,7 @@ def edition(tmp_path, monkeypatch):
         draft.story_id = match.story_id
     monkeypatch.setattr(thread_matching, "match_stories", AsyncMock(return_value=matches))
     monkeypatch.setattr(web_search, "fill_gaps", AsyncMock())
+    monkeypatch.setattr(web_search, "search_news", AsyncMock(return_value=[]))
     copy = writer.EditionCopy(stories=list(reversed(copies)), talking_points=sample.talking_points)
     response = Mock()
     response.final_output_as.return_value = copy
@@ -98,9 +99,9 @@ def test_writer_publishes_citations_in_rank_order(edition):
         assert story.label == "unconfirmed" and story.checked_claim_count == 0
         assert set(story.why_it_matters) == set(desk.roles)
         assert [c.text for c in story.claims] == [c.text for c in story.draft.claims]
-        assert all(c.verdict is None and not c.sentence_numbers
+        assert all(c.model_dump() == {"article_id": c.article_id, "status": "pending"}
                    for claim in story.claims for c in claim.evidence)
-    assert "Unavailable: Offline News" in saved.coverage_footer
+    assert "Offline News: down" in saved.coverage_footer
     assert "1 published story found only through web search" in saved.coverage_footer
     record = next(s.track_record for s in saved.source_health if s.source_id == "dcd")
     assert (record.kept, record.used, record.passed_checking) == (2, 1, 0)

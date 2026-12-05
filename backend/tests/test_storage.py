@@ -144,7 +144,7 @@ def test_quiet_day_belongs_to_an_existing_desk(tmp_path, sample):
 def test_writer_citation_has_no_checker_result(tmp_path, sample):
     story = sample["brief"]["stories"][0]
     claim = story["claims"][0]
-    pending = {"article_id": "report", "verdict": None, "sentence_numbers": []}
+    pending = {"article_id": "report", "status": "pending"}
     claim["evidence"].append(pending)
     # Even with a supported first source, a pending second source is still unchecked.
     story["label"] = "unconfirmed"
@@ -157,7 +157,8 @@ def test_writer_citation_has_no_checker_result(tmp_path, sample):
     store.save_brief(brief)
     assert store.current_brief(brief.desk_id) == brief
 
-    for change in ({"article_id": "unknown"}, {"sentence_numbers": [1]},
+    for change in ({"article_id": "unknown"}, {"verdict": None}, {"verdict": "supported"},
+                   {"sentence_numbers": [1]},
                    {"quote_check_passed": True}, {"number_check_passed": True}):
         claim["evidence"][-1] = {**pending, **change}
         with pytest.raises(ValidationError):

@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from backend.desk_approval import router as approval_router
@@ -58,6 +58,14 @@ async def ask_story(question: StoryQuestion, story: Annotated[Story, Depends(rea
 @app.get("/desks/{desk_id}/source-health")
 def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
     return brief.source_health
+
+
+@app.get("/desks/audio/{digest}.wav", include_in_schema=False)
+def read_audio(digest: str, request: Request) -> Response:
+    wav = request.app.state.brief_store.read_anchor_wav(digest)
+    if wav is None:
+        raise HTTPException(404, "Audio recording not found.")
+    return Response(content=wav, media_type="audio/wav")
 
 
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.

@@ -2,9 +2,11 @@
 
 import re
 from calendar import timegm
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from io import BytesIO
+from typing import Literal
 from urllib.parse import urldefrag, urljoin
 from uuid import NAMESPACE_URL, uuid5
 
@@ -12,7 +14,7 @@ import feedparser
 import trafilatura
 from pydantic import AwareDatetime, Field, HttpUrl
 
-from backend.models import Article, DeskSource, ReadDepth, Record, Sentence
+from backend.models import Article, DeskSource, ReadDepth, Record, Sentence, SourceHealth
 from backend.source_fetch import SourceUnavailable, read_public
 
 
@@ -27,6 +29,9 @@ class IngestedArticle(Record):
 
 
 class FetchOutcome(Record):
+    kind: Literal["fetch", "outlet_search"] = "fetch"
+    attempted_at: AwareDatetime | None = None
+    attempt: int = 1
     url: str | None
     error: str | None = None
 
@@ -42,6 +47,8 @@ class IngestionRun(Record):
     desk_id: str
     run_at: AwareDatetime
     sources: list[SourceResult]
+    source_health: list[SourceHealth] = Field(default_factory=list)
+    coverage_footer: str = ""
     search_errors: dict[str, str] = Field(default_factory=dict)
 
 
@@ -110,8 +117,8 @@ def _recent_entries(feed, feed_url: str, run_at: datetime):
         yield entry, str(url), posted
 
 
-def _article_text(url: str) -> str:
-    page = read_public(url)
+def _article_text(url: str, *, fresh: bool) -> str:
+    page = read_public(url, fresh=fresh)
     try:
         text = trafilatura.extract(page, url=url, include_comments=False)
     except Exception as exc:
@@ -122,33 +129,42 @@ def _article_text(url: str) -> str:
     return text
 
 
+def _feed(url: str, *, fresh: bool):
+    body = read_public(url, fresh=fresh)
+    feed = feedparser.parse(BytesIO(body.lstrip()), response_headers={
+        "content-location": url, "content-type": "application/xml",
+    })
+    if not feed.version or (feed.bozo and not feed.entries):
+        raise SourceUnavailable("Could not parse an RSS or Atom feed.")
+    return feed
+
+
+def _with_retry[T](url: str, fetch: Callable[..., T], result: SourceResult) -> T | None:
+    for attempt in (1, 2):
+        outcome = FetchOutcome(url=url, attempt=attempt, attempted_at=datetime.now(UTC))
+        result.fetches.append(outcome)
+        try:
+            return fetch(url, fresh=attempt == 2)
+        except SourceUnavailable as exc:
+            outcome.error = str(exc)
+    return None
+
+
 def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
     result = SourceResult(source_id=source.id)
     if source.feed_address is None:
         result.fetches.append(FetchOutcome(url=None, error="Missing feed address."))
         return result
     feed_url = str(source.feed_address)
-    try:
-        body = read_public(feed_url)
-        feed = feedparser.parse(BytesIO(body.lstrip()), response_headers={
-            "content-location": feed_url, "content-type": "application/xml",
-        })
-        if not feed.version or (feed.bozo and not feed.entries):
-            raise SourceUnavailable("Could not parse an RSS or Atom feed.")
-    except SourceUnavailable as exc:
-        result.fetches.append(FetchOutcome(url=feed_url, error=str(exc)))
+    feed = _with_retry(feed_url, _feed, result)
+    if feed is None:
         return result
-    result.fetches.append(FetchOutcome(url=feed_url))
     for entry, url, posted in _recent_entries(feed, feed_url, run_at):
-        outcome = FetchOutcome(url=url)
-        try:
-            text = _article_text(url)
-            depth = "full_text"
-        except SourceUnavailable as exc:
-            outcome.error = str(exc)
+        text = _with_retry(url, _article_text, result)
+        depth = "full_text"
+        if text is None:
             text = _summary(entry)
             depth = "summary_only"
-        result.fetches.append(outcome)
         sentences = numbered_sentences(text)
         if not sentences:
             continue

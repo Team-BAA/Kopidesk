@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import ingestion, selection, thread_matching, web_search, writer
+from backend import anchor_audio, ingestion, selection, source_health, thread_matching, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -24,6 +24,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
     async def process_stories() -> None:
         if desk.watchlist:
             await web_search.fill_gaps(desk, run)
+        await source_health.record_health(desk, run)
         store.save_ingestion_run(run)
         try:
             selected = await selection.select_articles(desk, run)
@@ -47,6 +48,11 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         except Exception as exc:
             exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
             raise
+
+        # The writer and checker publish this run's brief before the final audio step.
+        brief = store.load_brief(desk_id, run.id)
+        if brief is not None and brief.stories and anchor_audio.has_checked_content(brief):
+            await anchor_audio.generate_anchor(store, brief)
 
     asyncio.run(process_stories())
     return run

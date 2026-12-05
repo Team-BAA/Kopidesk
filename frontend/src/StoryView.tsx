@@ -11,7 +11,7 @@ const languages = { en: "English", ms: "Malay", zh: "Chinese" }
 const readDepths = { full_text: "Full text", summary_only: "Summary only", web_search: "Web search" }
 
 function evidenceLabel(check: Citation, article: Article) {
-  if (check.verdict === null) return "Awaiting check"
+  if (check.status === "pending") return "Awaiting check"
   if (check.verdict === "contradicted") return "Contradicted"
   if (check.verdict === "not_in_source") return "Not in source"
   if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
@@ -109,14 +109,14 @@ function StoryEvidence({ story, endpoint }: { story: Story, endpoint: string }) 
         {claim.evidence.map(check => {
           const article = articles.get(check.article_id)
           if (!article) return <p key={check.article_id}>Source unavailable.</p>
-          const sentences = article.sentences.filter(sentence => check.sentence_numbers.includes(sentence.number))
+          const sentences = check.status === "pending" ? [] : article.sentences.filter(sentence => check.sentence_numbers.includes(sentence.number))
           return <div className="claim-source" key={article.id}>
             <div className="evidence-byline"><a href={article.url}>{article.outlet}</a>
               <span>{evidenceLabel(check, article)}</span></div>
             <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p>
             <Passages sentences={sentences} language={article.language} />
-            {check.verdict !== null && !sentences.length && <p>No sentence cited.</p>}
-            {check.reason && <p className="evidence-reason">{check.reason}</p>}
+            {check.status !== "pending" && !sentences.length && <p>No sentence cited.</p>}
+            {check.status !== "pending" && check.reason && <p className="evidence-reason">{check.reason}</p>}
           </div>
         })}
       </details>)}
