@@ -1,0 +1,546 @@
+{
+  "desk": {
+    "id": "malaysia-dc-evidence",
+    "name": "Malaysia data centres · prepared briefing",
+    "industry": "Data centres",
+    "company_lens": "Malaysia data centre operator preparing for a capacity-planning meeting",
+    "regions": [
+      "Malaysia"
+    ],
+    "languages": [
+      "en"
+    ],
+    "roles": [
+      "executive",
+      "finance",
+      "sales"
+    ],
+    "sources": [
+      {
+        "id": "bernama",
+        "name": "Bernama",
+        "url": "https://bernama.com/tv/news.php?id=2643470",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "malay-mail",
+        "name": "Malay Mail",
+        "url": "https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "crescendo",
+        "name": "Crescendo Corporation (Bursa filing via KLSE Screener)",
+        "url": "https://cdn.klsescreener.com/v2/announcements/view/11714577",
+        "language": "en",
+        "source_type": "primary"
+      },
+      {
+        "id": "the-edge",
+        "name": "The Edge Malaysia",
+        "url": "https://theedgemalaysia.com/node/828218",
+        "language": "en",
+        "source_type": "general"
+      },
+      {
+        "id": "the-star",
+        "name": "The Star",
+        "url": "https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told",
+        "language": "en",
+        "source_type": "general"
+      }
+    ],
+    "watchlist": [],
+    "signals": [
+      "Utility connection costs",
+      "Power and planning approvals",
+      "Cooling water"
+    ],
+    "exclusions": [],
+    "pinned_thread_ids": []
+  },
+  "brief": {
+    "id": "malaysia-dc-2026-12-05",
+    "desk_id": "malaysia-dc-evidence",
+    "desk_name": "Malaysia data centres · prepared briefing",
+    "kind": "normal",
+    "run_at": "2026-12-05T08:00:00+08:00",
+    "funnel": {
+      "articles": 6,
+      "sources": 5,
+      "languages": 1,
+      "grouped_stories": 3,
+      "published_stories": 3
+    },
+    "stories": [
+      {
+        "id": "grid-connection",
+        "headline": {
+          "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+          "claim_ids": [
+            "grid-connection-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+            "claim_ids": [
+              "grid-connection-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Which proposed phases still need a utility offer, and which rate does each offer specify?",
+          "finance": "Ask finance to price the connection using the contracted kilowatts before approving the next hall.",
+          "sales": "Which customer quotes depend on connection costs or renewable procurement assumptions?"
+        },
+        "articles": [
+          {
+            "id": "bernama",
+            "source_id": "bernama",
+            "outlet": "Bernama",
+            "url": "https://bernama.com/tv/news.php?id=2643470",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "New data centre projects are now subject to a load connection charge of RM89.64 per kilowatt (kW), up from the previous rate of RM8.50 per kilowatt, according to the Digital Ministry."
+              },
+              {
+                "number": 2,
+                "text": "Furthermore, new projects are now required to meet a minimum 30 per cent renewable energy usage threshold."
+              }
+            ]
+          },
+          {
+            "id": "mail-grid",
+            "source_id": "malay-mail",
+            "outlet": "Malay Mail",
+            "url": "https://www.malaymail.com/news/malaysia/2026/12/04/digital-ministry-malaysias-rm3857b-data-centre-boom-draws-7pc-of-peninsulas-electricity-supply/245836",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "The Digital Ministry said new data centre projects were subject to significantly higher electricity connection charges and renewable energy requirements."
+              },
+              {
+                "number": 2,
+                "text": "In a written parliamentary reply dated December 3, the ministry said new projects were subject to a load connection charge of RM89.64 per kilowatt (kW), more than 10 times the previous rate of RM8.50 per kW."
+              },
+              {
+                "number": 3,
+                "text": "They are also required to meet a minimum renewable energy requirement of 30 per cent."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "grid-connection-1",
+            "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+            "evidence": [
+              {
+                "article_id": "bernama",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-grid",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "grid-connection-2",
+            "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+            "evidence": [
+              {
+                "article_id": "bernama",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-grid",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  3
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+          "summary": [
+            "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects."
+          ],
+          "claims": [
+            {
+              "text": "Malaysia’s Digital Ministry reported a load connection charge of RM89.64 per kilowatt for new data centre projects.",
+              "article_ids": [
+                "bernama",
+                "mail-grid"
+              ]
+            },
+            {
+              "text": "The ministry also reported a minimum renewable energy requirement of 30 per cent for new projects.",
+              "article_ids": [
+                "bernama",
+                "mail-grid"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "johor-land-sale",
+        "headline": {
+          "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+          "claim_ids": [
+            "johor-land-sale-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+            "claim_ids": [
+              "johor-land-sale-2"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Ask the project lead which utility and planning approvals are still open before committing to a handover date.",
+          "finance": "Which deposits or financing commitments depend on closing the land deal?",
+          "sales": "Which customer commitments depend on a power confirmation letter?"
+        },
+        "articles": [
+          {
+            "id": "crescendo",
+            "source_id": "crescendo",
+            "outlet": "Crescendo Corporation (Bursa filing via KLSE Screener)",
+            "url": "https://cdn.klsescreener.com/v2/announcements/view/11714577",
+            "language": "en",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "DISPOSAL OF LAND BY CRESCENDO DEVELOPMENT SDN BHD, A WHOLLY-OWNED SUBSIDIARY OF CCB, TO DIGITAL EDGE DATA CENTERS (MALAYSIA) SDN. BHD."
+              },
+              {
+                "number": 2,
+                "text": "The Board of CCB wishes to announce that the Vendor and the Purchaser had on 1 December 2026, entered into an addendum to the SPA to further extend the SPA Conditional Period for a further period of 6 months, commencing from 10 December 2026 and expiring on 9 June 2027 (inclusive), thus providing the Purchaser additional time to fulfil the outstanding conditions precedent of the SPA, being obtaining:-"
+              },
+              {
+                "number": 3,
+                "text": "(a) the written approval of the Data Centre Task Force for the Purchaser's Proposed Development on the Land; and"
+              },
+              {
+                "number": 4,
+                "text": "(b) the commercial approval letter and any other letter(s) from Tenaga Nasional Berhad confirming power arrangements relating to the Land, to the satisfaction of the Purchaser."
+              }
+            ]
+          },
+          {
+            "id": "edge",
+            "source_id": "the-edge",
+            "outlet": "The Edge Malaysia",
+            "url": "https://theedgemalaysia.com/node/828218",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "In a Bursa filing on Wednesday, the company noted that its subsidiary Crescendo Development Sdn Bhd and Digital Edge have entered into an addendum to the sale and purchase agreement (SPA) on Tuesday, Dec 1."
+              },
+              {
+                "number": 2,
+                "text": "This extends the SPA conditional period from Dec 10, 2026 to June 9, 2027."
+              },
+              {
+                "number": 3,
+                "text": "The extension gives the parties more time to secure written approval from the Data Centre Task Force for the proposed development, as well as a commercial approval letter from Tenaga confirming power arrangements relating to the land."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "confirmed",
+            "id": "johor-land-sale-1",
+            "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+            "evidence": [
+              {
+                "article_id": "crescendo",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "edge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1,
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "confirmed",
+            "id": "johor-land-sale-2",
+            "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+            "evidence": [
+              {
+                "article_id": "crescendo",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2,
+                  3,
+                  4
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "edge",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  3
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+          "summary": [
+            "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements."
+          ],
+          "claims": [
+            {
+              "text": "Crescendo and Digital Edge extended the conditional period for their land sale to 9 June 2027.",
+              "article_ids": [
+                "crescendo",
+                "edge"
+              ]
+            },
+            {
+              "text": "The outstanding conditions included task force approval and a letter from Tenaga confirming power arrangements.",
+              "article_ids": [
+                "crescendo",
+                "edge"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "johor-water",
+        "headline": {
+          "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+          "claim_ids": [
+            "johor-water-1"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+            "claim_ids": [
+              "johor-water-2"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "What is our own approved daily allocation, and how much headroom remains on a hot day?",
+          "finance": "Would the next hall need a larger water allocation or a different cooling design?",
+          "sales": "What water headroom can we document before committing capacity to a tenant?"
+        },
+        "articles": [
+          {
+            "id": "star",
+            "source_id": "the-star",
+            "outlet": "The Star",
+            "url": "https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Water usage at all 19 data centres in Johor makes up only 1.05% of the state’s total treated production, says state executive councillor Mohamad Fazli Mohamad Salleh."
+              },
+              {
+                "number": 2,
+                "text": "The Johor works, transportation, infrastructure and communications committee chairman said the data centres initially requested a combined water supply of 73.088 million litres per day (MLD), but only 21.277 MLD was approved."
+              }
+            ]
+          },
+          {
+            "id": "mail-water",
+            "source_id": "malay-mail",
+            "outlet": "Malay Mail",
+            "url": "https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057",
+            "language": "en",
+            "source_type": "general",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "The 19 data centres in Johor consume 21.277 million litres per day (MLD) of treated water, which makes up only 1.05 per cent of the state’s total treated water production, said State Public Works, Transport, Infrastructure and Communications Committee chairman Mohamad Fazli Mohamad Salleh."
+              },
+              {
+                "number": 2,
+                "text": "He explained that the data centres had initially requested 73.088 MLD of water, but a lower volume of 21.277 MLD was approved instead, which makes up 3.35 per cent of the industrial sector’s total water consumption."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "label": "reported",
+            "id": "johor-water-1",
+            "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+            "evidence": [
+              {
+                "article_id": "star",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-water",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          },
+          {
+            "label": "reported",
+            "id": "johor-water-2",
+            "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+            "evidence": [
+              {
+                "article_id": "star",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "mail-water",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "reason": "Prepared editorial review of the cited publisher passage.",
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 2,
+        "disagreements": [],
+        "draft": {
+          "headline": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+          "summary": [
+            "The councillor said the water allocation approved for the centres was lower than the volume they requested."
+          ],
+          "claims": [
+            {
+              "text": "Johor’s 19 data centres accounted for 1.05 per cent of the state’s treated water production, according to the state executive councillor.",
+              "article_ids": [
+                "star",
+                "mail-water"
+              ]
+            },
+            {
+              "text": "The councillor said the water allocation approved for the centres was lower than the volume they requested.",
+              "article_ids": [
+                "star",
+                "mail-water"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "threads": [],
+    "corrections": [],
+    "left_out": [],
+    "talking_points": [
+      "Which proposed phases still need a utility offer, and which rate does each offer specify?",
+      "Ask the project lead which utility and planning approvals are still open before committing to a handover date.",
+      "What is our own approved daily allocation, and how much headroom remains on a hot day?"
+    ],
+    "quiet_day": false,
+    "coverage_footer": "Prepared edition from six articles published 20 November–4 December 2026. Verification used editorial review of the original passages and KopiDesk’s deterministic citation and number checks. Each pair covers the same underlying disclosure. Feed health was not measured for this edition.",
+    "source_health": [],
+    "audio": {}
+  }
+}
