@@ -1,0 +1,701 @@
+{
+  "desk": {
+    "id": "sample-data-centres",
+    "name": "Straits Data Centre Desk (sample)",
+    "industry": "Data centres",
+    "company_lens": "Fictional mid-size operator with sites in Johor and Australia.",
+    "regions": [
+      "Johor",
+      "Australia",
+      "Singapore"
+    ],
+    "languages": [
+      "en",
+      "ms"
+    ],
+    "roles": [
+      "executive",
+      "finance",
+      "sales"
+    ],
+    "sources": [
+      {
+        "id": "dcd",
+        "name": "Data Center Dynamics",
+        "source_type": "trade",
+        "language": "en",
+        "url": "https://www.datacenterdynamics.com/"
+      },
+      {
+        "id": "edge",
+        "name": "The Edge Malaysia",
+        "source_type": "general",
+        "language": "en",
+        "url": "https://theedgemalaysia.com/"
+      },
+      {
+        "id": "aws",
+        "name": "AWS",
+        "source_type": "primary",
+        "language": "en",
+        "url": "https://press.aboutamazon.com/"
+      },
+      {
+        "id": "jdn",
+        "name": "Jabatan Digital Negara",
+        "source_type": "primary",
+        "language": "ms",
+        "url": "https://mygovcloudcfa.jdn.gov.my/"
+      },
+      {
+        "id": "iea",
+        "name": "International Energy Agency",
+        "source_type": "primary",
+        "language": "en",
+        "url": "https://www.iea.org/"
+      },
+      {
+        "id": "nabers",
+        "name": "NABERS",
+        "source_type": "primary",
+        "language": "en",
+        "url": "https://www.nabers.gov.au/"
+      },
+      {
+        "id": "imda",
+        "name": "IMDA",
+        "source_type": "primary",
+        "language": "en",
+        "url": "https://www.mddi.gov.sg/"
+      }
+    ],
+    "watchlist": [
+      "Johor campus openings",
+      "Electricity demand",
+      "Regional capacity"
+    ],
+    "signals": [
+      "Commissioning",
+      "Energy efficiency",
+      "Cloud investment"
+    ],
+    "exclusions": [
+      "Consumer product launches",
+      "Company sponsorships"
+    ],
+    "pinned_thread_ids": [
+      "jhb1"
+    ]
+  },
+  "brief": {
+    "id": "sample-2026-12-05",
+    "desk_id": "sample-data-centres",
+    "desk_name": "Straits Data Centre Desk (sample)",
+    "kind": "normal",
+    "run_at": "2026-12-05T08:00:00+08:00",
+    "funnel": {
+      "articles": 9,
+      "sources": 7,
+      "languages": 2,
+      "grouped_stories": 7,
+      "published_stories": 5
+    },
+    "stories": [
+      {
+        "id": "johor-campus",
+        "headline": {
+          "text": "AirTrunk opened JHB1 in Johor",
+          "claim_ids": [
+            "johor-campus-claim"
+          ]
+        },
+        "summary": [
+          {
+            "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+            "claim_ids": [
+              "johor-campus-claim"
+            ]
+          }
+        ],
+        "label": "reported",
+        "status": "updated",
+        "why_it_matters": {
+          "executive": "Use the opening as a comparison point for the Johor site.",
+          "finance": "Check the commissioning milestone before adding capacity to the supply model.",
+          "sales": "Ask Johor prospects when they need operational space."
+        },
+        "articles": [
+          {
+            "id": "dcd-article",
+            "source_id": "dcd",
+            "outlet": "Data Center Dynamics",
+            "source_type": "trade",
+            "language": "en",
+            "url": "https://www.datacenterdynamics.com/en/news/airtrunk-launches-johor-data-center-in-malaysia-as-silver-lake-joins-bidding-war-for-operator/",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "AirTrunk has officially commenced operations at its JHB1 data center campus in Johor."
+              }
+            ]
+          },
+          {
+            "id": "edge-article",
+            "source_id": "edge",
+            "outlet": "The Edge Malaysia",
+            "source_type": "general",
+            "language": "en",
+            "url": "https://theedgemalaysia.com/node/738371",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Hyperscale data centre specialist AirTrunk commences operations in Malaysia at AirTrunk JHB1, its 150MW hyperscale data centre in Johor Bahru."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "johor-campus-claim",
+            "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+            "evidence": [
+              {
+                "article_id": "dcd-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              },
+              {
+                "article_id": "edge-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 1,
+        "disagreements": [],
+        "draft": {
+          "headline": "AirTrunk opened JHB1 in Johor",
+          "summary": [
+            "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor."
+          ],
+          "claims": [
+            {
+              "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+              "article_ids": [
+                "dcd-article",
+                "edge-article"
+              ]
+            }
+          ]
+        },
+        "updated_since": "2023-01-19",
+        "thread_id": "jhb1"
+      },
+      {
+        "id": "malaysia-investment",
+        "headline": {
+          "text": "AWS put its Malaysia investment plan at about MYR 29.2 billion",
+          "claim_ids": [
+            "malaysia-investment-claim"
+          ]
+        },
+        "summary": [
+          {
+            "text": "AWS estimated it would invest about MYR 29.2 billion in Malaysia through 2038.",
+            "claim_ids": [
+              "malaysia-investment-claim"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Use the AWS planning horizon in the regional strategy review.",
+          "finance": "Keep the projection separate from expenditure already incurred.",
+          "sales": "Ask customers which local workloads they expect to move first."
+        },
+        "articles": [
+          {
+            "id": "aws-article",
+            "source_id": "aws",
+            "outlet": "AWS",
+            "source_type": "primary",
+            "language": "en",
+            "url": "https://press.aboutamazon.com/2024/8/aws-launches-infrastructure-region-in-malaysia",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "As part of its long-term commitment, AWS is planning to invest an estimated $6.2 billion (approximately MYR 29.2 billion) in Malaysia through 2038."
+              }
+            ]
+          },
+          {
+            "id": "jdn-article",
+            "source_id": "jdn",
+            "outlet": "Jabatan Digital Negara",
+            "source_type": "primary",
+            "language": "ms",
+            "url": "https://mygovcloudcfa.jdn.gov.my/2024/08/22/aws-launches-infrastructure-region-in-malaysia/",
+            "read_depth": "web_search",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Pelancaran ini merupakan sebahagian daripada pelaburan jangka panjang AWS bernilai lebih RM25.5 bilion (USD 6 bilion) menjelang 2037, pelaburan infrastruktur awan terbesar AWS di Malaysia."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "malaysia-investment-claim",
+            "text": "AWS estimated it would invest about MYR 29.2 billion in Malaysia through 2038.",
+            "evidence": [
+              {
+                "article_id": "aws-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 1,
+        "disagreements": [
+          {
+            "article_ids": [
+              "aws-article",
+              "jdn-article"
+            ],
+            "description": "The English release estimates MYR 29.2 billion through 2038. The Malay search excerpt gives more than RM25.5 billion through 2037. The periods differ, so the figures cannot be compared directly."
+          }
+        ],
+        "draft": {
+          "headline": "AWS put its Malaysia investment plan at about MYR 29.2 billion",
+          "summary": [
+            "AWS estimated it would invest about MYR 29.2 billion in Malaysia through 2038."
+          ],
+          "claims": [
+            {
+              "text": "AWS estimated it would invest about MYR 29.2 billion in Malaysia through 2038.",
+              "article_ids": [
+                "aws-article"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "power-outlook",
+        "headline": {
+          "text": "IEA forecast puts data centre power use near 945 TWh by 2030",
+          "claim_ids": [
+            "power-outlook-claim"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The IEA projected that global data centre electricity use would more than double to about 945 TWh by 2030.",
+            "claim_ids": [
+              "power-outlook-claim"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Review the power assumptions behind the next site decision.",
+          "finance": "Stress-test the electricity budget against a higher-demand scenario.",
+          "sales": "Ask power-sensitive customers about their procurement horizon."
+        },
+        "articles": [
+          {
+            "id": "iea-article",
+            "source_id": "iea",
+            "outlet": "International Energy Agency",
+            "source_type": "primary",
+            "language": "en",
+            "url": "https://www.iea.org/reports/energy-and-ai/executive-summary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Data centre electricity consumption is set to more than double to around 945 TWh by 2030."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "power-outlook-claim",
+            "text": "The IEA projected that global data centre electricity use would more than double to about 945 TWh by 2030.",
+            "evidence": [
+              {
+                "article_id": "iea-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 1,
+        "disagreements": [],
+        "draft": {
+          "headline": "IEA expects 945 TWh by 2028",
+          "summary": [
+            "The IEA projected about 945 TWh by 2028."
+          ],
+          "claims": [
+            {
+              "text": "The IEA projected about 945 TWh by 2028.",
+              "article_ids": [
+                "iea-article"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "australian-benchmark",
+        "headline": {
+          "text": "NABERS benchmarks data centres against their peers",
+          "claim_ids": [
+            "australian-benchmark-claim"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The Australian scheme gives data centres a star rating based on operational performance relative to comparable sites.",
+            "claim_ids": [
+              "australian-benchmark-claim"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Consider a peer benchmark for the Australian site.",
+          "finance": "Check which metering records would support an assessment.",
+          "sales": "Ask tender teams whether buyers request a NABERS rating."
+        },
+        "articles": [
+          {
+            "id": "nabers-article",
+            "source_id": "nabers",
+            "outlet": "NABERS",
+            "source_type": "primary",
+            "language": "en",
+            "url": "https://www.nabers.gov.au/ratings/spaces-we-rate/data-centres",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "A NABERS Energy rating benchmarks operational performance of a data centre against comparable data centres and awards an easy-to-understand star rating."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "australian-benchmark-claim",
+            "text": "The Australian scheme gives data centres a star rating based on operational performance relative to comparable sites.",
+            "evidence": [
+              {
+                "article_id": "nabers-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 1,
+        "disagreements": [],
+        "draft": {
+          "headline": "NABERS benchmarks data centres against their peers",
+          "summary": [
+            "The Australian scheme gives data centres a star rating based on operational performance relative to comparable sites.",
+            "NABERS guarantees a lower electricity bill."
+          ],
+          "claims": [
+            {
+              "text": "The Australian scheme gives data centres a star rating based on operational performance relative to comparable sites.",
+              "article_ids": [
+                "nabers-article"
+              ]
+            },
+            {
+              "text": "NABERS guarantees a lower electricity bill.",
+              "article_ids": [
+                "nabers-article"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "singapore-roadmap",
+        "headline": {
+          "text": "Singapore roadmap targets at least 300 MW of additional capacity",
+          "claim_ids": [
+            "singapore-roadmap-claim"
+          ]
+        },
+        "summary": [
+          {
+            "text": "A search excerpt from Singapore’s data centre roadmap describes a near-term target of at least 300 MW of additional capacity.",
+            "claim_ids": [
+              "singapore-roadmap-claim"
+            ]
+          }
+        ],
+        "label": "unconfirmed",
+        "status": "new",
+        "why_it_matters": {
+          "executive": "Track the roadmap alongside decisions on Johor capacity.",
+          "finance": "Wait for project-level evidence before booking additional supply.",
+          "sales": "Ask customers whether their shortlist includes Singapore."
+        },
+        "articles": [
+          {
+            "id": "imda-article",
+            "source_id": "imda",
+            "outlet": "IMDA",
+            "source_type": "primary",
+            "language": "en",
+            "url": "https://www.mddi.gov.sg/files/Speeches%202024/1__Factsheet_IMDA_Green_DC_Roadmap.pdf",
+            "read_depth": "web_search",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "the Roadmap aims to provide at least 300 megawatts (MW) of additional capacity in the near term"
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "singapore-roadmap-claim",
+            "text": "A search excerpt from Singapore’s data centre roadmap describes a near-term target of at least 300 MW of additional capacity.",
+            "evidence": [
+              {
+                "article_id": "imda-article",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  1
+                ],
+                "quote_check_passed": false,
+                "number_check_passed": false
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 0,
+        "disagreements": [],
+        "draft": {
+          "headline": "Singapore roadmap targets at least 300 MW of additional capacity",
+          "summary": [
+            "A search excerpt from Singapore’s data centre roadmap describes a near-term target of at least 300 MW of additional capacity."
+          ],
+          "claims": [
+            {
+              "text": "A search excerpt from Singapore’s data centre roadmap describes a near-term target of at least 300 MW of additional capacity.",
+              "article_ids": [
+                "imda-article"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "threads": [
+      {
+        "id": "jhb1",
+        "title": "AirTrunk’s Johor campus",
+        "story_ids": [
+          "johor-campus"
+        ],
+        "events": [
+          {
+            "date": "2023-01-19",
+            "text": "DCD reported plans for JHB1 in Johor.",
+            "source_url": "https://www.datacenterdynamics.com/en/news/airtrunk-to-develop-150mw-campus-in-johor-malaysia/"
+          },
+          {
+            "date": "2024-07-30",
+            "text": "DCD reported that JHB1 had opened.",
+            "source_url": "https://www.datacenterdynamics.com/en/news/airtrunk-launches-johor-data-center-in-malaysia-as-silver-lake-joins-bidding-war-for-operator/"
+          }
+        ]
+      }
+    ],
+    "corrections": [
+      {
+        "story_id": "power-outlook",
+        "before": "The IEA projected about 945 TWh by 2028.",
+        "after": "The IEA projected that global data centre electricity use would more than double to about 945 TWh by 2030.",
+        "evidence": [
+          {
+            "article_id": "iea-article",
+            "verdict": "contradicted",
+            "sentence_numbers": [
+              1
+            ],
+            "reason": "The projection is for 2030.",
+            "quote_check_passed": true,
+            "number_check_passed": false
+          }
+        ]
+      },
+      {
+        "story_id": "australian-benchmark",
+        "before": "NABERS guarantees a lower electricity bill.",
+        "after": null,
+        "evidence": [
+          {
+            "article_id": "nabers-article",
+            "verdict": "not_in_source",
+            "sentence_numbers": [],
+            "reason": "The rating description makes no savings guarantee."
+          }
+        ]
+      }
+    ],
+    "left_out": [
+      {
+        "title": "Consumer phone launch",
+        "reason": "No change to the operator’s capacity or customers."
+      },
+      {
+        "title": "Industry awards sponsorship",
+        "reason": "Sponsorship item with no operational announcement."
+      }
+    ],
+    "talking_points": [
+      "Which milestones qualify a campus for our Johor supply forecast?",
+      "Which electricity assumptions should Finance test first?",
+      "Would a peer energy rating help the Australian site qualify for tenders?"
+    ],
+    "quiet_day": false,
+    "coverage_footer": "Sample replay of public reporting from different dates. Five of seven sources had full text. The Malay investment item and Singapore roadmap used search excerpts. Fetch times and health are simulated.",
+    "source_health": [
+      {
+        "source_id": "dcd",
+        "outlet": "Data Center Dynamics",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "track_record": {
+          "fetched": 2,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "edge",
+        "outlet": "The Edge Malaysia",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "track_record": {
+          "fetched": 2,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "aws",
+        "outlet": "AWS",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "jdn",
+        "outlet": "Jabatan Digital Negara",
+        "status": "degraded",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "fallback": "web search",
+        "reason": "Full article unavailable in this sample run.",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 0,
+          "used": 1,
+          "failures": 1
+        }
+      },
+      {
+        "source_id": "iea",
+        "outlet": "International Energy Agency",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "nabers",
+        "outlet": "NABERS",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "imda",
+        "outlet": "IMDA",
+        "status": "degraded",
+        "last_fetch": "2026-12-05T07:45:00+08:00",
+        "fallback": "web search",
+        "reason": "Full article unavailable in this sample run.",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 0,
+          "used": 1,
+          "failures": 1
+        }
+      }
+    ],
+    "audio": {}
+  }
+}

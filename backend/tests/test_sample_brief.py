@@ -1,0 +1,56 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.load_sample import load_sample
+from backend.main import app
+from backend.storage import BriefStore
+
+
+def test_sample_covers_the_reader_views(tmp_path):
+    store = BriefStore(tmp_path / "brief.sqlite3")
+    brief = load_sample(store)
+    assert load_sample(store) == store.current_brief(brief.desk_id) == brief
+    desk = store.load_desk(brief.desk_id)
+    assert len(brief.stories) == 5
+    assert {s.label for s in brief.stories} == {"confirmed", "reported", "unconfirmed"}
+    assert {s.status for s in brief.stories} == {"new", "updated"}
+    for story in brief.stories:
+        assert set(story.why_it_matters) == {"executive", "finance", "sales"}
+        assert all(article.sentences for article in story.articles)
+    assert any(a.language in {"ms", "zh"} for s in brief.stories for a in s.articles)
+    assert len(brief.corrections) == 2
+    assert any(s.disagreements for s in brief.stories)
+    assert any(t.id in desk.pinned_thread_ids and t.events for t in brief.threads)
+    assert any(h.status != "ok" for h in brief.source_health)
+    assert brief.left_out and brief.talking_points and brief.coverage_footer
+
+
+@pytest.mark.parametrize("kind", ["outage_test", "planted_error_test"])
+def test_read_endpoints_follow_the_selected_snapshot(tmp_path, monkeypatch, kind):
+    path = tmp_path / "brief.sqlite3"
+    monkeypatch.setenv("KOPIDESK_DB", str(path))
+    store = BriefStore(path)
+    normal = load_sample(store)
+    demo = normal.model_copy(deep=True)
+    demo.kind = kind
+    demo.stories[0].why_it_matters["executive"] = "A change in the demo snapshot."
+    demo.source_health[0].status = "down"
+    store.save_brief(demo)
+    prefix = f"/desks/{normal.desk_id}"
+
+    with TestClient(app) as client:
+        def check_views(snapshot):
+            expected = snapshot.model_dump(mode="json")
+            story = expected["stories"][0]
+            assert client.get(f"{prefix}/brief").json() == expected
+            assert client.get(f"{prefix}/stories/{story['id']}").json() == story
+            assert client.get(f"{prefix}/source-health").json() == expected["source_health"]
+
+        check_views(normal)
+        store.select_demo_brief(demo.desk_id, demo.kind, demo.id)
+        check_views(demo)
+        store.reset_selection(normal.desk_id)
+        check_views(normal)
+        assert client.get(f"{prefix}/stories/missing").status_code == 404
+        assert client.get("/desks/missing/brief").status_code == 404
+        assert client.get("/docs").status_code == 200

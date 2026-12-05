@@ -1,11 +1,16 @@
 """SQLite persistence for approved desks and completed brief snapshots."""
 
+import os
 import sqlite3
 from contextlib import closing
 from datetime import UTC
 from pathlib import Path
 
 from backend.models import Brief, BriefKind, Desk
+
+
+def database_path() -> Path:
+    return Path(os.environ.get("KOPIDESK_DB", "kopidesk.sqlite3"))
 
 
 class BriefStore:
@@ -27,6 +32,12 @@ class BriefStore:
                 );
                 CREATE INDEX IF NOT EXISTS briefs_latest
                     ON briefs(desk_id, kind, run_at DESC);
+                CREATE TABLE IF NOT EXISTS demo_selection (
+                    desk_id TEXT PRIMARY KEY,
+                    kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
+                    id TEXT NOT NULL,
+                    FOREIGN KEY (desk_id, kind, id) REFERENCES briefs(desk_id, kind, id)
+                );
             """)
 
     def _connect(self) -> sqlite3.Connection:
@@ -74,3 +85,27 @@ class BriefStore:
                 ORDER BY run_at DESC, rowid DESC LIMIT 1
             """, (desk_id, kind)).fetchone()
         return Brief.model_validate_json(row[0]) if row else None
+
+    def select_demo_brief(self, desk_id: str, kind: BriefKind, brief_id: str) -> None:
+        """Display this stored demo run until the desk is reset."""
+        with closing(self._connect()) as db, db:
+            db.execute("""
+                INSERT INTO demo_selection(desk_id, kind, id) VALUES (?, ?, ?)
+                ON CONFLICT(desk_id) DO UPDATE SET kind = excluded.kind, id = excluded.id
+            """, (desk_id, kind, brief_id))
+
+    def reset_selection(self, desk_id: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM demo_selection WHERE desk_id = ?", (desk_id,))
+
+    def current_brief(self, desk_id: str) -> Brief | None:
+        with closing(self._connect()) as db:
+            payload, = db.execute("""
+                SELECT COALESCE(
+                    (SELECT b.payload FROM demo_selection s
+                     JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
+                    (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
+                     ORDER BY run_at DESC, rowid DESC LIMIT 1)
+                )
+            """, (desk_id, desk_id)).fetchone()
+        return Brief.model_validate_json(payload) if payload is not None else None
