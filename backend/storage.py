@@ -1,5 +1,6 @@
 """SQLite persistence for approved desks and completed brief snapshots."""
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -8,9 +9,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import Brief, BriefKind, Desk, Thread
+from backend.models import AudioFile, Brief, BriefKind, Desk, Thread
 
 if TYPE_CHECKING:
+    from backend.anchor_audio import Recording
     from backend.ingestion import IngestionRun
     from backend.selection import ArticleSelection
     from backend.thread_matching import RunMatches, StoryMatch
@@ -49,6 +51,13 @@ class BriefStore:
                     payload TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS thread_history ON thread_match_runs(desk_id, run_at);
+                CREATE TABLE IF NOT EXISTS pinned_backfills (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    pin_id TEXT NOT NULL,
+                    run_at TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, pin_id)
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -59,6 +68,12 @@ class BriefStore:
                 );
                 CREATE INDEX IF NOT EXISTS briefs_latest
                     ON briefs(desk_id, kind, run_at DESC);
+                CREATE TABLE IF NOT EXISTS anchor_recordings (
+                    snapshot_hash TEXT PRIMARY KEY,
+                    script TEXT NOT NULL,
+                    wav BLOB NOT NULL,
+                    duration REAL NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS demo_selection (
                     desk_id TEXT PRIMARY KEY,
                     kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
@@ -148,6 +163,19 @@ class BriefStore:
                              (run_id,)).fetchone()
         return RunMatches.model_validate_json(row[0]) if row else None
 
+    def backfilled_pin_ids(self, desk_id: str) -> set[str]:
+        with closing(self._connect()) as db:
+            return {row[0] for row in db.execute(
+                "SELECT pin_id FROM pinned_backfills WHERE desk_id = ?", (desk_id,))}
+
+    def save_backfilled_thread(self, desk_id: str, at: datetime, thread: Thread) -> None:
+        timestamp = at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("""
+                INSERT INTO pinned_backfills VALUES (?, ?, ?, ?)
+                ON CONFLICT(desk_id, pin_id) DO NOTHING
+            """, (desk_id, thread.id, timestamp, thread.model_dump_json()))
+
     def thread_history(self, desk_id: str, through: datetime) -> tuple[dict[str, Thread], dict[str, "StoryMatch"]]:
         """Normal briefs and incremental matches available to this desk at run time."""
         from backend.thread_matching import RunMatches
@@ -157,15 +185,20 @@ class BriefStore:
         previous = {}
         with closing(self._connect()) as db:
             rows = db.execute("""
-                SELECT run_at, 1 AS is_brief, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
+                SELECT run_at, 2 AS entry_kind, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
                 WHERE desk_id = ? AND kind = 'normal' AND run_at <= ?
                 UNION ALL
-                SELECT run_at, 0 AS is_brief, rowid AS ordinal, payload FROM thread_match_runs
+                SELECT run_at, 0 AS entry_kind, rowid AS ordinal, payload FROM pinned_backfills
                 WHERE desk_id = ? AND run_at <= ?
-                ORDER BY run_at, is_brief, ordinal
-            """, (desk_id, timestamp, desk_id, timestamp))
-            for _, is_brief, _, payload in rows:
-                if is_brief:
+                UNION ALL
+                SELECT run_at, 1 AS entry_kind, rowid AS ordinal, payload FROM thread_match_runs
+                WHERE desk_id = ? AND run_at <= ?
+                ORDER BY run_at, entry_kind, ordinal
+            """, (desk_id, timestamp, desk_id, timestamp, desk_id, timestamp))
+            for _, entry_kind, _, payload in rows:
+                if entry_kind == 0:
+                    updates = [Thread.model_validate_json(payload)]
+                elif entry_kind == 2:
                     updates = [Thread.model_validate(t) for t in json.loads(payload)]
                 else:
                     matched = RunMatches.model_validate_json(payload)
@@ -178,7 +211,7 @@ class BriefStore:
                     thread = threads[update.id]
                     thread.title = update.title
                     thread.story_ids = list(dict.fromkeys([*thread.story_ids, *update.story_ids]))
-                    if is_brief:
+                    if entry_kind == 2:
                         # A published snapshot can correct or remove an earlier event.
                         thread.events = update.events
                         continue
@@ -205,6 +238,37 @@ class BriefStore:
                 ON CONFLICT(desk_id, kind, id) DO UPDATE SET
                     run_at = excluded.run_at, payload = excluded.payload
             """, (brief.desk_id, brief.kind, brief.id, run_at, payload))
+
+    def attach_anchor(self, brief: Brief, recording: "Recording | None" = None) -> AudioFile | None:
+        """Reuse or publish a complete recording, preserving concurrent changes to other presets."""
+        key = (brief.desk_id, brief.kind, brief.id)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
+            current = Brief.model_validate_json(row[0]) if row else None
+            snapshot = brief.model_dump(mode="json", exclude={"audio"})
+            if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
+                raise ValueError("The stored brief changed. Reload it before recording.")
+            digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+            if recording is not None:
+                db.execute("INSERT OR IGNORE INTO anchor_recordings VALUES (?, ?, ?, ?)", (
+                    digest, json.dumps([s.model_dump() for s in recording.segments], ensure_ascii=False),
+                    recording.wav, recording.duration,
+                ))
+            row = db.execute("SELECT duration FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+            if row is None:
+                return None
+            audio = AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=row[0])
+            if current.audio.get("anchor") != audio:
+                current.audio["anchor"] = audio
+                db.execute("UPDATE briefs SET payload=? WHERE desk_id=? AND kind=? AND id=?",
+                           (current.model_dump_json(), *key))
+            return audio
+
+    def read_anchor_wav(self, digest: str) -> bytes | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return row[0] if row else None
 
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:
