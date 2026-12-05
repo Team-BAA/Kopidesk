@@ -1,9 +1,10 @@
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from backend import daily_run, ingestion
+from backend import daily_run, ingestion, selection
 from backend.models import Desk, DeskSource
 from backend.source_fetch import SourceUnavailable
 from backend.storage import BriefStore
@@ -75,7 +76,14 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     assert calls == []
     desk.status = "approved"
     store.save_desk(desk)
+    reply = Mock()
+    reply.final_output_as.return_value = selection.Assessment(score=4, reason="Outside the watchlist.")
+    model = AsyncMock(return_value=reply)
+    monkeypatch.setattr(selection.Runner, "run", model)
     first_id = daily_run.main(["test"])
+    selected = BriefStore(path).load_article_selection(first_id)
+    assert selected.funnel.articles == len(selected.left_out) == 2
+    assert selected.stories == []
     original = BriefStore(path).load_ingestion_run(first_id)
     assert original.desk_id == desk.id
     assert original.run_at == RUN_AT
@@ -93,6 +101,8 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     responses["https://press.test/rss"] = b"<html>Service unavailable</html>"
     second_id = daily_run.main(["test"])
     second = store.load_ingestion_run(second_id)
+    assert store.load_article_selection(second_id).funnel.articles == 0
+    assert model.await_count == 4  # two articles in each nonempty run
     assert second_id != first_id
     assert second.sources[0].fetches[0].error and not second.sources[0].articles
     assert store.load_ingestion_run(first_id) == original

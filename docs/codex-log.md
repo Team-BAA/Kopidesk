@@ -70,3 +70,9 @@ Bryan chose to keep the title and publication date in the ingestion result
 alongside the existing article contract. Offline fixtures cover Malay and Chinese
 sentences, decimal amounts, the time window, fetch failures, and reloading an
 earlier run after a publisher edits an article.
+
+## Issue #21 · Score, drop and group
+
+The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
+
+For #22 and #37, use `BriefStore.load_article_selection(run_id)` alongside `load_ingestion_run(run_id)`. The selection contains scores and reasons keyed by article ID, groups of those IDs ordered by highest relevance, the “Left out today” list and funnel counts. Sources and languages count distinct values among articles read. Published stories stay at zero until the writer publishes. An absent selection means that stage has not completed, while a completed quiet run has an empty group list.
