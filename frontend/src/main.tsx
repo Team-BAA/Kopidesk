@@ -10,6 +10,7 @@ import SourceHealthPanel from "./SourceHealthPanel"
 import { Chip, ClaimCount, EditionRibbon, StoryLabel } from "./BriefChips"
 import SegmentedControl from "./SegmentedControl"
 import { roles as roleNames, statuses } from "./lib/display"
+import { sourceAgreement } from "./lib/agreement"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
@@ -25,6 +26,7 @@ const dateFormat = new Intl.DateTimeFormat("en-MY", {
 
 function StoryCard({ deskId, story, role, eventCount, language }: { deskId: string, story: Story, role: Role, eventCount: number, language: Language }) {
   const wording = storyWording[language]
+  const agreement = sourceAgreement(story.articles, story.claims)
   const storyUrl = `${deskUrl(deskId)}&story=${encodeURIComponent(story.id)}` + (language === "en" ? "" : "&language=" + language)
   return <article className="story">
     <div className="story-meta">
@@ -46,6 +48,8 @@ function StoryCard({ deskId, story, role, eventCount, language }: { deskId: stri
         <div className="role-copy">{roles.map(item =>
           <p key={item} aria-hidden={item !== role}>{story.why_it_matters[item]}</p>)}</div>
       </div>
+      <p className="story-agreement"><a href={storyUrl + "#source-agreement"}>{agreement.label}</a>
+        {agreement.partial && <span> · Partial coverage</span>}</p>
       <div className="evidence-links"><span lang={language}><ClaimCount story={story} language={language} /></span>
         <a href={storyUrl}>Evidence →</a>
         {eventCount > 0 && <a className="timeline-link" href={storyUrl + "#timeline"}>
