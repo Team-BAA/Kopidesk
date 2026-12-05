@@ -71,6 +71,20 @@ alongside the existing article contract. Offline fixtures cover Malay and Chines
 sentences, decimal amounts, the time window, fetch failures, and reloading an
 earlier run after a publisher edits an article.
 
+## Issue #42 · Health record and fallbacks
+
+The daily run records timestamped feed and article attempts, retrying failed reads
+once with fresh responses. If a gap remains, it searches the outlet's domain.
+Partial evidence keeps the outlet degraded. An empty but readable feed is healthy.
+The run preserves the original numbered feed summaries or search excerpts.
+
+For #22 and #44, load the ingestion run by ID. Copy its source_health rows to
+the brief and include its coverage_footer text alongside the writer's funnel
+counts. Both are frozen before scoring. The health rows use the existing brief
+contract. The later checking and use counts belong to #45. Offline tests
+replayed transient errors, unusable searches, quiet feeds and SQLite reloads.
+Bryan requested independent issue branches. No model or contract override.
+
 ## Issue #21 · Score, drop and group
 
 The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
