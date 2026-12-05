@@ -281,6 +281,11 @@ export interface components {
             after: components["schemas"]["Text"] | null;
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
+            /**
+             * Planted
+             * @default false
+             */
+            planted: boolean;
         };
         /** Desk */
         Desk: {
