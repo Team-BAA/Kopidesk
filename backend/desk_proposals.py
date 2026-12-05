@@ -11,6 +11,8 @@ from agents import Agent, ModelSettings, Runner, WebSearchTool, custom_span, tra
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field, HttpUrl, StringConstraints
 
+from backend.source_vetting import ScorecardRow, vet_source
+
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATES = ROOT / "docs" / "sources.md"
 DATABASE = ROOT / "desk-drafts.sqlite3"
@@ -64,6 +66,7 @@ class DraftDesk(BaseModel):
     request: DeskRequest
     proposal: Proposal
     used_candidate_list: bool
+    scorecard: list[ScorecardRow] = Field(default_factory=list)
 
 
 async def research(request: DeskRequest, candidates: str) -> Proposal:
@@ -129,3 +132,25 @@ def load_draft(draft_id: UUID) -> DraftDesk:
     if row is None:
         raise HTTPException(404, "Draft desk not found.")
     return DraftDesk.model_validate_json(row[0])
+
+
+@router.post("/{draft_id}/vet")
+async def vet_draft(draft_id: UUID) -> DraftDesk:
+    """Vet remaining sources. Poll GET /desks/drafts/{id} for saved progress."""
+    draft = load_draft(draft_id)
+    for index, source in enumerate(draft.proposal.sources):
+        if any(row.source_index == index for row in draft.scorecard):
+            continue
+        result = await vet_source(draft, source, index)
+        # Merge one finished result in a transaction so polling and retries see
+        # durable progress and concurrent runs cannot overwrite each other's rows.
+        with closing(draft_connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            data = db.execute("SELECT data FROM desk_proposals WHERE id = ?",
+                              (str(draft_id),)).fetchone()
+            draft = DraftDesk.model_validate_json(data[0])
+            if all(row.source_index != index for row in draft.scorecard):
+                draft.scorecard.append(result)
+                db.execute("UPDATE desk_proposals SET data = ? WHERE id = ?",
+                           (draft.model_dump_json(), str(draft_id)))
+    return draft
