@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
-from backend.models import Brief, SourceHealth, Story
+from backend.models import AudioFile, Brief, EnglishVoice, SourceHealth, Story
 from backend.outage_demo import router as outage_router
 from backend.planted_error import router as planted_error_router
 from backend.replacements import router as replacement_router
@@ -61,6 +61,11 @@ async def ask_story(question: StoryQuestion, story: Annotated[Story, Depends(rea
 @app.get("/desks/{desk_id}/source-health")
 def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
     return brief.source_health
+
+
+@app.get("/desks/audio/{digest}/voices")
+def audio_voices(digest: str, request: Request) -> dict[EnglishVoice, AudioFile]:
+    return request.app.state.brief_store.available_voices(digest)
 
 
 @app.get("/desks/audio/{digest}.wav", include_in_schema=False)

@@ -156,7 +156,11 @@ def test_daily_audio_uses_only_exact_run_snapshot(setup, monkeypatch):
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
     daily_run.run_daily(store, desk.id, brief.run_at)
     assert speech.await_count > 0
-    assert set(store.load_brief(desk.id, brief.id).audio) == {"anchor", "exec60", "podcast"}
+    recordings = store.load_brief(desk.id, brief.id).audio
+    assert set(recordings) == {"anchor", "exec60", "podcast"}
+    with TestClient(app) as client:
+        for recording in recordings.values():
+            assert set(client.get(recording.file.removesuffix(".wav") + "/voices").json()) == {"british", "american"}
     assert not store.load_brief(desk.id, "different-run").audio
 
 
@@ -288,3 +292,45 @@ def test_podcast_failure_keeps_existing_recording(setup):
     with pytest.raises(ConnectionError, match="analyst unavailable"):
         asyncio.run(anchor.generate_audio(store, brief, "podcast"))
     assert store.load_brief(brief.desk_id, brief.id).audio == {"anchor": saved}
+
+
+@pytest.mark.parametrize("preset", anchor.AUDIO_PRESETS)
+def test_voice_choices_read_original_script_and_survive_restart(setup, preset):
+    store, brief, _, planner, speech = setup
+    original = asyncio.run(anchor.generate_audio(store, brief, preset))
+    lines = [call.kwargs["input"] for call in speech.await_args_list]
+    endpoint = original.file.removesuffix(".wav") + "/voices"
+    with TestClient(app) as client:
+        assert client.get(endpoint).json() == {}
+        saved = {}
+        for voice, accent, host, narrator in [("british", "British", "fable", "onyx"),
+                                               ("american", "American", "nova", "coral")]:
+            speech.reset_mock()
+            audio = asyncio.run(anchor.generate_voice(store, original, preset, voice))
+            calls = [call.kwargs for call in speech.await_args_list]
+            assert [c["input"] for c in calls] == lines
+            assert all(accent in c["instructions"] for c in calls)
+            assert calls[0]["voice"] == (host if preset == "podcast" else narrator)
+            assert {c["voice"] for c in calls} == ({host, narrator} if preset == "podcast" else {narrator})
+            saved[voice] = audio.model_dump()
+            assert client.get(audio.file).content.startswith(b"RIFF")
+        assert client.get(endpoint).json() == saved
+    speech.reset_mock()
+    for voice in anchor.ENGLISH_VOICES:
+        asyncio.run(anchor.generate_voice(BriefStore(store.path), original, preset, voice))
+    speech.assert_not_awaited()
+    planner.assert_awaited_once()
+    assert len({original.file, *(a["file"] for a in saved.values())}) == 3
+
+
+def test_failed_extra_voice_can_be_retried(setup):
+    store, brief, _, _, speech = setup
+    original = asyncio.run(anchor.generate_anchor(store, brief))
+    speech.side_effect = [wav_clip(), ConnectionError("offline")]
+    with pytest.raises(ConnectionError):
+        asyncio.run(anchor.generate_voice(store, original, "anchor", "british"))
+    with TestClient(app) as client:
+        assert client.get(original.file.removesuffix(".wav") + "/voices").json() == {}
+        assert client.get(original.file).status_code == 200
+    speech.side_effect = None
+    asyncio.run(anchor.generate_voice(store, original, "anchor", "british"))

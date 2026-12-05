@@ -77,7 +77,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             raise
         if outage_source_id is None and brief.stories and anchor_audio.has_checked_content(brief):
             for preset in anchor_audio.AUDIO_PRESETS:
-                await anchor_audio.generate_audio(store, brief, preset)
+                await anchor_audio.generate_audio(store, brief, preset, prepare_voices=True)
 
     asyncio.run(process_stories())
     return run

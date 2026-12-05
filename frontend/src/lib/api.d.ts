@@ -68,6 +68,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/audio/{digest}/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audio Voices */
+        get: operations["audio_voices_desks_audio__digest__voices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/demo/sources/{source_id}/outage": {
         parameters: {
             query?: never;
@@ -507,6 +524,8 @@ export interface components {
             /** Scorecard */
             scorecard?: components["schemas"]["ScorecardRow"][];
         };
+        /** @enum {string} */
+        EnglishVoice: "british" | "american";
         /** Evidence */
         Evidence: {
             article_id: components["schemas"]["Text"];
@@ -945,6 +964,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceHealth"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_voices_desks_audio__digest__voices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                digest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["AudioFile"];
+                    };
                 };
             };
             /** @description Validation Error */

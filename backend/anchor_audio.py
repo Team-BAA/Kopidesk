@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import logging
 import re
 import wave
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from agents import Agent, Runner
 from openai import AsyncOpenAI
 
 from backend.ingestion import numbered_sentences
-from backend.models import AudioFile, AudioPreset, Brief, Evidence, Record, Story
+from backend.models import ENGLISH_VOICES, AudioFile, AudioPreset, Brief, EnglishVoice, Evidence, Record, Story
 from backend.storage import BriefStore, database_path
 
 NOTICE = "You’re listening to KopiDesk. This voice is AI-generated."
@@ -184,7 +185,8 @@ async def anchor_script(brief: Brief, preset: AudioPreset = "anchor") -> list[Se
     return segments
 
 
-async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor") -> tuple[bytes, float]:
+async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor", *,
+                     accent: EnglishVoice | None = None) -> tuple[bytes, float]:
     pcm = BytesIO()
     audio_format = None
     profiles = {
@@ -192,6 +194,13 @@ async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor") ->
         "analyst": ("cedar", PODCAST_ANALYST, 1.0),
         "anchor": ("cedar", EXEC_DELIVERY, 1.15) if preset == "exec60" else ("cedar", DELIVERY, 0.95),
     }
+    if accent:
+        host, narrator, direction = {
+            "british": ("fable", "onyx", "Use a natural British English accent."),
+            "american": ("nova", "coral", "Use a natural American English accent."),
+        }[accent]
+        profiles = {role: (host if role == "host" else narrator, f"{style} {direction}", speed)
+                    for role, (_, style, speed) in profiles.items()}
     async with AsyncOpenAI() as client:
         for segment in segments:
             voice, instructions, speed = profiles[segment.speaker]
@@ -234,16 +243,37 @@ def has_checked_content(brief: Brief) -> bool:
     return True
 
 
-async def generate_audio(store: BriefStore, brief: Brief, preset: AudioPreset) -> AudioFile:
+async def generate_voice(store: BriefStore, original: AudioFile, preset: AudioPreset, voice: EnglishVoice) -> AudioFile:
+    match = re.fullmatch(r"/desks/audio/([0-9a-f]{64})\.wav", original.file)
+    if not match:
+        raise ValueError("The original recording has no stored KopiDesk script.")
+    digest = match[1]
+    cached = store.available_voices(digest).get(voice)
+    if cached:
+        return cached
+    script = store.recording_script(digest)
+    if not script:
+        raise ValueError("The original recording has no stored KopiDesk script.")
+    segments = [Segment.model_validate(row) for row in json.loads(script)]
+    wav, duration = await synthesize(segments, preset, accent=voice)
+    return store.save_recording(store.voice_digest(digest, voice), script, wav, duration)
+
+
+async def generate_audio(store: BriefStore, brief: Brief, preset: AudioPreset, *, prepare_voices: bool = False) -> AudioFile:
     if not has_checked_content(brief):
         raise ValueError("Anchor audio requires checked support for the published claims.")
-    existing = store.attach_audio(brief, preset)
-    if existing is not None:
-        return existing
-    segments = await anchor_script(brief, preset)
-    wav, duration = await synthesize(segments, preset)
-    audio = store.attach_audio(brief, preset, Recording(segments, wav, duration))
-    assert audio is not None
+    audio = store.attach_audio(brief, preset)
+    if audio is None:
+        segments = await anchor_script(brief, preset)
+        wav, duration = await synthesize(segments, preset)
+        audio = store.attach_audio(brief, preset, Recording(segments, wav, duration))
+        assert audio is not None
+    if prepare_voices:
+        for voice in ENGLISH_VOICES:
+            try:
+                await generate_voice(store, audio, preset, voice)
+            except Exception:
+                logging.getLogger(__name__).exception("Could not prepare %s voice for %s %s", voice, brief.id, preset)
     return audio
 
 
@@ -255,15 +285,28 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("desk_id")
     parser.add_argument("brief_id")
-    parser.add_argument("--preset", choices=AUDIO_PRESETS, default="anchor")
+    parser.add_argument("--preset", choices=(*AUDIO_PRESETS, "all"), default="anchor")
+    parser.add_argument("--voice", choices=("original", *ENGLISH_VOICES, "all"), default="original")
     parser.add_argument("--kind", choices=["normal", "outage_test", "planted_error_test"], default="normal")
     args = parser.parse_args(argv)
     store = BriefStore(database_path())
     brief = store.load_brief(args.desk_id, args.brief_id, args.kind)
     if brief is None:
         parser.error("No stored brief matches this desk, brief ID and kind.")
-    audio = asyncio.run(generate_audio(store, brief, args.preset))
-    print(f"{audio.file} ({audio.duration_seconds:.1f} seconds)")
+
+    async def prepare() -> None:
+        if not has_checked_content(brief):
+            raise ValueError("Audio requires checked support for the published claims.")
+        for preset in AUDIO_PRESETS if args.preset == "all" else [args.preset]:
+            audio = brief.audio.get(preset) or await generate_audio(store, brief, preset)
+            if args.voice in ("original", "all"):
+                print(f"{preset} original: {audio.file} ({audio.duration_seconds:.1f} seconds)")
+            for voice in ENGLISH_VOICES:
+                if args.voice in (voice, "all"):
+                    variant = await generate_voice(store, audio, preset, voice)
+                    print(f"{preset} {voice}: {variant.file} ({variant.duration_seconds:.1f} seconds)")
+
+    asyncio.run(prepare())
 
 
 if __name__ == "__main__":

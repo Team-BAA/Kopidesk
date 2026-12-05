@@ -273,3 +273,15 @@ uv run --env-file .env python -m backend.quote_glosses 26554a8a-14c1-481b-b052-f
 ```
 
 The command fills missing translations for that edition. It can be repeated after a provider interruption. To update another stored edition, supply its desk and brief IDs and, for a demo snapshot, `--kind outage_test` or `--kind planted_error_test`. An edition with only English citations requires zero translation calls. Include the updated frontend in the presentation bundle to display the translations.
+
+### #115 — Select an English voice
+
+The anchor, executive and podcast editions each offer Original, British English and American English when their recordings are present. A normal checked run prepares the voices from each saved script. The browser reads the finished WAV files from the app, including offline. Each extra voice costs one speech rendering per edition. The script writer runs once per edition.
+
+To add the voices to a saved demo, back up the SQLite file, point `KOPIDESK_DB` at the working copy and run the following from the repository root with the speech API key configured:
+
+```sh
+uv run --env-file .env python -m backend.anchor_audio DESK_ID BRIEF_ID --preset all --voice all
+```
+
+The command reuses completed recordings. Rebuild the frontend with `npm run build` in `frontend/` to show the Voice selector on the presentation laptop.
