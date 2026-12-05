@@ -187,6 +187,18 @@ After checking, the daily run uses the saved article sentences for each matched 
 
 On the current pipeline a writer draft with pending citations keeps the previous timeline. The checking and repair integration in #27 should pass its final brief to this publication step. Offline replay covers both the pending and assessed paths.
 
+## Issue #51 · Email the stored brief
+
+Set `KOPIDESK_PUBLIC_URL` in the demo laptop’s local `.env` to the current public origin from #52. Use the same `KOPIDESK_DB` as the running app. Preview the current desk as a static HTML email with:
+
+```sh
+uv run --env-file .env python -m backend.brief_email sample-data-centres > brief-preview.html
+```
+
+For the phone demo, set `RESEND_API_KEY` to a key with sending access, `KOPIDESK_EMAIL_FROM` to a sender address on the domain verified in Resend, and `KOPIDESK_EMAIL_TO` to the demo recipient in the local `.env`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
+
+A successful submission prints the Resend email ID. Open the received message on the phone to verify delivery. The local send record suppresses duplicate submissions for the same edition and recipient. If Resend rejects the credentials or sender, fix the configuration and retry. If the result is uncertain, check the email logs in Resend before taking further action.
+
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.
