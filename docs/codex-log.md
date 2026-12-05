@@ -96,3 +96,17 @@ incomplete search, and the single-call limit on the SDK request itself.
 After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
 
 For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.
+
+## Issue #38 · Pinned story history backfill
+
+Run `uv run python -m backend.history_backfill DESK_ID` once for an approved
+desk. The command searches each reviewed pin over the previous 30 days and
+uses gpt-6-luna to select dated source sentences. Code checks the complete
+calendar date in the selected sentence and takes the event text and URL from
+the stored search result. A pin with no dated evidence gets an empty thread.
+
+Completed pins survive a restart. The daily matcher reads the seeded threads
+through the existing thread_history method. Published brief snapshots keep
+their own timelines. Offline tests covered missing and ambiguous dates,
+out-of-window events, invalid citations, replay and partial completion.
+Bryan requested independent issue branches. No model or contract override.
