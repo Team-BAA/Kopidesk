@@ -96,3 +96,17 @@ incomplete search, and the single-call limit on the SDK request itself.
 After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
 
 For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.
+
+## 5 December 2026 · #25 Claim checker
+
+Codex built `await check_story(draft, articles)` in `backend.claim_checker` against
+the stored `WriterDraft` contract. It returns one evidence list per draft claim,
+in the same order, with one result per distinct cited article. Each article gets
+one tool-free `gpt-6.2-sol` call with its original numbered sentences. The
+production path applies #26 to every verdict. Contradictions retain the cited
+source wording for the repair step. Bryan requested no implementation overrides.
+
+The #29 recording harness can call `await check_claim(text, article, model=...)`
+to capture the model's raw verdict. An offline compatibility check exercised all
+ten core inputs using test doubles. The model pass rate awaits Bryan's live
+recording. The daily-run integration follows in #27 after the writer handoff.
