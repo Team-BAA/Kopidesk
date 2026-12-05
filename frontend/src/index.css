@@ -102,3 +102,9 @@ footer { border: 0; }
 .brief-audio { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1rem; font-size: .875rem; }
 .brief-audio select { border: 1px solid #757976; padding: .35rem; }
 .brief-audio audio { max-width: 100%; }
+
+.replacement { margin-top: 1rem; border-left: 2px solid var(--rule); padding: .25rem .9rem; }
+.replacement h4 { font-weight: 650; }
+.replacement a { color: var(--accent); text-decoration: underline; }
+#source-health button { border: 1px solid #757976; padding: .35rem .7rem; margin: .6rem .6rem .3rem 0; cursor: pointer; }
+#source-health button:disabled { opacity: .55; cursor: default; }
