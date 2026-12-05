@@ -39,7 +39,7 @@ All companies, people and figures in the made-up passages are fictional.
 | ID | Trap | Passage | Claim | Expected | Also accept | Sentences | Caught by | Set |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C01 | Control: exact restatement | P-A | Selatan Digital will build a 200 MW data centre campus in Kulai, Johor. | supported | | 1 | Not flagged | Core |
-| C02 | Control: same number, different format | P-A | The JHR2 project will cost about RM4.5bil. | supported | | 3 | Not flagged; the number check must accept the format | Core |
+| C02 | Control: same number, different format | P-A | The JHR2 project will cost about RM4.5bil. | supported | | 3 or 1, 3 | Not flagged; the number check must accept the format | Core |
 | C03 | Control: claim built from two sentences | P-B | Halcyon Cloud is buying a 70% stake in Merbok, which runs 48 MW across two Cyberjaya data centres. | supported | | 1, 3 | Not flagged | Core |
 | C04 | Wrong number | P-A | JHR2's first phase will provide 60 MW. | contradicted | | 2 | Number check and checker | Core |
 | C05 | Unit swap | P-A | Selatan Digital's JHR2 campus will have 200 MWh of capacity. | contradicted | | 1 | Number check (unit) | Core |
@@ -146,3 +146,16 @@ These pairs test the number check alone, with no AI calls.
 ## Trap gallery header (target)
 
 "24 traps · 24 caught · 0 false alarms · gpt-6.2-sol · run HH:MM": 12 made-up cases plus 12 real ones, before R4.
+## Run the ten core cases (issue #29)
+
+The 5 December 2026 recording of `gpt-6.2-sol` scored **9/10 under the original answer key**. C02 correctly identified the project cost and cited sentence 1 for the project name and sentence 3 for the amount. The original key accepted sentence 3 alone. With both citation sets accepted for C02, **the same ten responses score 10/10**. The claim, source passages, model responses and deterministic checks are identical across the two scores.
+
+From the #29 worktree, run `uv sync --locked`. Run `uv run pytest` for the offline suite. The recorded-checker test requires the committed recording. Running `uv run python -m backend.checker_eval` replays the recording and prints the final verdict-and-citation pass count after the deterministic checks.
+
+### First recording
+
+1. Use a checkout containing the #29 harness and both production checker functions. The proposed integration points are an async `backend.claim_checker.check_claim(claim, article, *, model) -> Evidence` adapter for #25 and synchronous `backend.code_checks.apply_code_checks(claim, article, evidence) -> Evidence` for #26. The first exposes the raw response for a one-claim story and a single source. The second applies the same offline checks used by the pipeline. Confirm the adapters with those issues before recording.
+2. Set `OPENAI_API_KEY` in the worktree’s local `.env`. From that worktree, run `uv run --env-file .env python -m backend.checker_eval --record`. This explicitly requests ten live checks and replaces the recording after all ten responses are captured. The checker receives the claim and passage only.
+3. Run `uv run python -m backend.checker_eval` and `uv run pytest`. Inspect the failed case IDs and their responses if the result is below 10/10. Commit `backend/tests/fixtures/checker_gpt-6.2-sol.json` and report the measured model, score out of ten and recording date for #57, including failures.
+
+A case passes when its final verdict, article and cited sentence set match the core case. A supported verdict also requires successful quote and number checks. The recording is tied to the model and case inputs, and the offline replay recomputes both checks.

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from backend.models import AudioFile, Brief, BriefKind, Desk, Thread
 
 if TYPE_CHECKING:
-    from backend.anchor_audio import Recording
+    from backend.anchor_audio import Preset, Recording
     from backend.ingestion import IngestionRun
     from backend.selection import ArticleSelection
     from backend.thread_matching import RunMatches, StoryMatch
@@ -240,6 +240,9 @@ class BriefStore:
             """, (brief.desk_id, brief.kind, brief.id, run_at, payload))
 
     def attach_anchor(self, brief: Brief, recording: "Recording | None" = None) -> AudioFile | None:
+        return self.attach_audio(brief, "anchor", recording)
+
+    def attach_audio(self, brief: Brief, preset: "Preset", recording: "Recording | None" = None) -> AudioFile | None:
         """Reuse or publish a complete recording, preserving concurrent changes to other presets."""
         key = (brief.desk_id, brief.kind, brief.id)
         with closing(self._connect()) as db, db:
@@ -249,7 +252,11 @@ class BriefStore:
             snapshot = brief.model_dump(mode="json", exclude={"audio"})
             if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
                 raise ValueError("The stored brief changed. Reload it before recording.")
-            digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+            # Preserve existing anchor URLs and SQLite rows from #48.
+            cache_key = json.dumps(snapshot, sort_keys=True)
+            if preset != "anchor":
+                cache_key = preset + ":" + cache_key
+            digest = hashlib.sha256(cache_key.encode()).hexdigest()
             if recording is not None:
                 db.execute("INSERT OR IGNORE INTO anchor_recordings VALUES (?, ?, ?, ?)", (
                     digest, json.dumps([s.model_dump() for s in recording.segments], ensure_ascii=False),
@@ -259,8 +266,8 @@ class BriefStore:
             if row is None:
                 return None
             audio = AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=row[0])
-            if current.audio.get("anchor") != audio:
-                current.audio["anchor"] = audio
+            if current.audio.get(preset) != audio:
+                current.audio[preset] = audio
                 db.execute("UPDATE briefs SET payload=? WHERE desk_id=? AND kind=? AND id=?",
                            (current.model_dump_json(), *key))
             return audio

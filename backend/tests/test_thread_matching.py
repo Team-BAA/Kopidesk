@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from agents import AgentOutputSchema
 
-from backend import daily_run, ingestion, selection, thread_matching
+from backend import daily_run, ingestion, selection, thread_matching, writer
 from backend.ingestion import IngestedArticle, SourceResult
 from backend.load_sample import load_sample
 from backend.models import Funnel, PinnedStory
@@ -32,6 +32,18 @@ def pipeline(tmp_path, monkeypatch):
             funnel=Funnel(articles=len(ids), sources=1, languages=1, grouped_stories=1, published_stories=0),
         )
 
+    async def draft(desk, groups):
+        (sid, articles), = groups.items()
+        text = articles[0].sentences[0].text
+        line = {"text": text, "claim_ids": ["c1"]}
+        return writer.EditionCopy.model_validate({
+            "stories": [{"story_id": sid, "headline": line, "summary": [line],
+                         "claims": [{"id": "c1", "text": text, "article_ids": [articles[0].id]}],
+                         "why_it_matters": [{"role": r, "text": "Review the site plan."} for r in desk.roles]}],
+            "talking_points": brief.talking_points,
+        })
+
+    monkeypatch.setattr(writer, "draft_edition", draft)
     monkeypatch.setattr(selection, "select_articles", select)
     return store, brief, rows
 
@@ -66,7 +78,11 @@ def test_daily_match_uses_recorded_date_and_replays_same_group(pipeline, monkeyp
     assert call.await_count == 1
     history, _ = reader.thread_history(brief.desk_id, second.run_at)
     assert history[original.id].story_ids.count(match.story_id) == 1
-    assert store.latest_brief(brief.desk_id) == brief
+    published = store.latest_brief(brief.desk_id)
+    assert published.id == second.id
+    assert published.stories[0].updated_since == match.updated_since
+    assert published.stories[0].thread_id == original.id
+    assert published.threads[0].events == original.events
 
 
 def test_new_thread_used_by_next_run(pipeline, monkeypatch):

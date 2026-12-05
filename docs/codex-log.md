@@ -132,3 +132,21 @@ through the existing thread_history method. Published brief snapshots keep
 their own timelines. Offline tests covered missing and ambiguous dates,
 out-of-window events, invalid citations, replay and partial completion.
 Bryan requested independent issue branches. No model or contract override.
+
+## Issue #49 · Executive audio
+
+Run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset exec60` to record the executive edition of the saved sample. The daily audio step records both editions when the checked brief for that run is present. The brief page switches between the available recordings and shows each file’s measured duration. Short editions can finish early.
+
+## 5 December 2026 · #25 Claim checker
+
+Codex built `await check_story(draft, articles)` in `backend.claim_checker` against
+the stored `WriterDraft` contract. It returns one evidence list per draft claim,
+in the same order, with one result per distinct cited article. Each article gets
+one tool-free `gpt-6.2-sol` call with its original numbered sentences. The
+production path applies #26 to every verdict. Contradictions retain the cited
+source wording for the repair step. Bryan requested no implementation overrides.
+
+The #29 recording harness can call `await check_claim(text, article, model=...)`
+to capture the model's raw verdict. An offline compatibility check exercised all
+ten core inputs using test doubles. The model pass rate awaits Bryan's live
+recording. The daily-run integration follows in #27 after the writer handoff.
