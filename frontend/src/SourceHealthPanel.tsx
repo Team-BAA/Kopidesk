@@ -40,8 +40,8 @@ function ReplacementCard({ card, busy, decide }: {
   </section>
 }
 
-export default function SourceHealthPanel({ brief, open, onBriefChange }: {
-  brief: Brief, open: boolean, onBriefChange: (brief: Brief) => void,
+export default function SourceHealthPanel({ brief, open }: {
+  brief: Brief, open: boolean,
 }) {
   const sources = brief.source_health
   const base = "/desks/" + encodeURIComponent(brief.desk_id)
@@ -70,21 +70,20 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
     return () => controller.abort()
   }, [base, brief, open])
 
-  async function act(path: string, reset = false) {
+  async function act(path: string) {
     if (!review || writing.current) return
     writing.current = true
     revision.current++
     setBusy(true)
     setError("")
     try {
-      const url = reset ? base + "/demo/reset" : base + "/replacements/" + path + "?scope=" + encodeURIComponent(review.scope)
+      const url = base + "/replacements/" + path + "?scope=" + encodeURIComponent(review.scope)
       const r = await fetch(url, { method: "POST" })
       if (!r.ok) {
         const problem = await r.json().catch(() => ({}))
         throw new Error(typeof problem.detail === "string" ? problem.detail : "Replacement request failed.")
       }
-      if (reset) onBriefChange(await r.json() as Brief)
-      else setReview(await r.json() as Review)
+      setReview(await r.json() as Review)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Replacement request failed.")
     } finally {
@@ -97,8 +96,6 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
     {loadingError && <p role="status">Could not refresh replacement suggestions.</p>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Updating source replacement…</p>}
-    {brief.kind === "outage_test" && review && <fieldset className="demo-controls"><legend>Demo controls</legend>
-      <button disabled={busy} onClick={() => act("", true)}>Reset outage demo</button></fieldset>}
     <table className="records health-table" aria-label="Source health and track record">
       <thead><tr>{["Source", "Status", "Last fetch", "Fallback", ...measures.map(([, label]) => label)].map(label =>
         <th scope="col" key={label}>{label}</th>)}</tr></thead>

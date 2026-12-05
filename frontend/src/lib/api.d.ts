@@ -120,6 +120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/demo/outage-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List playable outage snapshots for the presenter */
+        get: operations["outage_sources_desks__desk_id__demo_outage_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/demo/sources/{source_id}/outage": {
         parameters: {
             query?: never;
@@ -679,6 +696,15 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** PreparedOutage */
+        PreparedOutage: {
+            /** Source Id */
+            source_id: string;
+            /** Name */
+            name: string;
+            /** Brief Id */
+            brief_id: string;
+        };
         /** Proposal */
         Proposal: {
             /** Sources */
@@ -1199,6 +1225,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Brief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outage_sources_desks__desk_id__demo_outage_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparedOutage"][];
                 };
             };
             /** @description Validation Error */

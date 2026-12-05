@@ -121,6 +121,8 @@ summary { min-height: 24px; cursor: pointer }
 .replacement { border-left: 2px solid var(--line-strong); padding-left: .9rem; margin-block: .5rem }
 .replacement button { margin: .5rem .4rem 0 0 }
 .demo-controls { padding: .7rem; border: 1px dashed var(--line-strong); margin: .5rem 0 1rem }
+.demo-controls p { margin: .3rem 0 }
+.presenter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
 .setup-layout { display: grid; grid-template-columns: 10rem minmax(0,1fr); gap: 2rem; border-top: 1px solid var(--line-strong); padding-top: 1.3rem }
 .setup-steps { list-style: decimal inside; align-self: start; color: var(--muted) }
 .setup-steps li { padding: .35rem .6rem; border-left: 2px solid var(--line) }

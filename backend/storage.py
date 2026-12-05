@@ -475,6 +475,12 @@ class BriefStore:
             """, (desk_id, brief_id))
             return True
 
+    def outage_snapshot_ids(self, desk_id: str) -> set[str]:
+        with closing(self._connect()) as db:
+            return {row[0] for row in db.execute(
+                "SELECT id FROM briefs WHERE desk_id=? AND kind='outage_test'", (desk_id,)
+            )}
+
     def active_outage(self, desk_id: str) -> tuple[str, str, str, str | None] | None:
         with closing(self._connect()) as db:
             return db.execute("""
