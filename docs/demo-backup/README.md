@@ -17,7 +17,7 @@ The closing screenshot comes from the approved live edition in [PR #113](https:/
 
 ## Preloaded source agreement demo
 
-For the six-minute Malaysia briefing, open a saved desk covering grid charges, land approvals and cooling water. Each story includes two corroborating articles and its numbered passages. [Load the prepared edition](../demo/malaysia-cross-check/README.md)
+For the six-minute Malaysia briefing, open the ten-story desk and play its saved British executive bulletin. Every story has two linked articles and locally readable passages. [Load the prepared edition](../demo/malaysia-cross-check/README.md)
 
 ## Run the sample without internet
 
