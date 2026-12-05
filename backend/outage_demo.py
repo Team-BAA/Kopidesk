@@ -11,7 +11,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from fastapi import APIRouter, HTTPException, Request
 
 from backend import daily_run, ingestion, source_health
-from backend.models import Brief, Desk, DeskSource, SourceHealth
+from backend.models import Brief, Desk, DeskSource, Record, SourceHealth
 from backend.storage import BriefStore, database_path
 
 
@@ -58,6 +58,31 @@ def prepare(store: BriefStore, desk_id: str, source_id: str, at: datetime) -> Br
     brief.audio = {}
     store.save_brief(brief)
     return brief
+
+
+class PreparedOutage(Record):
+    source_id: str
+    name: str
+    brief_id: str
+
+
+@router.get("/outage-sources", summary="List playable outage snapshots for the presenter")
+def outage_sources(desk_id: str, request: Request) -> list[PreparedOutage]:
+    store = request.app.state.brief_store
+    normal = store.latest_brief(desk_id)
+    if normal is None:
+        raise HTTPException(404, "No normal brief for this desk.")
+    desk = store.load_run_desk(desk_id)
+    if desk is None:
+        return []
+    saved = store.outage_snapshot_ids(desk_id)
+    active = store.active_outage(desk_id)
+    choices = []
+    for source in desk.sources:
+        brief_id = active[2] if active and active[0] == source.id else snapshot_id(normal.id, source.id)
+        if brief_id in saved:
+            choices.append(PreparedOutage(source_id=source.id, name=source.name, brief_id=brief_id))
+    return choices
 
 
 @router.post("/sources/{source_id}/outage", summary="Enable a simulated outage (test)")

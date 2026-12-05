@@ -4,7 +4,8 @@ import BriefLanguage, { storyWording, useBriefLanguage, type Language } from "./
 import BriefAudio from "./BriefAudio"
 import BriefEmail from "./BriefEmail"
 import StoryView from "./StoryView"
-import { deskUrl, getCurrentBrief, pinnedTimeline, type Brief, type ReadableDesk } from "./lib/brief"
+import { deskUrl, getCurrentBrief, pinnedTimeline, presenter, type Brief, type ReadableDesk } from "./lib/brief"
+import PresenterControls from "./PresenterControls"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import SourceHealthPanel from "./SourceHealthPanel"
@@ -84,6 +85,11 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
   const [sectionsOpen, setSectionsOpen] = useState(false)
   const [healthOpen, setHealthOpen] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
+  const revision = useRef(0)
+  function applyDemo(next: Brief) {
+    revision.current++
+    onBriefChange(next)
+  }
   function openHealthPanel() {
     const panel = healthPanel.current
     if (!panel) return
@@ -108,14 +114,15 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
     return () => window.removeEventListener("hashchange", followFragment)
   }, [])
   useEffect(() => {
-    if (!healthOpen) return
+    if (!healthOpen && !presenter) return
     const controller = new AbortController()
     let timer: number
     async function refresh() {
       try {
         if (!document.hidden) {
+          const version = revision.current
           const nextBrief = await getCurrentBrief(brief.desk_id, controller.signal)
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted || version !== revision.current) return
           onBriefChange(nextBrief)
           setRefreshFailed(false)
         }
@@ -149,6 +156,7 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
         </select></label>}
         {setupEnabled && <a href="/setup">Desk setup</a>}</div>
       <EditionRibbon kind={brief.kind} />
+      {presenter && <PresenterControls brief={original} onChange={applyDemo} />}
       <div className="desk-name"><h1>{brief.desk_name.replace(sample, "")}</h1>
         {sample.test(brief.desk_name) && <Chip>Sample data</Chip>}</div>
       <div className="tools">
@@ -201,7 +209,7 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
       <summary>Source health{healthSummary && " · " + healthSummary}</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
-      <SourceHealthPanel key={brief.kind + brief.id} brief={original} open={healthOpen} onBriefChange={onBriefChange} />
+      <SourceHealthPanel key={brief.kind + brief.id} brief={original} open={healthOpen} />
     </details>
   </>
 }

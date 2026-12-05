@@ -29,6 +29,10 @@ def test_outage_controls_read_frozen_brief_and_reset(tmp_path, monkeypatch):
     search = AsyncMock(return_value=[])
     monkeypatch.setattr(web_search, "search_news", search)
     with TestClient(app) as client:
+        assert client.get(prefix + "/demo/outage-sources").json() == [
+            {"source_id": source.id, "name": source.name, "brief_id": demo.id}
+        ]
+        assert client.get(prefix + "/brief").json()["id"] == normal.id
         assert client.post(stage + "/rerun").status_code == 409
         assert client.post(prefix + "/demo/sources/missing/outage").status_code == 404
         assert client.post(prefix + f"/demo/sources/{desk.sources[1].id}/outage").status_code == 409
