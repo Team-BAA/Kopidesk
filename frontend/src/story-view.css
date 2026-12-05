@@ -1,5 +1,8 @@
 .story-link { text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 1px; text-underline-offset: .14em; }
 .story-link:hover { text-decoration-color: var(--accent); }
+.timeline-link { display: inline-block; margin-top: .4rem; color: var(--accent); font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; }
+.timeline-events { margin-top: .8rem; padding-left: 1rem; border-left: 2px solid var(--rule); }
+.timeline-events time { color: #505553; font-size: .875rem; font-variant-numeric: tabular-nums; }
 .story-view { overflow-wrap: anywhere; }
 .story-view h1 { max-width: 26ch; font-size: clamp(2.2rem, 5.5vw, 4rem); line-height: 1.04; margin-bottom: 1.2rem; }
 .story-view header { border-bottom: 1px solid var(--rule); }

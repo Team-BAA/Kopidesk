@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
+import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
 type Article = components["schemas"]["Article"]
 type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
+type Events = Brief["threads"][number]["events"]
 
 const languages = { en: "English", ms: "Malay", zh: "Chinese" }
 const readDepths = { full_text: "Full text", summary_only: "Summary only", web_search: "Web search" }
@@ -94,7 +96,30 @@ function Questions({ endpoint, articles }: { endpoint: string, articles: Article
   </section>
 }
 
-function StoryEvidence({ story, endpoint }: { story: Story, endpoint: string }) {
+const eventDate = new Intl.DateTimeFormat("en-MY", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+})
+
+function Timeline({ events }: { events: Events }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (location.hash === "#timeline") heading.current?.focus()
+  }, [])
+
+  const ordered = [...events].sort((a, b) => a.date.localeCompare(b.date))
+  return <section className="end" aria-labelledby="timeline">
+    <h2 id="timeline" tabIndex={-1} ref={heading}>Timeline</h2>
+    <div>
+      <p className="source-meta">These events have not been claim-checked.</p>
+      <ol className="timeline-events">{ordered.map((event, index) => <li key={index}>
+        <time dateTime={event.date}>{eventDate.format(new Date(event.date))}</time>
+        <p><a href={event.source_url}>{event.text}</a></p>
+      </li>)}</ol>
+    </div>
+  </section>
+}
+
+function StoryEvidence({ story, events, endpoint }: { story: Story, events: Events, endpoint: string }) {
   const articles = new Map(story.articles.map(article => [article.id, article]))
   return <>
     <header>
@@ -139,37 +164,38 @@ function StoryEvidence({ story, endpoint }: { story: Story, endpoint: string }) 
         <span className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</span>
       </li>)}</ul>
     </section>
+    {events.length > 0 && <Timeline events={events} />}
     <Questions endpoint={endpoint + "/questions"} articles={story.articles} />
   </>
 }
 
 export default function StoryView({ deskId, storyId }: { deskId: string, storyId: string }) {
-  const [story, setStory] = useState<Story | null>(null)
+  const [brief, setBrief] = useState<Brief | null>(null)
+  const story = brief?.stories.find(item => item.id === storyId)
   const [error, setError] = useState("")
   const endpoint = `/desks/${encodeURIComponent(deskId)}/stories/${encodeURIComponent(storyId)}`
   useEffect(() => {
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(endpoint, { signal: controller.signal })
-        if (response.status === 404) { setError("This story is absent from the current brief."); return }
-        if (!response.ok) throw new Error()
-        const stored: Story = await response.json()
-        setStory(stored)
-        document.title = `${stored.headline.text} | KopiDesk`
-      } catch {
-        if (!controller.signal.aborted) setError("The stored story could not be loaded. Refresh to try again.")
+        const stored = await getCurrentBrief(deskId, controller.signal)
+        setBrief(stored)
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The stored brief could not be loaded.")
       }
     }
     void load()
     return () => controller.abort()
-  }, [endpoint])
+  }, [deskId])
+  useEffect(() => {
+    if (story) document.title = `${story.headline.text} | KopiDesk`
+  }, [story])
 
   return <main className="story-view">
     <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}`}>Back to daily brief</a></div>
-    {story ? <StoryEvidence story={story} endpoint={endpoint} /> : <>
+    {brief && story ? <StoryEvidence story={story} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
-      {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored story…</p>}
+      {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}
     </>}
   </main>
 }
