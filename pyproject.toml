@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2,<3",
     "feedparser>=6.0.14",
     "urllib3>=2.8.0",
+    "trafilatura>=2.4.0",
 ]
 
 [dependency-groups]

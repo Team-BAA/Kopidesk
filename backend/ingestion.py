@@ -1,0 +1,157 @@
+"""Fetch a desk source and freeze the evidence used by later pipeline steps."""
+
+import re
+from calendar import timegm
+from datetime import UTC, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from io import BytesIO
+from urllib.parse import urldefrag, urljoin
+from uuid import NAMESPACE_URL, uuid5
+
+import feedparser
+import trafilatura
+from pydantic import AwareDatetime, Field, HttpUrl
+
+from backend.models import Article, DeskSource, Record, Sentence
+from backend.source_fetch import SourceUnavailable, read_public
+
+
+MALAYSIA = timezone(timedelta(hours=8))
+SENTENCE_END = re.compile(r"""(?:[。！？]+|[.!?]+(?=["'”’)\]]*(?:\s|$)))["'”’」』）)\]]*""")
+
+
+class IngestedArticle(Record):
+    title: str
+    published_at: AwareDatetime
+    article: Article
+
+
+class FetchOutcome(Record):
+    url: str | None
+    error: str | None = None
+
+
+class SourceResult(Record):
+    source_id: str
+    fetches: list[FetchOutcome] = Field(default_factory=list)
+    articles: list[IngestedArticle] = Field(default_factory=list)
+
+
+class IngestionRun(Record):
+    id: str
+    desk_id: str
+    run_at: AwareDatetime
+    sources: list[SourceResult]
+
+
+def numbered_sentences(text: str) -> list[Sentence]:
+    parts = []
+    for line in text.splitlines():
+        start = 0
+        for end in SENTENCE_END.finditer(line):
+            parts.append(line[start:end.end()].strip())
+            start = end.end()
+        parts.append(line[start:].strip())
+    return [Sentence(number=i, text=part) for i, part in enumerate(filter(None, parts), 1)]
+
+
+class _FeedText(HTMLParser):
+    """Keep inline text together and separate feed summary paragraphs."""
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"br", "p", "div", "li"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in {"p", "div", "li"}:
+            self.parts.append("\n")
+
+
+def _summary(entry) -> str:
+    value = entry.get("summary", "")
+    if entry.get("summary_detail", {}).get("type") == "text/plain":
+        return value
+    parser = _FeedText()
+    parser.feed(value)
+    parser.close()
+    return "".join(parser.parts)
+
+
+def _recent_entries(feed, feed_url: str, run_at: datetime):
+    cutoff = run_at - timedelta(hours=48)
+    seen = set()
+    for entry in feed.entries:
+        date = entry.get("published_parsed") or entry.get("updated_parsed")
+        link = entry.get("link")
+        if not date or not link or not entry.get("title", "").strip():
+            continue
+        try:
+            posted = datetime.fromtimestamp(timegm(date), UTC).astimezone(MALAYSIA)
+            url = HttpUrl(urldefrag(urljoin(feed_url, link)).url)
+        except (ValueError, OverflowError, OSError):
+            continue
+        if not cutoff <= posted <= run_at or url.username or url.password or url in seen:
+            continue
+        seen.add(url)
+        yield entry, str(url), posted
+
+
+def _article_text(url: str) -> str:
+    page = read_public(url)
+    try:
+        text = trafilatura.extract(page, url=url, include_comments=False)
+    except Exception as exc:
+        # An extractor failure is local to this article; retain the feed evidence.
+        raise SourceUnavailable(f"Article extraction failed: {exc}") from exc
+    if not text or not text.strip():
+        raise SourceUnavailable("No article text extracted.")
+    return text
+
+
+def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
+    result = SourceResult(source_id=source.id)
+    if source.feed_address is None:
+        result.fetches.append(FetchOutcome(url=None, error="Missing feed address."))
+        return result
+    feed_url = str(source.feed_address)
+    try:
+        body = read_public(feed_url)
+        feed = feedparser.parse(BytesIO(body.lstrip()), response_headers={
+            "content-location": feed_url, "content-type": "application/xml",
+        })
+        if not feed.version or (feed.bozo and not feed.entries):
+            raise SourceUnavailable("Could not parse an RSS or Atom feed.")
+    except SourceUnavailable as exc:
+        result.fetches.append(FetchOutcome(url=feed_url, error=str(exc)))
+        return result
+    result.fetches.append(FetchOutcome(url=feed_url))
+    for entry, url, posted in _recent_entries(feed, feed_url, run_at):
+        outcome = FetchOutcome(url=url)
+        try:
+            text = _article_text(url)
+            depth = "full_text"
+        except SourceUnavailable as exc:
+            outcome.error = str(exc)
+            text = _summary(entry)
+            depth = "summary_only"
+        result.fetches.append(outcome)
+        sentences = numbered_sentences(text)
+        if not sentences:
+            continue
+        # A publisher can edit the same URL. Give changed evidence its own citation target.
+        evidence_key = "\n".join([source.id, url, depth, *(s.text for s in sentences)])
+        article = Article(
+            id=str(uuid5(NAMESPACE_URL, evidence_key)), source_id=source.id,
+            outlet=source.name, url=url, language=source.language, source_type=source.source_type,
+            read_depth=depth, sentences=sentences,
+        )
+        result.articles.append(IngestedArticle(title=entry.title.strip(), published_at=posted,
+                                               article=article))
+    return result
