@@ -30,7 +30,21 @@ function Playback({ recording, player, label }: {
   const [duration, setDuration] = useState(recording?.duration_seconds ?? 0)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
-  const disabled = !recording || failed
+  function togglePlayback() {
+    const audio = player.current
+    if (!audio) return
+    if (playing && !failed) {
+      audio.pause()
+      return
+    }
+    if (failed) {
+      setFailed(false)
+      audio.load()
+    }
+    void audio.play().catch((error: DOMException) => {
+      if (error.name !== "AbortError") setFailed(true)
+    })
+  }
   return <div className="audio-playback">
     <div className="audio-caption">AI-generated voice</div>
     {recording && <audio ref={player} preload="metadata" src={recording.file} aria-label={label}
@@ -39,16 +53,13 @@ function Playback({ recording, player, label }: {
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
       onError={() => setFailed(true)} />}
     <div className="transport">
-      <button type="button" disabled={disabled} aria-label={(playing ? "Pause " : "Play ") + label}
-        onClick={() => {
-          if (playing) player.current?.pause()
-          else void player.current?.play().catch(() => setFailed(true))
-        }}>
-        {playing ? "Ⅱ" : "▶"}</button>
+      <button type="button" disabled={!recording} aria-label={(failed ? "Retry " : playing ? "Pause " : "Play ") + label}
+        onClick={togglePlayback}>
+        {failed ? "↻" : playing ? "Ⅱ" : "▶"}</button>
       <input aria-label="Playback position" aria-valuetext={clock(elapsed) + " of " + clock(duration)} type="range"
-        min="0" max={duration} step="0.1" value={Math.min(duration, elapsed)} disabled={disabled || !duration}
+        min="0" max={duration} step="0.1" value={Math.min(duration, elapsed)} disabled={!recording || failed || !duration}
         onChange={event => { if (player.current) player.current.currentTime = Number(event.target.value) }} />
-      <span>{!recording ? "No audio for this brief" : failed ? "Recording unavailable" : clock(elapsed) + " / " + clock(duration)}</span>
+      <span>{!recording ? "No audio for this brief" : failed ? "Recording unavailable · Retry" : clock(elapsed) + " / " + clock(duration)}</span>
     </div>
   </div>
 }
