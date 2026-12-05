@@ -343,6 +343,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "openai-agents" },
+    { name = "pydantic" },
     { name = "uvicorn" },
 ]
 
@@ -355,6 +356,7 @@ dev = [
 requires-dist = [
     { name = "fastapi" },
     { name = "openai-agents", specifier = ">=0.26.2" },
+    { name = "pydantic", specifier = ">=2,<3" },
     { name = "uvicorn" },
 ]
 

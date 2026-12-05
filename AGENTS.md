@@ -40,7 +40,7 @@ A daily industry brief written by agents, which a manager can forward without ch
 
 ## Fixed values
 
-Store these exactly as written; the page maps them to display names. These are not confirmed, leave them as TBD in the issues.
+Store these confirmed values exactly as written. The page maps them to display names.
 
 | Field | Values |
 | --- | --- |
@@ -53,6 +53,7 @@ Store these exactly as written; the page maps them to display names. These are n
 | Role | `executive`, `finance`, `sales` |
 | Language | `en`, `ms`, `zh` |
 | Audio preset | `anchor`, `exec60`, `podcast` |
+| Brief kind | `normal`, `outage_test`, `planted_error_test` |
 
 ## Review guidelines
 

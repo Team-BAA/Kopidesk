@@ -12,3 +12,6 @@ Codex added a setup endpoint that takes the desk description, requests a structu
 proposal with web search, and saves a SQLite draft. It includes docs/sources.md
 when available. Four offline backend tests passed, including draft retrieval and
 an incomplete-search failure. Live model and trace verification are pending.
+## 5 December 2026 · #9 Stored-brief contract
+
+The team confirmed the fixed values and three brief kinds. Codex wrote the round-trip test first, then added Pydantic models and SQLite storage for desks and completed runs. The offline tests reopen a saved brief, follow a citation to its original Malay sentence, and retrieve the normal brief after both demo runs.
