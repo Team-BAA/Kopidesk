@@ -521,10 +521,8 @@
             "evidence": [
               {
                 "article_id": "imda-article",
-                "verdict": "supported",
-                "sentence_numbers": [
-                  1
-                ],
+                "verdict": null,
+                "sentence_numbers": [],
                 "quote_check_passed": false,
                 "number_check_passed": false,
                 "reason": null

@@ -139,3 +139,30 @@ def test_quiet_day_belongs_to_an_existing_desk(tmp_path, sample):
     store.save_desk(Desk.model_validate(sample["desk"]))
     store.save_brief(brief)
     assert store.latest_brief(brief.desk_id) == brief
+
+
+def test_writer_citation_has_no_checker_result(tmp_path, sample):
+    story = sample["brief"]["stories"][0]
+    claim = story["claims"][0]
+    pending = {"article_id": "report", "verdict": None, "sentence_numbers": []}
+    claim["evidence"].append(pending)
+    # Even with a supported first source, a pending second source is still unchecked.
+    story["label"] = "unconfirmed"
+    with pytest.raises(ValidationError, match="checked_claim_count"):
+        Brief.model_validate(sample["brief"])
+    story["checked_claim_count"] = 0
+    brief = Brief.model_validate(sample["brief"])
+    store = BriefStore(tmp_path / "brief.sqlite3")
+    store.save_desk(Desk.model_validate(sample["desk"]))
+    store.save_brief(brief)
+    assert store.current_brief(brief.desk_id) == brief
+
+    for change in ({"article_id": "unknown"}, {"sentence_numbers": [1]},
+                   {"quote_check_passed": True}, {"number_check_passed": True}):
+        claim["evidence"][-1] = {**pending, **change}
+        with pytest.raises(ValidationError):
+            Brief.model_validate(sample["brief"])
+    claim["evidence"][-1] = pending
+    sample["brief"]["corrections"][0]["evidence"] = [pending]
+    with pytest.raises(ValidationError):
+        Brief.model_validate(sample["brief"])

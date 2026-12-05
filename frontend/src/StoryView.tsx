@@ -4,13 +4,14 @@ import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
 type Article = components["schemas"]["Article"]
-type Evidence = components["schemas"]["Evidence"]
+type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
 
 const languages = { en: "English", ms: "Malay", zh: "Chinese" }
 const readDepths = { full_text: "Full text", summary_only: "Summary only", web_search: "Web search" }
 
-function evidenceLabel(check: Evidence, article: Article) {
+function evidenceLabel(check: Citation, article: Article) {
+  if (check.verdict === null) return "Awaiting check"
   if (check.verdict === "contradicted") return "Contradicted"
   if (check.verdict === "not_in_source") return "Not in source"
   if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
@@ -114,7 +115,7 @@ function StoryEvidence({ story, endpoint }: { story: Story, endpoint: string }) 
               <span>{evidenceLabel(check, article)}</span></div>
             <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p>
             <Passages sentences={sentences} language={article.language} />
-            {!sentences.length && <p>No sentence cited.</p>}
+            {check.verdict !== null && !sentences.length && <p>No sentence cited.</p>}
             {check.reason && <p className="evidence-reason">{check.reason}</p>}
           </div>
         })}
@@ -165,7 +166,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
   }, [endpoint])
 
   return <main className="story-view">
-    <div className="mast"><b>KopiDesk</b><a href="/">Back to daily brief</a></div>
+    <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}`}>Back to daily brief</a></div>
     {story ? <StoryEvidence story={story} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored story…</p>}

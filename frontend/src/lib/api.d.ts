@@ -261,6 +261,24 @@ export interface components {
         };
         /** @enum {string} */
         BriefKind: "normal" | "outage_test" | "planted_error_test";
+        /** Citation */
+        Citation: {
+            article_id: components["schemas"]["Text"];
+            verdict: components["schemas"]["Verdict"] | null;
+            /** Sentence Numbers */
+            sentence_numbers: number[];
+            reason?: components["schemas"]["Text"] | null;
+            /**
+             * Quote Check Passed
+             * @default false
+             */
+            quote_check_passed: boolean;
+            /**
+             * Number Check Passed
+             * @default false
+             */
+            number_check_passed: boolean;
+        };
         /** CitedLine */
         CitedLine: {
             text: components["schemas"]["Text"];
@@ -272,7 +290,7 @@ export interface components {
             id: components["schemas"]["Text"];
             text: components["schemas"]["Text"];
             /** Evidence */
-            evidence: components["schemas"]["Evidence"][];
+            evidence: components["schemas"]["Citation"][];
         };
         /** Correction */
         Correction: {

@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import ingestion, selection, thread_matching, web_search
+from backend import ingestion, selection, thread_matching, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -40,6 +40,13 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
             exc.add_note(f"Thread matching failed. Selected articles are saved under run {run.id}.")
             raise
         store.save_thread_matches(run, matches)
+        try:
+            threads, _ = store.thread_history(desk_id, run_at) if matches.stories else ({}, {})
+            brief = await writer.write_brief(desk, run, selected, matches, threads)
+            store.save_brief(brief)
+        except Exception as exc:
+            exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
+            raise
 
     asyncio.run(process_stories())
     return run

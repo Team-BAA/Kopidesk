@@ -1,6 +1,6 @@
 """The contract shared by writers and readers of a stored desk run."""
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from datetime import date
 from typing import Annotated, Literal, Self
 
@@ -73,19 +73,31 @@ class Article(Record):
     sentences: list[Sentence]
 
 
-class Evidence(Record):
+class Citation(Record):
     article_id: Text
-    verdict: Verdict
+    verdict: Verdict | None  # None until the checker has assessed this source.
     sentence_numbers: list[PositiveInt]
     reason: Text | None = None
     quote_check_passed: bool = False
     number_check_passed: bool = False
 
+    @model_validator(mode="after")
+    def validate_pending(self) -> Self:
+        if self.verdict is None and (
+            self.sentence_numbers or self.quote_check_passed or self.number_check_passed
+        ):
+            raise ValueError("Pending citations cannot carry checker results")
+        return self
+
+
+class Evidence(Citation):
+    verdict: Verdict
+
 
 class Claim(Record):
     id: Text
     text: Text
-    evidence: list[Evidence] = Field(min_length=1)
+    evidence: list[Citation] = Field(min_length=1)
 
 
 class CitedLine(Record):
@@ -109,14 +121,14 @@ class Disagreement(Record):
     description: Text
 
 
-def unique_index[T, K: Hashable](items: list[T], key: Callable[[T], K]) -> dict[K, T]:
+def unique_index[T, K: Hashable](items: Sequence[T], key: Callable[[T], K]) -> dict[K, T]:
     index = {key(item): item for item in items}
     if len(index) != len(items):
         raise ValueError("Duplicate identifier within a stored record")
     return index
 
 
-def validate_evidence(evidence: list[Evidence], articles: dict[str, Article]) -> None:
+def validate_evidence(evidence: Sequence[Citation], articles: dict[str, Article]) -> None:
     unique_index(evidence, lambda check: check.article_id)
     for check in evidence:
         article = articles.get(check.article_id)
@@ -125,7 +137,7 @@ def validate_evidence(evidence: list[Evidence], articles: dict[str, Article]) ->
         numbers = {s.number for s in article.sentences}
         if not numbers.issuperset(check.sentence_numbers):
             raise ValueError(f"Unknown sentence in article {article.id}")
-        if check.verdict != "not_in_source" and not check.sentence_numbers:
+        if check.verdict in ("supported", "contradicted") and not check.sentence_numbers:
             raise ValueError(f"{check.verdict} evidence needs a cited sentence")
 
 
@@ -164,7 +176,7 @@ class Story(Record):
         verified_sources = set()
         for claim in self.claims:
             validate_evidence(claim.evidence, articles)
-            if any(check.verdict == "contradicted" for check in claim.evidence):
+            if any(check.verdict in (None, "contradicted") for check in claim.evidence):
                 continue
             supported_by = [
                 articles[check.article_id] for check in claim.evidence

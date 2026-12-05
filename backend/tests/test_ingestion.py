@@ -106,7 +106,10 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     assert second_id != first_id
     assert second.sources[0].fetches[0].error and not second.sources[0].articles
     assert store.load_ingestion_run(first_id) == original
-    assert store.current_brief(desk.id) is None
+    brief = store.current_brief(desk.id)
+    assert brief.id == second_id and brief.quiet_day
+    assert brief.stories == brief.talking_points == []
+    assert brief.source_health[0].status == "down"
 
 
 def test_feed_failure_is_recorded(source, monkeypatch):
