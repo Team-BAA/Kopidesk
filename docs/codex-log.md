@@ -28,3 +28,7 @@ relevance (0–10 when assessed), source type, verdict and reason.
 The setup model receives the five newest dated feed titles and excerpts, or the
 available sample for a shorter feed. A missing or undated feed yields a rejection
 with no relevance score. Network and model behaviour were tested with fixtures.
+
+## 5 December 2026 · #40 Story questions
+
+POST /desks/{desk_id}/stories/{story_id}/questions takes a JSON question. It uses the current brief's selected story and its stored source sentences. The response contains a display label, a coverage flag, the answer and cited passages with outlet names and links. The #32 story view can render this separately from the checked claims. Recorded responses exercised a cited Johor capacity answer, a question outside the source material and invalid citations. Live answer quality remains to be verified.
