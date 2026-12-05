@@ -84,3 +84,9 @@ def test_pinned_event_counts_are_in_the_saved_sample_and_old_briefs_still_load(t
         del story["timeline_event_count"]
     # Older snapshots did not record which threads were pinned at publication.
     assert all(s.timeline_event_count is None for s in Brief.model_validate(legacy).stories)
+
+
+def test_older_brief_has_no_translations():
+    data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
+    del data["quote_glosses"]
+    assert Brief.model_validate(data).quote_glosses == {}

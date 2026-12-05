@@ -69,7 +69,7 @@ def test_record_save_serve_and_reuse(setup):
         assert segment.endswith(story.why_it_matters["executive"])
     assert all(call.kwargs["voice"] == "cedar" and call.kwargs["model"] == "gpt-4o-mini-tts"
                for call in speech.await_args_list)
-    legacy = brief.model_dump(mode="json", exclude={"audio"})
+    legacy = brief.model_dump(mode="json", exclude={"audio", "quote_glosses"})
     for story in legacy["stories"]:
         del story["timeline_event_count"]
         for claim in story["claims"]:
