@@ -98,7 +98,8 @@ Every agent returns structured output, never free text, and works only from the 
 - **Output:** an answer naming the sources it used
 - **Rules:**
   - Answer only from the stored text. If the sources don't cover it, say so.
-  - Return the whole answer at once, not streamed.
+  - The claim checker verifies each drafted statement against its own cited sentences and applies the quote and number checks. Readers see supported statements and their checked passages. A partial answer identifies the gap.
+- Return the whole answer at once, not streamed.
 
 ## Code checks (not AI)
 
