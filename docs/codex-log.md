@@ -96,3 +96,11 @@ incomplete search, and the single-call limit on the SDK request itself.
 After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
 
 For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.
+
+## Issue #48 · News-anchor narration
+
+To rehearse with the checked sample, load it with `uv run python -m backend.load_sample`. With OpenAI access configured, run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05`. For a different stored brief, supply its desk ID, brief ID and optionally `--kind`. The command prints the playable WAV URL and its measured duration.
+
+The anchor uses Cedar, opens with an AI-voice notice, speaks each stored label and finishes each story with its role analysis. Executive analysis is preferred when available. The script agent selects stored summary lines and neutral transitions. The WAV, speaker-tagged transcript and brief audio metadata are committed together in SQLite. A repeated request for the same saved content reuses its recording.
+
+The daily audio step looks up the exact normal brief by desk ID and ingestion run ID, after thread matching. The writer and checker must save the final brief under that ID before this step. Adrian’s player can read `brief.audio.anchor.file` and `duration_seconds` and hide the controls until audio is available.
