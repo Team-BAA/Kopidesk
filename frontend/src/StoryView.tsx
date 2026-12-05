@@ -5,6 +5,7 @@ import { notices, requestedLanguage, translationPath, type Language } from "./Br
 import QuoteTranslation from "./QuoteTranslation"
 import { Chip, ClaimCount, EditionRibbon, StoryLabel } from "./BriefChips"
 import { languages, readDepths, verdicts } from "./lib/display"
+import { sourceAgreement } from "./lib/agreement"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
@@ -13,9 +14,27 @@ type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
 type Events = Brief["threads"][number]["events"]
 
+function Agreement({ result, glosses, language, draft = false }: {
+  result: ReturnType<typeof sourceAgreement>, glosses: Brief["quote_glosses"], language: Language, draft?: boolean,
+}) {
+  return <>
+    <p className="agreement-count">{result.label}</p>
+    {result.partial && <p className="coverage-note">Partial coverage. Some article checks are missing from this edition.</p>}
+    {result.agreeing.size > 0 && <p className="supporting-outlets"><strong>Full-text support</strong> {Array.from(result.agreeing.values()).join(", ")}</p>}
+    {result.conflicts.map(({ wording, article, sentences }, i) =>
+      <div className="conflicting-passage" key={i}>
+        <p><a href={article.url}>{article.outlet}</a> differs <span className="source-meta">· {readDepths[article.read_depth]}</span></p>
+        {!draft && <p className="disputed-wording">On the claim “<span lang={language}>{wording}</span>”</p>}
+        <Passages sentences={sentences} language={article.language} glosses={glosses} />
+      </div>)}
+  </>
+}
+
 function EvidenceVerdict({ check, article }: { check: Citation, article: Article }) {
   if (check.status === "pending") return <Chip tone="warn">Awaiting check</Chip>
-  if (check.verdict !== "supported") return <Chip tone="bad">{verdicts[check.verdict]}</Chip>
+  if (check.verdict === "not_in_source") return <Chip>{verdicts.not_in_source}</Chip>
+  if (check.verdict === "contradicted") return check.quote_check_passed
+    ? <Chip tone="bad">{verdicts.contradicted}</Chip> : <Chip tone="warn">Unchecked</Chip>
   if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
     return <Chip tone="ok" icon="✓">{verdicts.supported}</Chip>
   }
@@ -126,16 +145,34 @@ function Timeline({ events, headline }: { events: Events, headline: string }) {
   </section>
 }
 
-function StoryEvidence({ story, events, endpoint, glosses, language }: {
-  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language,
+function StoryEvidence({ story, events, endpoint, glosses, language, corrections }: {
+  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language, corrections: Brief["corrections"],
 }) {
   const articles = new Map(story.articles.map(article => [article.id, article]))
+  const agreementHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (location.hash === "#source-agreement") agreementHeading.current?.focus()
+  }, [])
   return <>
     <header>
       <h1 lang={language}>{story.headline.text}</h1>
       <p className="evidence-count" lang={language}><StoryLabel story={story} language={language} />
         <ClaimCount story={story} language={language} /></p>
     </header>
+    <section className="end source-agreement" aria-labelledby="source-agreement">
+      <h2 id="source-agreement" tabIndex={-1} ref={agreementHeading}>Source agreement</h2>
+      <div><Agreement result={sourceAgreement(story.articles, story.claims)} glosses={glosses} language={language} />
+        <p className="source-meta agreement-method">Each outlet counts once. Full-text support for any published claim counts as agreement.
+          A conflicting passage takes precedence. Silence counts toward neither total.</p>
+        {corrections.filter(c => c.story_id === story.id && c.evidence.some(e => e.verdict === "contradicted")).map((c, i) =>
+          <details className="agreement-correction" key={i}>
+            <summary>Before correction <span lang={language}>{c.before}</span></summary>
+            <Agreement result={sourceAgreement(story.articles, [{ text: c.before, evidence: c.evidence }])}
+              glosses={glosses} language={language} draft />
+            <p className="published-wording">{c.after ? <><strong>Published wording</strong> <span lang={language}>{c.after}</span></> : <strong>Removed before publication</strong>}</p>
+          </details>)}
+      </div>
+    </section>
     <section className="end">
       <h2>Claim evidence</h2>
       <div>{story.claims.map((claim, index) => <details key={claim.id} open={index === 0}>
@@ -157,7 +194,7 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
       {!story.claims.length && <p>No claims recorded for this story.</p>}</div>
     </section>
     {story.disagreements.length > 0 && <section className="end">
-      <h2>Where sources disagree</h2>
+      <h2>Source notes from checking</h2>
       <div>{story.disagreements.map((item, index) => <div className="disagreement" key={index}>
         <div className="disagreement-sources">{item.article_ids.map(id => {
           const article = articles.get(id)
@@ -220,7 +257,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
     {brief && <EditionRibbon kind={brief.kind} />}
     {language !== "en" && <p lang={language}>{notices[language]}</p>}
     {fallback && <p role="status">Translation unavailable. Showing the checked English original.</p>}
-    {brief && story ? <StoryEvidence story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
+    {brief && story ? <StoryEvidence corrections={brief.corrections} story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}
     </>}

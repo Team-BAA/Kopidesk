@@ -1,4 +1,4 @@
-"""Check a writer's draft against the numbered sentences of each cited article."""
+"""Check a writer's draft against the numbered sentences of every article in the story."""
 
 import json
 
@@ -33,7 +33,7 @@ checker = Agent(
         "If the source is silent, ambiguous or you are unsure, use not_in_source. "
         "Give a short reason and cite the original sentence numbers you relied on. "
         "Read Malay and Chinese in the original. Never invent or renumber citations. "
-        "If no sentence bears on the claim, return an empty sentence list."
+        "If the article does not discuss the claim, return not_in_source with an empty sentence list."
     ),
 )
 
@@ -72,21 +72,27 @@ async def verify_claim(claim: str, cited_article: Article) -> Evidence:
 
 
 async def check_story(draft: WriterDraft, articles: list[Article]) -> list[list[Evidence]]:
-    """Return code-checked evidence in draft claim order, then cited article order."""
+    """Batch all claims per article. Keep the writer's citations first in each result."""
     by_id = unique_index(articles, lambda a: a.id)
-    batches: dict[str, dict[int, str]] = {}
-    citations = [list(dict.fromkeys(claim.article_ids)) for claim in draft.claims]
-    for n, (claim, ids) in enumerate(zip(draft.claims, citations, strict=True), 1):
-        for article_id in ids:
-            if article_id not in by_id:
-                raise ValueError(f"Unknown cited article {article_id}")
-            batches.setdefault(article_id, {})[n] = claim.text
+    claims = {n: claim.text for n, claim in enumerate(draft.claims, 1)}
+    order = []
+    for claim in draft.claims:
+        for aid in claim.article_ids:
+            if aid not in by_id:
+                raise ValueError(f"Unknown cited article {aid}")
+        order.append(list(dict.fromkeys([*claim.article_ids, *by_id])))
+    if not claims:
+        return []
 
     checked: dict[tuple[int, str], Evidence] = {}
-    for article_id, claims in batches.items():
-        article = by_id[article_id]
+    for article in articles:
         sentences = {s.number: s.text for s in article.sentences}
-        for n, raw in (await _assess(claims, article)).items():
+        if sentences:
+            raw_batch = await _assess(claims, article)
+        else:
+            raw_batch = {n: Evidence(article_id=article.id, verdict="not_in_source", sentence_numbers=[],
+                                     reason="No source text was available.") for n in claims}
+        for n, raw in raw_batch.items():
             evidence = apply_code_checks(claims[n], article, raw)
             if evidence.verdict == "contradicted":
                 # Preserve what the source actually says even when code overrules the model.
@@ -95,5 +101,5 @@ async def check_story(draft: WriterDraft, articles: list[Article]) -> list[list[
             elif raw.verdict == "not_in_source" and not raw.sentence_numbers:
                 # Silence is an expected outcome. Keep why the checker found no evidence.
                 evidence = evidence.model_copy(update={"reason": raw.reason})
-            checked[n, article_id] = evidence
-    return [[checked[n, article_id] for article_id in ids] for n, ids in enumerate(citations, 1)]
+            checked[n, article.id] = evidence
+    return [[checked[n, article_id] for article_id in ids] for n, ids in enumerate(order, 1)]

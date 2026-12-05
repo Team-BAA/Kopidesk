@@ -29,26 +29,28 @@ def reply(*rows):
     return result
 
 
-def test_one_call_per_cited_article_in_the_original_language(monkeypatch):
+def test_every_claim_checked_against_every_article_in_the_original_language(monkeypatch):
     ms = article("ms", "ms", [(7, "Kapasiti fasa pertama ialah 40 MW.")])
     zh = article("zh", "zh", [(3, "首期容量为40 MW。")], "summary_only")
     story = draft(("The first phase has 40 MW of capacity.", ["ms", "zh", "ms"]),
                   ("The first phase has 60 MW of capacity.", ["ms"]))
     run = AsyncMock(side_effect=[
+        reply((1, "supported", [3], "Stated."), (2, "supported", [3], "Model missed the mismatch.")),
         reply((2, "supported", [7], "The capacity matches."), (1, "supported", [7], "Stated.")),
-        reply((1, "supported", [3], "The excerpt gives this capacity.")),
     ])
     monkeypatch.setattr(claim_checker.Runner, "run", run)
     evidence = asyncio.run(claim_checker.check_story(story, [zh, ms, article("unused", "en", [])]))
 
-    assert [[e.article_id for e in row] for row in evidence] == [["ms", "zh"], ["ms"]]
+    assert [[e.article_id for e in row] for row in evidence] == [["ms", "zh", "unused"], ["ms", "zh", "unused"]]
     assert all(e.verdict == "supported" and e.quote_check_passed and e.number_check_passed
-               for e in evidence[0])
+               for e in evidence[0][:2])
+    assert all(row[-1].verdict == "not_in_source" and not row[-1].quote_check_passed for row in evidence)
+    assert evidence[1][1].verdict == "contradicted" and not evidence[1][1].number_check_passed
     wrong = evidence[1][0]
     assert wrong.verdict == "contradicted" and wrong.quote_check_passed and not wrong.number_check_passed
     assert ms.sentences[0].text in wrong.reason
     assert run.await_count == 2
-    for call, source, numbers in zip(run.await_args_list, [ms, zh], [[1, 2], [1]], strict=True):
+    for call, source, numbers in zip(run.await_args_list, [zh, ms], [[1, 2], [1, 2]], strict=True):
         agent, payload = call.args
         assert agent.model == "gpt-6.2-sol" and not agent.tools
         assert call.kwargs["max_turns"] == 1
@@ -66,8 +68,8 @@ def test_core_contradiction_and_invented_detail(monkeypatch):
     story = draft(("Southern Cross Compute has received approval.", ["P-C"]),
                   ("JHR2 will be built in Sedenak Tech Park.", ["P-A"]))
     monkeypatch.setattr(claim_checker.Runner, "run", AsyncMock(side_effect=[
-        reply((1, "contradicted", [2], "The application is pending.")),
-        reply((2, "not_in_source", [1], "Kulai is named, but no tech park is named.")),
+        reply((1, "contradicted", [2], "The application is pending."), (2, "not_in_source", [], "Silent.")),
+        reply((2, "not_in_source", [1], "Kulai is named, but no tech park is named."), (1, "not_in_source", [], "Silent.")),
     ]))
     first, second = asyncio.run(claim_checker.check_story(story, [planned, location]))
     assert first[0].verdict == "contradicted" and planned.sentences[0].text in first[0].reason
