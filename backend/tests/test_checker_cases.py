@@ -61,3 +61,12 @@ def test_replay_rejects_incomplete_or_unrelated_recordings(tmp_path, problem):
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         load_recording(cases, path)
+
+@pytest.mark.parametrize("citations,accepted", [
+    ([3], True), ([1, 3], True), ([1], False), ([2, 3], False), ([1, 2, 3], False),
+])
+def test_project_cost_citation_can_include_project_identity(citations, accepted):
+    case = load_cases()[1]
+    assert case.id == "C02"
+    raw = Evidence(article_id=case.article.id, verdict="supported", sentence_numbers=citations)
+    assert replay([case], {case.id: raw}) == {case.id: accepted}

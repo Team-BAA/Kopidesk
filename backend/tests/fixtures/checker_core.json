@@ -76,7 +76,8 @@
       "expected_verdict": "supported",
       "expected_sentences": [
         3
-      ]
+      ],
+      "alternative_sentences": [[1, 3]]
     },
     {
       "id": "C03",

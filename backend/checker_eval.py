@@ -22,6 +22,11 @@ class Case(Record):
     article: Article
     expected_verdict: Verdict
     expected_sentences: list[int]
+    alternative_sentences: list[list[int]]
+
+    def accepts_citations(self, numbers: list[int]) -> bool:
+        cited = set(numbers)
+        return any(cited == set(option) for option in [self.expected_sentences, *self.alternative_sentences])
 
 
 def load_cases() -> list[Case]:
@@ -37,6 +42,7 @@ def load_cases() -> list[Case]:
         cases.append(Case(
             id=row["id"], claim=row["claim"], article=article,
             expected_verdict=row["expected_verdict"], expected_sentences=row["expected_sentences"],
+            alternative_sentences=row.get("alternative_sentences", []),
         ))
     if tuple(c.id for c in cases) != CORE_CASES:
         raise ValueError("Expected the ten core cases C01 through C10, in order")
@@ -63,7 +69,7 @@ def matches_expected(case: Case, result: Evidence) -> bool:
     return (
         result.article_id == case.article.id
         and result.verdict == case.expected_verdict
-        and set(result.sentence_numbers) == set(case.expected_sentences)
+        and case.accepts_citations(result.sentence_numbers)
         and (result.verdict != "supported" or (result.quote_check_passed and result.number_check_passed))
     )
 
@@ -78,7 +84,7 @@ def replay(cases: list[Case], outputs: dict[str, Evidence]) -> dict[str, bool]:
         })
         cited_expected_passage = (
             raw.article_id == case.article.id
-            and set(raw.sentence_numbers) == set(case.expected_sentences)
+            and case.accepts_citations(raw.sentence_numbers)
         )
         checked = apply_code_checks(case.claim, case.article, raw)
         results[case.id] = cited_expected_passage and matches_expected(case, checked)

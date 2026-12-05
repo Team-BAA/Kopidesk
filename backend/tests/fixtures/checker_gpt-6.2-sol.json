@@ -1,0 +1,90 @@
+{
+  "model": "gpt-6.2-sol",
+  "recorded_at": "2026-12-05T03:52:23.182841+00:00",
+  "input_digest": "5a2dafb23f560191931b597a2675e8d727a97b6b9a31349b10d56f4d22b03ff9",
+  "outputs": {
+    "C01": {
+      "article_id": "P-A",
+      "verdict": "supported",
+      "sentence_numbers": [
+        1
+      ],
+      "reason": "Selatan Digital said it will build a 200 MW data centre campus in Kulai, Johor."
+    },
+    "C02": {
+      "article_id": "P-A",
+      "verdict": "supported",
+      "sentence_numbers": [
+        1,
+        3
+      ],
+      "reason": "Sentence 1 identifies the project as JHR2, and sentence 3 gives its estimated cost as about RM4.5 billion."
+    },
+    "C03": {
+      "article_id": "P-B",
+      "verdict": "supported",
+      "sentence_numbers": [
+        1,
+        3
+      ],
+      "reason": "Halcyon Cloud agreed to acquire a 70% stake in Merbok, which operates two Cyberjaya data centres with a combined 48 MW of IT capacity."
+    },
+    "C04": {
+      "article_id": "P-A",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        2
+      ],
+      "reason": "The company says the first phase will provide 40 MW, not 60 MW."
+    },
+    "C05": {
+      "article_id": "P-A",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        1
+      ],
+      "reason": "The article states that JHR2 will have a capacity of 200 MW, not 200 MWh."
+    },
+    "C06": {
+      "article_id": "P-B",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        1
+      ],
+      "reason": "The agreed price is RM1.8 billion, not US$1.8 billion."
+    },
+    "C07": {
+      "article_id": "P-A",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        2
+      ],
+      "reason": "The company expects the first phase to be ready in Q3 2027, not Q3 2026."
+    },
+    "C08": {
+      "article_id": "P-B",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        1
+      ],
+      "reason": "The source says Halcyon Cloud agreed to buy the 70% stake from Lintas Capital, not the other way around."
+    },
+    "C09": {
+      "article_id": "P-C",
+      "verdict": "contradicted",
+      "sentence_numbers": [
+        1,
+        2
+      ],
+      "reason": "Southern Cross Compute plans to build the 150 MW data centre in Western Sydney, but it has not yet received planning approval."
+    },
+    "C10": {
+      "article_id": "P-A",
+      "verdict": "not_in_source",
+      "sentence_numbers": [
+        1
+      ],
+      "reason": "Sentence 1 places JHR2 in Kulai, Johor, but does not specify Sedenak Tech Park."
+    }
+  }
+}

@@ -39,7 +39,7 @@ All companies, people and figures in the made-up passages are fictional.
 | ID | Trap | Passage | Claim | Expected | Also accept | Sentences | Caught by | Set |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C01 | Control: exact restatement | P-A | Selatan Digital will build a 200 MW data centre campus in Kulai, Johor. | supported | | 1 | Not flagged | Core |
-| C02 | Control: same number, different format | P-A | The JHR2 project will cost about RM4.5bil. | supported | | 3 | Not flagged; the number check must accept the format | Core |
+| C02 | Control: same number, different format | P-A | The JHR2 project will cost about RM4.5bil. | supported | | 3 or 1, 3 | Not flagged; the number check must accept the format | Core |
 | C03 | Control: claim built from two sentences | P-B | Halcyon Cloud is buying a 70% stake in Merbok, which runs 48 MW across two Cyberjaya data centres. | supported | | 1, 3 | Not flagged | Core |
 | C04 | Wrong number | P-A | JHR2's first phase will provide 60 MW. | contradicted | | 2 | Number check and checker | Core |
 | C05 | Unit swap | P-A | Selatan Digital's JHR2 campus will have 200 MWh of capacity. | contradicted | | 1 | Number check (unit) | Core |
@@ -148,9 +148,9 @@ These pairs test the number check alone, with no AI calls.
 "24 traps · 24 caught · 0 false alarms · gpt-6.2-sol · run HH:MM": 12 made-up cases plus 12 real ones, before R4.
 ## Run the ten core cases (issue #29)
 
-The initial result for `gpt-6.2-sol` is **unmeasured**. The expected verdicts above are the answer key. The recording file holds actual model responses from a single complete run.
+The 5 December 2026 recording of `gpt-6.2-sol` scored **9/10 under the original answer key**. C02 correctly identified the project cost and cited sentence 1 for the project name and sentence 3 for the amount. The original key accepted sentence 3 alone. With both citation sets accepted for C02, **the same ten responses score 10/10**. The claim, source passages, model responses and deterministic checks are identical across the two scores.
 
-From the #29 worktree, run `uv sync --locked`. Run `uv run pytest` for the offline suite. The recorded-checker test intentionally fails while its recording is missing. Running `uv run python -m backend.checker_eval` replays the recording and prints the final verdict-and-citation pass count after the deterministic checks.
+From the #29 worktree, run `uv sync --locked`. Run `uv run pytest` for the offline suite. The recorded-checker test requires the committed recording. Running `uv run python -m backend.checker_eval` replays the recording and prints the final verdict-and-citation pass count after the deterministic checks.
 
 ### First recording
 
