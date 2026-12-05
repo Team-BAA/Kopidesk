@@ -1,0 +1,39 @@
+{
+  "stories": [
+    {
+      "story_id": "johor-campus",
+      "summary_indices": [
+        0
+      ],
+      "transition": ""
+    },
+    {
+      "story_id": "malaysia-investment",
+      "summary_indices": [
+        0
+      ],
+      "transition": "Next."
+    },
+    {
+      "story_id": "power-outlook",
+      "summary_indices": [
+        0
+      ],
+      "transition": "Next."
+    },
+    {
+      "story_id": "australian-benchmark",
+      "summary_indices": [
+        0
+      ],
+      "transition": "Next."
+    },
+    {
+      "story_id": "singapore-roadmap",
+      "summary_indices": [
+        0
+      ],
+      "transition": "Next."
+    }
+  ]
+}
