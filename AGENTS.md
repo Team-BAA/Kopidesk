@@ -1,4 +1,4 @@
-# AGENTS.md: Industry Desk (working name)
+# AGENTS.md: KopiDesk
 
 Rules for every coding agent in this repo (Codex for coding and code review; Claude Code reads this through CLAUDE.md).
 
