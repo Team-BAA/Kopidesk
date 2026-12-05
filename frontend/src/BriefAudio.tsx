@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import SegmentedControl from "./SegmentedControl"
 import type { Brief } from "./lib/brief"
 
 const presets = [
   { id: "anchor", name: "News anchor" },
-  { id: "exec60", name: "60-second executive brief" },
+  { id: "exec60", name: "60-second exec" },
   { id: "podcast", name: "Podcast" },
 ] as const
 
-const voices = { original: "Original", british: "British English", american: "American English" }
-type Voice = keyof typeof voices
+const voices = [
+  { id: "original", name: "Original" },
+  { id: "british", name: "British English" },
+  { id: "american", name: "American English" },
+] as const
+type Voice = typeof voices[number]["id"]
 type Recording = Brief["audio"][typeof presets[number]["id"]]
 type Choices = Partial<Record<Voice, Recording>>
 
@@ -35,12 +40,12 @@ export default function BriefAudio({ recordings }: { recordings: Brief["audio"] 
     }
     return () => controller.abort()
   }, [anchor, exec60, podcast])
-  if (!original || !preset) return <p className="dateline">Audio unavailable</p>
+  if (!original || !preset) return <p className="brief-audio brief-audio-empty">No audio for this brief</p>
 
   const choices: Choices = { ...byFile[original.file], original }
-  const activeVoice = choices[voice] ? voice : "original"
-  const recording = choices[activeVoice] ?? original
-  const seconds = Math.round(recording.duration_seconds)
+  const availableVoices = voices.filter(option => choices[option.id])
+  const activeVoice = availableVoices.find(option => option.id === voice) ?? voices[0]
+  const recording = choices[activeVoice.id] ?? original
   function switchRecording(update: () => void) {
     const audio = player.current
     const playing = audio && !audio.paused && !audio.ended
@@ -48,20 +53,13 @@ export default function BriefAudio({ recordings }: { recordings: Brief["audio"] 
     if (playing) void audio.play().catch(() => { /* Native controls allow retry. */ })
   }
   return <div className="brief-audio">
-    <label>Audio edition{" "}
-      <select value={preset.id} onChange={event => {
-        const next = available.find(item => item.id === event.target.value)
-        if (next) switchRecording(() => setSelected(next.id))
-      }}>{available.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-    </label>
-    {Object.keys(choices).length > 1 && <label>Voice{" "}
-      <select value={activeVoice} onChange={event => {
-        const next = event.target.value as Voice
-        if (choices[next]) switchRecording(() => setVoice(next))
-      }}>{(Object.keys(voices) as Voice[]).filter(id => choices[id]).map(id =>
-        <option key={id} value={id}>{voices[id]}</option>)}</select>
-    </label>}
-    <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
-    <audio ref={player} controls preload="metadata" src={recording.file} aria-label={preset.name + ", " + voices[activeVoice]} />
+    <SegmentedControl label="Audio edition" options={available} selected={preset.id}
+      onSelect={id => switchRecording(() => setSelected(id))} />
+    {availableVoices.length > 1 && <SegmentedControl label="Accent" options={availableVoices} selected={activeVoice.id}
+      onSelect={id => switchRecording(() => setVoice(id))} />}
+    <div className="audio-playback">
+      <div className="audio-caption">AI-generated narration</div>
+      <audio ref={player} controls preload="metadata" src={recording.file} aria-label={preset.name + ", " + activeVoice.name} />
+    </div>
   </div>
 }
