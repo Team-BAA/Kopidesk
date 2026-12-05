@@ -120,6 +120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/briefs/{brief_id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Brief Email */
+        post: operations["send_brief_email_desks__desk_id__briefs__brief_id__email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/demo/sources/{source_id}/outage": {
         parameters: {
             query?: never;
@@ -608,6 +625,9 @@ export interface components {
             scorecard?: components["schemas"]["ScorecardRow"][];
         };
         /** @enum {string} */
+        EditionLocale: "ms" | "cmn-Hans" | "yue-Hant";
+        EmailLanguage: "en" | components["schemas"]["EditionLocale"];
+        /** @enum {string} */
         EnglishVoice: "british" | "american";
         /** Evidence */
         Evidence: {
@@ -775,6 +795,13 @@ export interface components {
             verdict: "accept" | "reject";
             /** Reason */
             reason: string;
+        };
+        /** SendBriefEmail */
+        SendBriefEmail: {
+            /** Recipient */
+            recipient: string;
+            kind: components["schemas"]["BriefKind"];
+            language: components["schemas"]["EmailLanguage"];
         };
         /** Sentence */
         Sentence: {
@@ -1199,6 +1226,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Brief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_brief_email_desks__desk_id__briefs__brief_id__email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBriefEmail"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */
