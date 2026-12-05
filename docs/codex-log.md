@@ -1,0 +1,7 @@
+# Codex log
+
+## 5 December 2026 · #8 Repo skeleton
+
+Codex set up the Python API, its first pytest check and the frontend build. The team chose Python 3.13, removed email from scope and requested a direct commit to `main`.
+
+On one Windows laptop, `uv sync` installed Python 3.13.18, one pytest test passed, and FastAPI served its schema and docs. With Node 24, Vite served the React entry and Tailwind CSS, and the production build wrote to `backend/static/`. The remaining team laptops still need a smoke check.
