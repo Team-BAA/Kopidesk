@@ -681,6 +681,11 @@ export interface components {
             reason?: components["schemas"]["Text"] | null;
             extractor?: components["schemas"]["ArticleExtractor"] | null;
             track_record: components["schemas"]["TrackRecord"];
+            /**
+             * Underperforming
+             * @default false
+             */
+            underperforming: boolean;
         };
         /** @enum {string} */
         SourceStatus: "ok" | "degraded" | "down";

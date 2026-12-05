@@ -657,6 +657,7 @@
         "outlet": "Data Center Dynamics",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 2,
           "kept": 1,
@@ -673,6 +674,7 @@
         "outlet": "The Edge Malaysia",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 2,
           "kept": 1,
@@ -689,6 +691,7 @@
         "outlet": "AWS",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -707,6 +710,7 @@
         "last_fetch": "2026-12-05T07:45:00+08:00",
         "fallback": "web search",
         "reason": "Full article unavailable in this sample run.",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -721,6 +725,7 @@
         "outlet": "International Energy Agency",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -737,6 +742,7 @@
         "outlet": "NABERS",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -755,6 +761,7 @@
         "last_fetch": "2026-12-05T07:45:00+08:00",
         "fallback": "web search",
         "reason": "Full article unavailable in this sample run.",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,

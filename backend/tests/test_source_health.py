@@ -62,6 +62,7 @@ def test_run_health_reloads_with_evidence(mode, status, tmp_path, monkeypatch):
     assert brief.source_health == run.source_health
     assert run.coverage_footer in brief.coverage_footer
     assert row.status == status and row.source_id == source.id
+    assert row.track_record.failures == (0 if mode in {"quiet", "retry"} else 1)
     assert reads == ([False] if mode == "quiet" else [False, True])
     assert all(f.attempted_at for f in run.sources[0].fetches)
     assert row.last_fetch == run.sources[0].fetches[-1].attempted_at

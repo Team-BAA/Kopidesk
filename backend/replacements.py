@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.desk_proposals import Source
-from backend.models import Brief, Desk, DeskSource, SourceHealth
+from backend.models import Brief, Desk, DeskSource
 from backend.outage_demo import source_for
 from backend.source_vetting import ScorecardRow, vet_candidate
 from backend.storage import BriefStore
@@ -31,24 +31,6 @@ class ReplacementReview(BaseModel):
     scope: str
     eligible: list[str]
     cards: list[ReplacementCard]
-
-
-def eligible_sources(db: sqlite3.Connection, brief: Brief) -> set[str]:
-    eligible = {row.source_id for row in brief.source_health if row.status in ("down", "degraded")}
-    # Until the track-record flag lands, require two consecutive normal runs with
-    # articles fetched but none kept. A quiet news day alone is insufficient.
-    previous = db.execute("""
-        SELECT json_extract(payload, '$.source_health') FROM briefs
-        WHERE desk_id=? AND kind='normal' ORDER BY run_at DESC, rowid DESC LIMIT 1 OFFSET 1
-    """, (brief.desk_id,)).fetchone()
-    if previous:
-        def unproductive(row: SourceHealth) -> bool:
-            return row.track_record.fetched > 0 and row.track_record.kept == 0
-
-        last = (SourceHealth.model_validate(row) for row in json.loads(previous[0]))
-        eligible.update({row.source_id for row in last if unproductive(row)}
-                        & {row.source_id for row in brief.source_health if unproductive(row)})
-    return eligible
 
 
 def conflicts(candidate: Source, desk: Desk) -> bool:
@@ -102,7 +84,8 @@ def review(db: sqlite3.Connection, desk_id: str) -> tuple[ReplacementReview, Des
     cards = {}
     eligible = set()
     if brief.kind == "normal":
-        eligible = eligible_sources(db, brief)
+        eligible = {row.source_id for row in brief.source_health
+                    if row.underperforming or row.status in ("down", "degraded")}
     elif brief.kind == "outage_test":
         active = db.execute("SELECT source_id, token FROM outage_sessions WHERE desk_id=? AND brief_id=?",
                             (desk_id, brief.id)).fetchone()

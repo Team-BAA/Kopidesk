@@ -15,6 +15,13 @@ def test_sample_matches_the_full_brief_contract():
     assert Brief.model_validate(sample).model_dump(mode="json") == sample
 
 
+def test_older_health_rows_default_to_unflagged():
+    sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
+    for row in sample["source_health"]:
+        del row["underperforming"]
+    assert all(not row.underperforming for row in Brief.model_validate(sample).source_health)
+
+
 def test_sample_covers_the_reader_views(tmp_path):
     store = BriefStore(tmp_path / "brief.sqlite3")
     brief = load_sample(store)

@@ -256,6 +256,7 @@ class SourceHealth(Record):
     reason: Text | None = None
     extractor: ArticleExtractor | None = None
     track_record: TrackRecord
+    underperforming: bool = False
 
 
 class AudioFile(Record):
