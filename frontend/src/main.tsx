@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
-import { getCurrentBrief, type Brief } from "./lib/brief"
+import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import SourceHealthPanel from "./SourceHealthPanel"
@@ -19,14 +19,15 @@ const dateFormat = new Intl.DateTimeFormat("en-MY", {
 })
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
-function StoryCard({ story, role }: { story: Story, role: Role }) {
+function StoryCard({ story, role, eventCount }: { story: Story, role: Role, eventCount: number }) {
+  const storyUrl = `/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`
   return <article className="story">
     <div className="story-meta">
       <strong className={story.label === "unconfirmed" ? "warning" : ""}>{titleCase(story.label)}</strong>
       <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
     </div>
     <div>
-      <h2><a className="story-link" href={`/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`}>{story.headline.text}</a></h2>
+      <h2><a className="story-link" href={storyUrl}>{story.headline.text}</a></h2>
       {story.summary.map((line, i) => {
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
         const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
@@ -39,6 +40,9 @@ function StoryCard({ story, role }: { story: Story, role: Role }) {
         <p>{story.why_it_matters[role]}</p>
       </div>
       <p className="count">{story.checked_claim_count} of {story.claims.length} claims checked</p>
+      {eventCount > 0 && <a className="timeline-link" href={storyUrl + "#timeline"}>
+        Timeline ({eventCount} {eventCount === 1 ? "event" : "events"})
+      </a>}
     </div>
   </article>
 }
@@ -108,7 +112,8 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
     {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
-    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role} />)}
+    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role}
+      eventCount={pinnedTimeline(brief, story).length} />)}
     <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
       <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
       <a href="#source-health" onClick={openHealthPanel}>Source health</a></nav>
