@@ -1,0 +1,140 @@
+import asyncio
+import json
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from agents import AgentOutputSchema
+from fastapi.testclient import TestClient
+
+from backend import daily_run, ingestion, selection, thread_matching, web_search, writer
+from backend.ingestion import FetchOutcome, IngestedArticle, IngestionRun, SourceResult
+from backend.load_sample import load_sample
+from backend.main import app
+from backend.models import DeskSource, Funnel
+from backend.storage import BriefStore
+
+
+@pytest.fixture
+def edition(tmp_path, monkeypatch):
+    path = tmp_path / "writer.sqlite3"
+    monkeypatch.setenv("KOPIDESK_DB", str(path))
+    store = BriefStore(path)
+    sample = load_sample(store)
+    desk = store.load_desk(sample.desk_id)
+    desk.id = "approved-operator"
+    desk.status = "approved"
+    desk.roles = ["finance", "sales"]
+    desk.sources.append(DeskSource(id="offline", name="Offline News", language="en",
+                                   source_type="trade", url="https://offline.test"))
+    store.save_desk(desk)
+    sources = {s.id: SourceResult(source_id=s.id, fetches=[FetchOutcome(url=str(s.url))])
+               for s in desk.sources}
+    sources["offline"].fetches[0].error = "Feed unavailable."
+    groups, copies = [], []
+    for story in sample.stories:
+        group = [article.id for article in story.articles]
+        groups.append(group)
+        for article in story.articles:
+            sources[article.source_id].articles.append(IngestedArticle(
+                title=story.headline.text, article=article, published_at=sample.run_at,
+            ))
+        copies.append(writer.StoryCopy(
+            story_id=group[0], headline=story.headline, summary=story.summary,
+            claims=[writer.FactualClaim(id=c.id, text=c.text,
+                                        article_ids=[e.article_id for e in c.evidence])
+                    for c in story.claims],
+            why_it_matters=[writer.RoleLine(role=r, text=story.why_it_matters[r]) for r in desk.roles],
+        ))
+    # A sixth, lower-ranked event is available but must never reach the writer.
+    last = sources["dcd"].articles[0].model_copy(deep=True)
+    last.article.id = "sixth"
+    sources["dcd"].articles.append(last)
+    groups.append([last.article.id])
+    run = IngestionRun(id="writer-run", run_at=sample.run_at, desk_id=desk.id, sources=list(sources.values()))
+    selected = selection.ArticleSelection(
+        stories=groups, scores={}, left_out=sample.left_out,
+        funnel=Funnel(articles=sum(map(len, groups)), sources=7, languages=2,
+                     grouped_stories=len(groups), published_stories=0),
+    )
+    matches = asyncio.run(thread_matching.match_stories(run, selected, {}, {}))
+    for draft, match in zip(copies, matches.stories):
+        draft.story_id = match.story_id
+    monkeypatch.setattr(thread_matching, "match_stories", AsyncMock(return_value=matches))
+    monkeypatch.setattr(web_search, "fill_gaps", AsyncMock())
+    monkeypatch.setattr(web_search, "search_news", AsyncMock(return_value=[]))
+    copy = writer.EditionCopy(stories=list(reversed(copies)), talking_points=sample.talking_points)
+    response = Mock()
+    response.final_output_as.return_value = copy
+    runner = AsyncMock(return_value=response)
+    monkeypatch.setattr(writer.Runner, "run", runner)
+    monkeypatch.setattr(ingestion, "fetch_source", lambda source, _: sources[source.id])
+    monkeypatch.setattr(selection, "select_articles", AsyncMock(return_value=selected))
+    monkeypatch.setattr(daily_run, "uuid4", lambda: run.id)
+    return desk, run, selected, copy, runner, store
+
+
+def test_writer_publishes_citations_in_rank_order(edition):
+    desk, run, selected, copy, runner, store = edition
+    daily_run.run_daily(store, desk.id, run.run_at)
+    agent, raw = runner.await_args.args
+    payload = json.loads(raw)
+    assert agent.model == "gpt-6.1-terra" and agent.tools == []
+    assert AgentOutputSchema(agent.output_type).json_schema()["additionalProperties"] is False
+    assert payload["company_lens"] == desk.company_lens and payload["roles"] == desk.roles
+    matches = store.load_thread_matches(run.id).stories[:5]
+    assert [s["story_id"] for s in payload["stories"]] == [m.story_id for m in matches]
+    assert payload["stories"][0]["articles"][0]["sentences"][0]["number"] == 1
+
+    with TestClient(app) as client:
+        data = client.get(f"/desks/{desk.id}/brief").json()
+    saved = store.current_brief(desk.id)
+    assert saved.model_dump(mode="json") == data
+    assert saved.id == run.id and not saved.quiet_day
+    assert saved.funnel.grouped_stories == 6 and saved.funnel.published_stories == 5
+    assert saved.talking_points == copy.talking_points and saved.left_out == selected.left_out
+    assert [s.id for s in saved.stories] == [m.story_id for m in matches]
+    assert [s.thread_id for s in saved.stories] == [m.thread_id for m in matches]
+    assert all(t.events for t in saved.threads)
+    for story in saved.stories:
+        assert story.label == "unconfirmed" and story.checked_claim_count == 0
+        assert set(story.why_it_matters) == set(desk.roles)
+        assert [c.text for c in story.claims] == [c.text for c in story.draft.claims]
+        assert all(c.model_dump() == {"article_id": c.article_id, "status": "pending"}
+                   for claim in story.claims for c in claim.evidence)
+    assert "Offline News: down" in saved.coverage_footer
+    assert "1 published story found only through web search" in saved.coverage_footer
+    record = next(s.track_record for s in saved.source_health if s.source_id == "dcd")
+    assert (record.kept, record.used, record.passed_checking) == (2, 1, 0)
+
+
+def test_quiet_day_keeps_the_one_qualifying_story(edition):
+    desk, run, selected, copy, _, _ = edition
+    selected.stories = selected.stories[:1]
+    selected.funnel.grouped_stories = 1
+    copy.stories = copy.stories[-1:]
+    matches = thread_matching.match_stories.return_value
+    matches.stories = matches.stories[:1]
+    threads = {t.id: t for t in matches.thread_updates}
+    brief = asyncio.run(writer.write_brief(desk, run, selected, matches, threads))
+    assert brief.quiet_day and len(brief.stories) == 1 and len(brief.talking_points) == 3
+
+
+@pytest.mark.parametrize("fault", ["foreign citation", "unknown claim", "missing role", "missing story"])
+def test_invalid_writer_output_preserves_previous_brief(edition, fault):
+    desk, run, _, copy, _, store = edition
+    previous = store.current_brief("sample-data-centres").model_copy(update={"desk_id": desk.id})
+    store.save_brief(previous)
+    story = copy.stories[0]
+    if fault == "foreign citation":
+        story.claims[0].article_ids = copy.stories[1].claims[0].article_ids
+    elif fault == "unknown claim":
+        story.summary[0].claim_ids = ["absent"]
+    elif fault == "missing role":
+        story.why_it_matters.pop()
+    else:
+        copy.stories.pop()
+    with pytest.raises(ValueError) as error:
+        daily_run.run_daily(store, desk.id, run.run_at)
+    assert run.id in error.value.__notes__[0]
+    assert store.load_article_selection(run.id) is not None
+    assert store.current_brief(desk.id) == previous

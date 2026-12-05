@@ -138,10 +138,14 @@ def test_daily_audio_uses_only_exact_run_snapshot(setup, monkeypatch):
     monkeypatch.setattr(daily_run, "uuid4", lambda: "different-run")
     daily_run.run_daily(store, desk.id, brief.run_at)
     run_model.assert_not_called()
+    assert not store.load_brief(desk.id, "different-run").audio
+    # Replay a completed writer/checker snapshot at the point the daily run saves it.
+    monkeypatch.setattr(daily_run.writer, "write_brief", AsyncMock(return_value=brief))
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
     daily_run.run_daily(store, desk.id, brief.run_at)
     assert speech.await_count > 0
-    assert set(store.current_brief(desk.id).audio) == {"anchor", "exec60"}
+    assert set(store.load_brief(desk.id, brief.id).audio) == {"anchor", "exec60"}
+    assert not store.load_brief(desk.id, "different-run").audio
 
 
 def test_first_speech_failure_preserves_the_provider_error(setup):

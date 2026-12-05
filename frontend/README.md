@@ -12,6 +12,10 @@ From the repository root, run `uv run python -m backend.load_sample`, then `uv r
 
 ## Desk setup
 
+After running `uv run python -m backend.daily_run DESK_ID` for an approved desk, open
+`/?desk=DESK_ID` to read its stored edition. With fewer than two qualifying stories,
+the edition shows a quiet-day notice. With zero stories it has no talking points.
+
 Open `/setup` to build a desk. After source research, the address contains the saved draft ID. Reopening it reads the stored scorecard. **Resume source checks** retries remaining candidates, and **Approve desk** saves the accepted feeds. **Use stored demo desk** opens the backup saved during #15.
 
 For a FastAPI rehearsal, run `npm run build` in `frontend/` and start the API. The frontend build owner commits the generated files for the Python-only demo laptop. To hide desk setup for the freeze, build with `VITE_ENABLE_DESK_SETUP=false`.

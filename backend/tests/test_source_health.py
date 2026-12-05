@@ -58,6 +58,9 @@ def test_run_health_reloads_with_evidence(mode, status, tmp_path, monkeypatch):
     result = daily_run.run_daily(store, desk.id, END)
     run = BriefStore(store.path).load_ingestion_run(result.id)
     row, = run.source_health
+    brief = store.current_brief(desk.id)
+    assert brief.source_health == run.source_health
+    assert run.coverage_footer in brief.coverage_footer
     assert row.status == status and row.source_id == source.id
     assert reads == ([False] if mode == "quiet" else [False, True])
     assert all(f.attempted_at for f in run.sources[0].fetches)

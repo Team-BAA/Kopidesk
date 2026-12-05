@@ -84,6 +84,9 @@ def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
     assert store.load_article_selection(saved.id).funnel.articles == 3
     assert spans == desk.watchlist
     assert list(saved.search_errors) == ["Power"]
+    brief = store.current_brief(desk.id)
+    assert [s.source_id for s in brief.source_health] == ["press"]
+    assert "Watchlist search unavailable for Power" in brief.coverage_footer
     for call, query in zip(run.await_args_list, desk.watchlist, strict=True):
         agent, raw = call.args
         payload = json.loads(raw)

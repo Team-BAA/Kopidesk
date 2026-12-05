@@ -13,7 +13,7 @@ from agents import Agent, Runner
 from openai import AsyncOpenAI
 
 from backend.ingestion import numbered_sentences
-from backend.models import AudioFile, Brief, Record, Story
+from backend.models import AudioFile, Brief, Evidence, Record, Story
 from backend.storage import BriefStore, database_path
 
 NOTICE = "You’re listening to KopiDesk. This voice is AI-generated."
@@ -190,8 +190,14 @@ async def synthesize(segments: list[Segment], preset: Preset = "anchor") -> tupl
 
 
 def has_checked_content(brief: Brief) -> bool:
-    return all(any(check.verdict == "supported" for check in claim.evidence)
-               for story in brief.stories for claim in story.claims)
+    for story in brief.stories:
+        for claim in story.claims:
+            if any(not isinstance(check, Evidence) or check.verdict == "contradicted"
+                   for check in claim.evidence):
+                return False
+            if not any(check.verdict == "supported" for check in claim.evidence):
+                return False
+    return True
 
 
 async def generate_audio(store: BriefStore, brief: Brief, preset: Preset) -> AudioFile:
