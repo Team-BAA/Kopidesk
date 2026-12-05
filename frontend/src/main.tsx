@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import BriefLanguage, { storyWording, useBriefLanguage, type Language } from "./BriefLanguage"
 import BriefAudio from "./BriefAudio"
-import BriefEmail from "./BriefEmail"
 import StoryView from "./StoryView"
 import { deskUrl, getCurrentBrief, pinnedTimeline, type Brief, type ReadableDesk } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
@@ -157,7 +156,6 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
         <SegmentedControl label="Reader role" slide options={readerRoles.map(id => ({ id, name: roleNames[id] }))}
           selected={role} onSelect={setRole} />
       </div>
-      <BriefEmail key={[brief.desk_id, brief.kind, brief.id, language].join("/")} brief={brief} language={language} />
       {original.kind === "normal" && <BriefLanguage state={translation} />}
       <BriefAudio key={language} recordings={brief.audio} translated={language !== "en"} />
     </header>

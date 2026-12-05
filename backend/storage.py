@@ -22,10 +22,6 @@ def database_path() -> Path:
     return Path(os.environ.get("KOPIDESK_DB", "kopidesk.sqlite3"))
 
 
-class EmailRateLimit(ValueError):
-    pass
-
-
 class BriefStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -93,6 +89,10 @@ class BriefStore:
                     edition_key TEXT PRIMARY KEY,
                     lines TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS email_attempts (
+                    desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, kind, brief_id, recipient)
+                );
                 CREATE TABLE IF NOT EXISTS replacement_cards (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     scope TEXT NOT NULL, source_id TEXT NOT NULL, payload TEXT NOT NULL,
@@ -117,23 +117,6 @@ class BriefStore:
                     token TEXT NOT NULL
                 );
             """)
-            with db:
-                db.execute("BEGIN IMMEDIATE")
-                columns = {row[1] for row in db.execute("PRAGMA table_info(email_attempts)")}
-                legacy = columns and "language" not in columns
-                if legacy:
-                    db.execute("ALTER TABLE email_attempts RENAME TO english_email_attempts")
-                db.execute("""CREATE TABLE IF NOT EXISTS email_attempts (
-                    desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
-                    language TEXT NOT NULL, public_send_at INTEGER,
-                    PRIMARY KEY (desk_id, kind, brief_id, recipient, language)
-                )""")
-                if legacy:
-                    for desk, kind, brief, recipient in db.execute("SELECT * FROM english_email_attempts"):
-                        local, at, domain = recipient.rpartition("@")
-                        db.execute("INSERT OR IGNORE INTO email_attempts VALUES (?, ?, ?, ?, 'en', NULL)",
-                                   (desk, kind, brief, local + at + domain.lower()))
-                    db.execute("DROP TABLE english_email_attempts")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
@@ -427,20 +410,16 @@ class BriefStore:
             row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
         return row[0] if row else None
 
-    def reserve_email(self, brief: Brief, recipient: str, language: str, public_send: bool) -> bool:
+    def reserve_email(self, brief: Brief, recipient: str) -> bool:
         with closing(self._connect()) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            if public_send and db.execute("""SELECT count(*) FROM email_attempts
-                    WHERE public_send_at > unixepoch() - 3600""").fetchone()[0] >= 30:
-                raise EmailRateLimit("The hourly email limit has been reached. Try again later.")
-            row = db.execute("""INSERT OR IGNORE INTO email_attempts VALUES (?, ?, ?, ?, ?,
-                CASE WHEN ? THEN unixepoch() END)""", (brief.desk_id, brief.kind, brief.id, recipient, language, public_send))
+            row = db.execute("INSERT OR IGNORE INTO email_attempts VALUES (?, ?, ?, ?)",
+                             (brief.desk_id, brief.kind, brief.id, recipient))
             return row.rowcount == 1
 
-    def release_email(self, brief: Brief, recipient: str, language: str) -> None:
+    def release_email(self, brief: Brief, recipient: str) -> None:
         with closing(self._connect()) as db, db:
-            db.execute("DELETE FROM email_attempts WHERE desk_id=? AND kind=? AND brief_id=? AND recipient=? AND language=?",
-                       (brief.desk_id, brief.kind, brief.id, recipient, language))
+            db.execute("DELETE FROM email_attempts WHERE desk_id=? AND kind=? AND brief_id=? AND recipient=?",
+                       (brief.desk_id, brief.kind, brief.id, recipient))
 
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:
