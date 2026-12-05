@@ -3,9 +3,10 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.code_checks import apply_code_checks
 from backend.load_sample import SAMPLE_FILE, load_sample
 from backend.main import app
-from backend.models import Brief
+from backend.models import Brief, Evidence, claim_strength
 from backend.storage import BriefStore
 
 
@@ -13,6 +14,36 @@ def test_sample_matches_the_full_brief_contract():
     sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
     # Including defaults makes a newly added optional field visible to this test.
     assert Brief.model_validate(sample).model_dump(mode="json") == sample
+
+
+def test_sample_checked_citations_and_story_counts_replay(tmp_path):
+    brief = load_sample(BriefStore(tmp_path / "brief.db"))
+    for story in brief.stories:
+        articles = {a.id: a for a in story.articles}
+        checked = 0
+        for claim in story.claims:
+            replayed = []
+            for citation in claim.evidence:
+                assert isinstance(citation, Evidence)
+                article = articles[citation.article_id]
+                raw = citation.model_copy(update={"quote_check_passed": False, "number_check_passed": False})
+                result = apply_code_checks(claim.text, article, raw)
+                if article.read_depth == "full_text" and citation.verdict == "supported":
+                    assert result == citation, (claim.id, article.id, result.reason)
+                replayed.append(result)
+            label, verified = claim_strength(claim.model_copy(update={"evidence": replayed}), articles)
+            assert label == claim.label, claim.id
+            checked += verified
+        assert checked == story.checked_claim_count, story.id
+
+
+@pytest.mark.parametrize("depth", ["summary_only", "web_search"])
+def test_sample_passages_alone_cannot_mark_an_excerpt_checked(tmp_path, depth):
+    brief = load_sample(BriefStore(tmp_path / "brief.db"))
+    story = next(s for s in brief.stories if s.id == "johor-campus")
+    claim, = story.claims
+    excerpts = {a.id: a.model_copy(update={"read_depth": depth}) for a in story.articles}
+    assert claim_strength(claim, excerpts) == ("unconfirmed", False)
 
 
 def test_older_health_rows_default_to_unflagged():
