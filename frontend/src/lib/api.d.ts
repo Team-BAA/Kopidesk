@@ -1,0 +1,663 @@
+// Generated from FastAPI by npm run types:generate. Do not edit.
+export interface paths {
+    "/desks/{desk_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Brief */
+        get: operations["read_brief_desks__desk_id__brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/stories/{story_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Story */
+        get: operations["read_story_desks__desk_id__stories__story_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/source-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Source Health */
+        get: operations["read_source_health_desks__desk_id__source_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Desk */
+        post: operations["propose_desk_desks_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load Draft */
+        get: operations["load_draft_desks_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/drafts/{draft_id}/vet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vet Draft
+         * @description Vet remaining sources. Poll GET /desks/drafts/{id} for saved progress.
+         */
+        post: operations["vet_draft_desks_drafts__draft_id__vet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /** Article */
+        Article: {
+            id: components["schemas"]["Text"];
+            source_id: components["schemas"]["Text"];
+            outlet: components["schemas"]["Text"];
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            language: components["schemas"]["Language"];
+            source_type: components["schemas"]["SourceType"];
+            read_depth: components["schemas"]["ReadDepth"];
+            /** Sentences */
+            sentences: components["schemas"]["Sentence"][];
+        };
+        /** AudioFile */
+        AudioFile: {
+            file: components["schemas"]["Text"];
+            /** Duration Seconds */
+            duration_seconds: number;
+        };
+        /** @enum {string} */
+        AudioPreset: "anchor" | "exec60" | "podcast";
+        /** Brief */
+        Brief: {
+            id: components["schemas"]["Text"];
+            desk_id: components["schemas"]["Text"];
+            desk_name: components["schemas"]["Text"];
+            kind: components["schemas"]["BriefKind"];
+            /**
+             * Run At
+             * Format: date-time
+             */
+            run_at: string;
+            funnel: components["schemas"]["Funnel"];
+            /** Stories */
+            stories: components["schemas"]["Story"][];
+            /** Threads */
+            threads: components["schemas"]["Thread"][];
+            /** Corrections */
+            corrections: components["schemas"]["Correction"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOutItem"][];
+            /** Talking Points */
+            talking_points: components["schemas"]["Text"][];
+            /** Quiet Day */
+            quiet_day: boolean;
+            coverage_footer: components["schemas"]["Text"];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealth"][];
+            /** Audio */
+            audio: {
+                [key: string]: components["schemas"]["AudioFile"];
+            };
+        };
+        /** @enum {string} */
+        BriefKind: "normal" | "outage_test" | "planted_error_test";
+        /** CitedLine */
+        CitedLine: {
+            text: components["schemas"]["Text"];
+            /** Claim Ids */
+            claim_ids: components["schemas"]["Text"][];
+        };
+        /** Claim */
+        Claim: {
+            id: components["schemas"]["Text"];
+            text: components["schemas"]["Text"];
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+        };
+        /** Correction */
+        Correction: {
+            story_id: components["schemas"]["Text"];
+            before: components["schemas"]["Text"];
+            after: components["schemas"]["Text"] | null;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+        };
+        /** DeskRequest */
+        DeskRequest: {
+            /** Industry */
+            industry: string;
+            /** Company Lens */
+            company_lens: string;
+            /** Regions */
+            regions: string[];
+            /** Languages */
+            languages: ("en" | "ms" | "zh")[];
+            /** Roles */
+            roles: ("executive" | "finance" | "sales")[];
+        };
+        /** Disagreement */
+        Disagreement: {
+            /** Article Ids */
+            article_ids: components["schemas"]["Text"][];
+            description: components["schemas"]["Text"];
+        };
+        /** DraftClaim */
+        DraftClaim: {
+            text: components["schemas"]["Text"];
+            /** Article Ids */
+            article_ids: components["schemas"]["Text"][];
+        };
+        /** DraftDesk */
+        DraftDesk: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @default draft
+             * @constant
+             */
+            status: "draft";
+            request: components["schemas"]["DeskRequest"];
+            proposal: components["schemas"]["Proposal"];
+            /** Used Candidate List */
+            used_candidate_list: boolean;
+            /** Scorecard */
+            scorecard?: components["schemas"]["ScorecardRow"][];
+        };
+        /** Evidence */
+        Evidence: {
+            article_id: components["schemas"]["Text"];
+            verdict: components["schemas"]["Verdict"];
+            /** Sentence Numbers */
+            sentence_numbers: number[];
+            reason?: components["schemas"]["Text"] | null;
+            /**
+             * Quote Check Passed
+             * @default false
+             */
+            quote_check_passed: boolean;
+            /**
+             * Number Check Passed
+             * @default false
+             */
+            number_check_passed: boolean;
+        };
+        /** Funnel */
+        Funnel: {
+            /** Articles */
+            articles: number;
+            /** Sources */
+            sources: number;
+            /** Languages */
+            languages: number;
+            /** Grouped Stories */
+            grouped_stories: number;
+            /** Published Stories */
+            published_stories: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** @enum {string} */
+        Language: "en" | "ms" | "zh";
+        /** LeftOutItem */
+        LeftOutItem: {
+            title: components["schemas"]["Text"];
+            reason: components["schemas"]["Text"];
+        };
+        /** Proposal */
+        Proposal: {
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            watchlist: components["schemas"]["Watchlist"];
+            /** Signals */
+            signals: string[];
+            /** Exclusions */
+            exclusions: string[];
+        };
+        /** @enum {string} */
+        ReadDepth: "full_text" | "summary_only" | "web_search";
+        /** @enum {string} */
+        Role: "executive" | "finance" | "sales";
+        /** ScorecardRow */
+        ScorecardRow: {
+            /** Source Index */
+            source_index: number;
+            /** Name */
+            name: string;
+            source_type: components["schemas"]["SourceType"];
+            /**
+             * Reachable
+             * @default false
+             */
+            reachable: boolean;
+            /** Fresh */
+            fresh?: boolean | null;
+            /** Latest Post */
+            latest_post?: string | null;
+            /** Posts Last 7 Days */
+            posts_last_7_days?: number | null;
+            /**
+             * Sample Size
+             * @default 0
+             */
+            sample_size: number;
+            /** Relevance */
+            relevance?: number | null;
+            /**
+             * Verdict
+             * @default reject
+             * @enum {string}
+             */
+            verdict: "accept" | "reject";
+            /** Reason */
+            reason: string;
+        };
+        /** Sentence */
+        Sentence: {
+            /** Number */
+            number: number;
+            text: components["schemas"]["Text"];
+        };
+        /** Source */
+        Source: {
+            /** Name */
+            name: string;
+            /** Site */
+            site: string;
+            /** Feed Address */
+            feed_address: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "primary" | "trade" | "general" | "vendor";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ms" | "zh";
+        };
+        /** SourceHealth */
+        SourceHealth: {
+            source_id: components["schemas"]["Text"];
+            outlet: components["schemas"]["Text"];
+            status: components["schemas"]["SourceStatus"];
+            /** Last Fetch */
+            last_fetch: string | null;
+            fallback?: components["schemas"]["Text"] | null;
+            reason?: components["schemas"]["Text"] | null;
+            track_record: components["schemas"]["TrackRecord"];
+        };
+        /** @enum {string} */
+        SourceStatus: "ok" | "degraded" | "down";
+        /** @enum {string} */
+        SourceType: "primary" | "trade" | "general" | "vendor";
+        /** Story */
+        Story: {
+            id: components["schemas"]["Text"];
+            headline: components["schemas"]["CitedLine"];
+            /** Summary */
+            summary: components["schemas"]["CitedLine"][];
+            label: components["schemas"]["StoryLabel"];
+            status: components["schemas"]["StoryStatus"];
+            /** Updated Since */
+            updated_since?: string | null;
+            /** Why It Matters */
+            why_it_matters: {
+                [key: string]: components["schemas"]["Text"];
+            };
+            /** Articles */
+            articles: components["schemas"]["Article"][];
+            /** Claims */
+            claims: components["schemas"]["Claim"][];
+            /** Checked Claim Count */
+            checked_claim_count: number;
+            /** Disagreements */
+            disagreements: components["schemas"]["Disagreement"][];
+            draft: components["schemas"]["WriterDraft"];
+            thread_id?: components["schemas"]["Text"] | null;
+        };
+        /** @enum {string} */
+        StoryLabel: "confirmed" | "reported" | "unconfirmed";
+        /** @enum {string} */
+        StoryStatus: "new" | "updated";
+        Text: string;
+        /** Thread */
+        Thread: {
+            id: components["schemas"]["Text"];
+            title: components["schemas"]["Text"];
+            /** Story Ids */
+            story_ids: components["schemas"]["Text"][];
+            /** Events */
+            events: components["schemas"]["TimelineEvent"][];
+        };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            text: components["schemas"]["Text"];
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+        };
+        /** TrackRecord */
+        TrackRecord: {
+            /** Fetched */
+            fetched: number;
+            /** Kept */
+            kept: number;
+            /** Passed Checking */
+            passed_checking: number;
+            /** Used */
+            used: number;
+            /** Failures */
+            failures: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** @enum {string} */
+        Verdict: "supported" | "contradicted" | "not_in_source";
+        /** Watchlist */
+        Watchlist: {
+            /** Companies */
+            companies: string[];
+            /** Customers */
+            customers: string[];
+            /** Regulators */
+            regulators: string[];
+        };
+        /** WriterDraft */
+        WriterDraft: {
+            headline: components["schemas"]["Text"];
+            /** Summary */
+            summary: components["schemas"]["Text"][];
+            /** Claims */
+            claims: components["schemas"]["DraftClaim"][];
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    read_brief_desks__desk_id__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_story_desks__desk_id__stories__story_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Story"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_source_health_desks__desk_id__source_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceHealth"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_desk_desks_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDesk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_draft_desks_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDesk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vet_draft_desks_drafts__draft_id__vet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDesk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+}
