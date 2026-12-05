@@ -48,6 +48,7 @@ class IngestionRun(Record):
     id: str
     desk_id: str
     run_at: AwareDatetime
+    window_start: AwareDatetime | None = None
     sources: list[SourceResult]
     source_health: list[SourceHealth] = Field(default_factory=list)
     coverage_footer: str = ""
@@ -100,8 +101,7 @@ def _summary(entry) -> str:
     return "".join(parser.parts)
 
 
-def _recent_entries(feed, feed_url: str, run_at: datetime):
-    cutoff = run_at - timedelta(hours=48)
+def _recent_entries(feed, feed_url: str, run_at: datetime, cutoff: datetime):
     seen = set()
     for entry in feed.entries:
         date = entry.get("published_parsed") or entry.get("updated_parsed")
@@ -163,7 +163,7 @@ def simulate_outage(source: DeskSource) -> SourceResult:
     return result
 
 
-def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
+def fetch_source(source: DeskSource, run_at: datetime, since: datetime | None = None) -> SourceResult:
     result = SourceResult(source_id=source.id)
     if source.feed_address is None:
         result.fetches.append(FetchOutcome(url=None, error="Missing feed address."))
@@ -173,7 +173,7 @@ def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
     if feed is None:
         return result
     extract = rendered_article_text if source.article_extractor == "crawl4ai" else _article_text
-    for entry, url, posted in _recent_entries(feed, feed_url, run_at):
+    for entry, url, posted in _recent_entries(feed, feed_url, run_at, since or run_at - timedelta(hours=48)):
         text = _with_retry(url, extract, result, extractor=source.article_extractor)
         depth = "full_text"
         if text is None:
