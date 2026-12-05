@@ -32,6 +32,12 @@ class DeskSource(Record):
     url: HttpUrl
     language: Language
     source_type: SourceType
+    feed_address: HttpUrl | None = None
+
+
+class PinnedStory(Record):
+    id: Text
+    note: Text
 
 
 class Desk(Record):
@@ -47,6 +53,8 @@ class Desk(Record):
     signals: list[Text]
     exclusions: list[Text]
     pinned_thread_ids: list[Text]
+    pinned_stories: list[PinnedStory] = Field(default_factory=list)
+    status: Literal["unreviewed", "approved"] = "unreviewed"
 
 
 class Sentence(Record):
