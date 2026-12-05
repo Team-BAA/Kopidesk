@@ -674,6 +674,11 @@ export interface components {
             fallback?: components["schemas"]["Text"] | null;
             reason?: components["schemas"]["Text"] | null;
             track_record: components["schemas"]["TrackRecord"];
+            /**
+             * Underperforming
+             * @default false
+             */
+            underperforming: boolean;
         };
         /** @enum {string} */
         SourceStatus: "ok" | "degraded" | "down";

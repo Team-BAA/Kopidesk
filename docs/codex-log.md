@@ -212,4 +212,23 @@ Before the demo, prepare the outage and its replacement with `uv run --env-file 
 
 Activate the prepared outage with `POST /desks/{desk_id}/demo/sources/{source_id}/outage`. Open `/?desk=DESK_ID#source-health` to see the candidate. **Approve** swaps that outlet into the desk. **Ignore** dismisses the card. **Reset outage demo** restores the original lineup and brief. Activate the outage again to replay the stored suggestion.
 
-Outside the demo, **Find replacement** runs on demand for down or degraded sources, or sources that fetched articles and kept none in two consecutive normal briefs.
+Outside the demo, **Find replacement** runs on demand for down, degraded or underperforming sources.
+
+## Issue #45 · Source track record
+
+The daily run saves one set of counts per configured source in each brief. Fetched
+and kept articles are counted by publisher URL, ignoring tracking tags and fragments.
+A published citation counts as used when it supports the final claim and passes
+the quote and number checks. Full-text citations satisfying those checks also count
+as passed checking. Multiple claims and multiple versions of a URL count once per
+measure. Failures count fetch URLs still failing after retries.
+
+A source is flagged after three consecutive normal briefs in which it supplied no
+usable citation and either returned articles or had a fetch failure. The next
+run sends a weight of 0.9 to the scorer for that source. A quiet, healthy run
+or a usable citation clears the flag. Simulated outages and planted errors do
+not contribute to the history.
+
+Bryan chose `source_health[].underperforming` with a default of `false` for older
+briefs. Bryan also approved using that flag for replacement eligibility. The health
+panel already shows the five counts. Adrian owns the visual badge.
