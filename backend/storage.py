@@ -94,6 +94,10 @@ class BriefStore:
                     id TEXT NOT NULL,
                     FOREIGN KEY (desk_id, kind, id) REFERENCES briefs(desk_id, kind, id)
                 );
+                CREATE TABLE IF NOT EXISTS plant_requests (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    token TEXT NOT NULL
+                );
             """)
 
     def _connect(self) -> sqlite3.Connection:
@@ -382,7 +386,48 @@ class BriefStore:
                 WHERE id=? AND EXISTS (SELECT 1 FROM outage_sessions WHERE desk_id=?)
             """, (desk_id, desk_id, desk_id))
             db.execute("DELETE FROM outage_sessions WHERE desk_id=?", (desk_id,))
+            db.execute("DELETE FROM plant_requests WHERE desk_id = ?", (desk_id,))
             db.execute("DELETE FROM demo_selection WHERE desk_id = ?", (desk_id,))
+
+    def begin_planted_error(self, desk_id: str, token: str) -> bool:
+        with closing(self._connect()) as db, db:
+            changed = db.execute("""
+                INSERT OR REPLACE INTO plant_requests SELECT ?, ? WHERE NOT EXISTS (
+                    SELECT 1 FROM demo_selection WHERE desk_id=? AND kind='outage_test'
+                )
+            """, (desk_id, token, desk_id))
+            return changed.rowcount == 1
+
+    def cancel_planted_error(self, desk_id: str, token: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM plant_requests WHERE desk_id=? AND token=?", (desk_id, token))
+
+    def disable_planted_error(self, desk_id: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM plant_requests WHERE desk_id=?", (desk_id,))
+            db.execute("DELETE FROM demo_selection WHERE desk_id=? AND kind='planted_error_test'", (desk_id,))
+
+    def finish_planted_error(self, normal: Brief, demo: Brief, token: str) -> bool:
+        """Publish a complete test only if its normal edition and enable request are current."""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            active = db.execute("""
+                SELECT token FROM plant_requests WHERE desk_id=? AND NOT EXISTS (
+                    SELECT 1 FROM demo_selection WHERE desk_id=? AND kind='outage_test'
+                )
+            """, (normal.desk_id, normal.desk_id)).fetchone()
+            latest = db.execute("""
+                SELECT payload FROM briefs WHERE desk_id=? AND kind='normal'
+                ORDER BY run_at DESC, rowid DESC LIMIT 1
+            """, (normal.desk_id,)).fetchone()
+            if active != (token,) or not latest or Brief.model_validate_json(latest[0]) != normal:
+                return False
+            db.execute("INSERT OR IGNORE INTO briefs(desk_id, kind, id, run_at, payload) VALUES (?,?,?,?,?)",
+                       (normal.desk_id, demo.kind, demo.id, demo.run_at.astimezone(UTC).isoformat(
+                           timespec="microseconds"), demo.model_dump_json()))
+            db.execute("INSERT OR REPLACE INTO demo_selection VALUES (?, ?, ?)",
+                       (normal.desk_id, demo.kind, demo.id))
+            return True
 
     def current_brief(self, desk_id: str) -> Brief | None:
         with closing(self._connect()) as db:
