@@ -1,6 +1,6 @@
 import asyncio
 import json
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from agents import AgentOutputSchema
@@ -133,6 +133,7 @@ def test_daily_command_preserves_evidence_if_grouping_fails(desk, run, monkeypat
     store.save_desk(desk)
     monkeypatch.setenv("KOPIDESK_DB", str(store.path))
     monkeypatch.setattr(ingestion, "fetch_source", lambda *_: source)
+    monkeypatch.setattr(daily_run.web_search, "fill_gaps", AsyncMock())
     monkeypatch.setattr(daily_run, "uuid4", lambda: run.id)
     recorded_responses(monkeypatch, [["invented"]])
     with pytest.raises(SystemExit, match=f"saved under run {run.id}"):

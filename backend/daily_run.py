@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import ingestion, selection
+from backend import ingestion, selection, web_search
 from backend.storage import BriefStore, database_path
 
 
@@ -19,12 +19,15 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         raise ValueError(f"No approved desk for {desk_id}.")
     sources = [ingestion.fetch_source(source, run_at) for source in desk.sources]
     run = ingestion.IngestionRun(id=str(uuid4()), desk_id=desk.id, run_at=run_at, sources=sources)
-    store.save_ingestion_run(run)
-    try:
-        selected = asyncio.run(selection.select_articles(desk, run))
-    except Exception as exc:
-        exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
-        raise
+    with asyncio.Runner() as runner:
+        if desk.watchlist:
+            runner.run(web_search.fill_gaps(desk, run))
+        store.save_ingestion_run(run)
+        try:
+            selected = runner.run(selection.select_articles(desk, run))
+        except Exception as exc:
+            exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
+            raise
     store.save_article_selection(run.id, selected)
     return run
 
