@@ -1,9 +1,18 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.load_sample import load_sample
+from backend.load_sample import SAMPLE_FILE, load_sample
 from backend.main import app
+from backend.models import Brief
 from backend.storage import BriefStore
+
+
+def test_sample_matches_the_full_brief_contract():
+    sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
+    # Including defaults makes a newly added optional field visible to this test.
+    assert Brief.model_validate(sample).model_dump(mode="json") == sample
 
 
 def test_sample_covers_the_reader_views(tmp_path):

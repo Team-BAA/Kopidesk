@@ -168,7 +168,8 @@
                   1
                 ],
                 "quote_check_passed": true,
-                "number_check_passed": true
+                "number_check_passed": true,
+                "reason": null
               },
               {
                 "article_id": "edge-article",
@@ -177,7 +178,8 @@
                   1
                 ],
                 "quote_check_passed": true,
-                "number_check_passed": true
+                "number_check_passed": true,
+                "reason": null
               }
             ]
           }
@@ -269,7 +271,8 @@
                   1
                 ],
                 "quote_check_passed": true,
-                "number_check_passed": true
+                "number_check_passed": true,
+                "reason": null
               }
             ]
           }
@@ -297,7 +300,9 @@
               ]
             }
           ]
-        }
+        },
+        "updated_since": null,
+        "thread_id": null
       },
       {
         "id": "power-outlook",
@@ -351,7 +356,8 @@
                   1
                 ],
                 "quote_check_passed": true,
-                "number_check_passed": true
+                "number_check_passed": true,
+                "reason": null
               }
             ]
           }
@@ -371,7 +377,9 @@
               ]
             }
           ]
-        }
+        },
+        "updated_since": null,
+        "thread_id": null
       },
       {
         "id": "australian-benchmark",
@@ -425,7 +433,8 @@
                   1
                 ],
                 "quote_check_passed": true,
-                "number_check_passed": true
+                "number_check_passed": true,
+                "reason": null
               }
             ]
           }
@@ -452,7 +461,9 @@
               ]
             }
           ]
-        }
+        },
+        "updated_since": null,
+        "thread_id": null
       },
       {
         "id": "singapore-roadmap",
@@ -506,7 +517,8 @@
                   1
                 ],
                 "quote_check_passed": false,
-                "number_check_passed": false
+                "number_check_passed": false,
+                "reason": null
               }
             ]
           }
@@ -526,7 +538,9 @@
               ]
             }
           ]
-        }
+        },
+        "updated_since": null,
+        "thread_id": null
       }
     ],
     "threads": [
@@ -577,7 +591,9 @@
             "article_id": "nabers-article",
             "verdict": "not_in_source",
             "sentence_numbers": [],
-            "reason": "The rating description makes no savings guarantee."
+            "reason": "The rating description makes no savings guarantee.",
+            "quote_check_passed": false,
+            "number_check_passed": false
           }
         ]
       }
@@ -611,7 +627,9 @@
           "passed_checking": 1,
           "used": 1,
           "failures": 0
-        }
+        },
+        "fallback": null,
+        "reason": null
       },
       {
         "source_id": "edge",
@@ -624,7 +642,9 @@
           "passed_checking": 1,
           "used": 1,
           "failures": 0
-        }
+        },
+        "fallback": null,
+        "reason": null
       },
       {
         "source_id": "aws",
@@ -637,7 +657,9 @@
           "passed_checking": 1,
           "used": 1,
           "failures": 0
-        }
+        },
+        "fallback": null,
+        "reason": null
       },
       {
         "source_id": "jdn",
@@ -665,7 +687,9 @@
           "passed_checking": 1,
           "used": 1,
           "failures": 0
-        }
+        },
+        "fallback": null,
+        "reason": null
       },
       {
         "source_id": "nabers",
@@ -678,7 +702,9 @@
           "passed_checking": 1,
           "used": 1,
           "failures": 0
-        }
+        },
+        "fallback": null,
+        "reason": null
       },
       {
         "source_id": "imda",

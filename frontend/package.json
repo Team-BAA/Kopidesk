@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "tsc --noEmit && vite build",
+    "types:generate": "node scripts/generate-types.mjs",
+    "types:check": "node scripts/generate-types.mjs --check && tsc --noEmit"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -15,8 +17,12 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.1.0",
+    "typescript": "~5.9",
     "vite": "^7.0.0"
   }
 }
