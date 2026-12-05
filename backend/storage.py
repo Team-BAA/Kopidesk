@@ -5,8 +5,12 @@ import sqlite3
 from contextlib import closing
 from datetime import UTC
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from backend.models import Brief, BriefKind, Desk
+
+if TYPE_CHECKING:
+    from backend.ingestion import IngestionRun
 
 
 def database_path() -> Path:
@@ -24,6 +28,11 @@ class BriefStore:
                 );
                 CREATE TABLE IF NOT EXISTS demo_desk_backups (
                     desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS ingestion_runs (
+                    id TEXT PRIMARY KEY,
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
                     payload TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS briefs (
@@ -85,6 +94,18 @@ class BriefStore:
         """Entry point for the daily run. Only explicitly approved desks qualify."""
         desk = self.load_desk(desk_id)
         return desk if desk and desk.status == "approved" else None
+
+    def save_ingestion_run(self, run: "IngestionRun") -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO ingestion_runs (id, desk_id, payload) VALUES (?, ?, ?)",
+                       (run.id, run.desk_id, run.model_dump_json()))
+
+    def load_ingestion_run(self, run_id: str) -> "IngestionRun | None":
+        from backend.ingestion import IngestionRun
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM ingestion_runs WHERE id = ?", (run_id,)).fetchone()
+        return IngestionRun.model_validate_json(row[0]) if row else None
 
     def load_demo_backup(self) -> Desk | None:
         with closing(self._connect()) as db:

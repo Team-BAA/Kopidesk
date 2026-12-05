@@ -56,3 +56,17 @@ guarded loader. Existing samples remain readable through the brief endpoints.
 Offline checks cover approval after vetting, rejected sources, missing pins,
 ordinary desks, SQLite reload, duplicate and conflicting approval, backup
 retrieval, and exclusion of sample and draft desks from the daily-run loader.
+
+## 5 December 2026 · #19 Fetch and extract
+
+Codex added `uv run python -m backend.daily_run DESK_ID`. It loads the approved
+desk, reads its feeds over a rolling 48-hour window in Malaysia time, and prints
+the SQLite ingestion run ID. Use `BriefStore.load_ingestion_run(run_id)` to
+retrieve each source's fetch outcomes and articles for the next pipeline step.
+Each article carries the exact numbered text available at extraction. A failed
+article read or extraction uses the feed summary when available.
+
+Bryan chose to keep the title and publication date in the ingestion result
+alongside the existing article contract. Offline fixtures cover Malay and Chinese
+sentences, decimal amounts, the time window, fetch failures, and reloading an
+earlier run after a publisher edits an article.

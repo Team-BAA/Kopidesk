@@ -1,0 +1,119 @@
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from backend import daily_run, ingestion
+from backend.models import Desk, DeskSource
+from backend.source_fetch import SourceUnavailable
+from backend.storage import BriefStore
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+RUN_AT = datetime.fromisoformat("2026-12-05T00:15:00+08:00")
+
+
+@pytest.fixture
+def source():
+    return DeskSource(id="press", name="Press", language="ms", source_type="trade",
+                      url="https://press.test", feed_address="https://press.test/rss")
+
+
+def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
+    def read(url):
+        if url == "https://press.test/hall":
+            raise SourceUnavailable("Source returned HTTP 503.")
+        fixture = {"https://press.test/rss": "ingestion.xml",
+                   "https://press.test/campus": "ingestion.html"}[url]
+        return (FIXTURES / fixture).read_bytes()
+
+    monkeypatch.setattr(ingestion, "read_public", read)
+    result = ingestion.fetch_source(source, RUN_AT)
+    assert len(result.articles) == 2
+    full, summary = [item.article for item in result.articles]
+    assert result.articles[0].title == "Campus di Johor"
+    assert result.articles[0].published_at.isoformat() == "2026-12-03T00:15:00+08:00"
+    assert full.read_depth == "full_text"
+    assert [(s.number, s.text) for s in full.sentences] == [
+        (1, "Syarikat itu membuka pusat data baharu di Johor."),
+        (2, "Pelaburan fasa pertama berjumlah RM1.5 bilion."),
+        (3, "Pengendali menjangka pembinaan fasa kedua akan bermula tahun depan."),
+    ]
+    assert summary.read_depth == "summary_only"
+    assert [(s.number, s.text) for s in summary.sentences] == [
+        (1, "机房已启用。"), (2, "容量为20兆瓦！"),
+    ]
+    assert [(f.url, f.error) for f in result.fetches] == [
+        ("https://press.test/rss", None), ("https://press.test/campus", None),
+        ("https://press.test/hall", "Source returned HTTP 503."),
+    ]
+
+
+def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypatch, tmp_path):
+    path = tmp_path / "desk.sqlite3"
+    monkeypatch.setenv("KOPIDESK_DB", str(path))
+    monkeypatch.setattr(daily_run, "malaysia_now", lambda: RUN_AT)
+    store = BriefStore(path)
+    desk = Desk(id="test", name="Test", industry="Data centres", company_lens="Operator",
+                regions=[], languages=["ms"], roles=["sales"], sources=[source], watchlist=[],
+                signals=[], exclusions=[], pinned_thread_ids=[])
+    store.save_desk(desk)
+    responses = {
+        "https://press.test/rss": (FIXTURES / "ingestion.xml").read_bytes(),
+        "https://press.test/campus": (FIXTURES / "ingestion.html").read_bytes(),
+        "https://press.test/hall": b"<html><body></body></html>",
+    }
+    calls = []
+
+    def read(url):
+        calls.append(url)
+        return responses[url]
+
+    monkeypatch.setattr(ingestion, "read_public", read)
+    with pytest.raises(SystemExit, match="approved"):
+        daily_run.main(["test"])
+    assert calls == []
+    desk.status = "approved"
+    store.save_desk(desk)
+    first_id = daily_run.main(["test"])
+    original = BriefStore(path).load_ingestion_run(first_id)
+    assert original.desk_id == desk.id
+    assert original.run_at == RUN_AT
+    assert original.sources[0].articles[1].article.read_depth == "summary_only"
+    assert original.sources[0].fetches[-1].error
+    responses["https://press.test/campus"] = responses["https://press.test/campus"].replace(
+        b"RM1.5", b"RM2.4"
+    )
+    revised = store.load_ingestion_run(daily_run.main(["test"]))
+    previous_article = original.sources[0].articles[0].article
+    revised_article = revised.sources[0].articles[0].article
+    assert previous_article.id != revised_article.id
+    assert "RM1.5" in previous_article.sentences[1].text
+    assert "RM2.4" in revised_article.sentences[1].text
+    responses["https://press.test/rss"] = b"<html>Service unavailable</html>"
+    second_id = daily_run.main(["test"])
+    second = store.load_ingestion_run(second_id)
+    assert second_id != first_id
+    assert second.sources[0].fetches[0].error and not second.sources[0].articles
+    assert store.load_ingestion_run(first_id) == original
+    assert store.current_brief(desk.id) is None
+
+
+def test_feed_failure_is_recorded(source, monkeypatch):
+    def read(url):
+        raise SourceUnavailable("Access denied by robots.txt.")
+
+    monkeypatch.setattr(ingestion, "read_public", read)
+    result = ingestion.fetch_source(source, RUN_AT)
+    assert result.articles == []
+    assert [(f.url, f.error) for f in result.fetches] == [
+        ("https://press.test/rss", "Access denied by robots.txt."),
+    ]
+
+
+def test_empty_atom_feed_counts_as_a_successful_fetch(source, monkeypatch):
+    feed = b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Desk news</title></feed>'
+    monkeypatch.setattr(ingestion, "read_public", lambda url: feed)
+    result = ingestion.fetch_source(source, RUN_AT)
+    assert result.articles == []
+    assert [(f.url, f.error) for f in result.fetches] == [("https://press.test/rss", None)]
