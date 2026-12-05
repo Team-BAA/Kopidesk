@@ -383,6 +383,7 @@ export interface components {
             audio: {
                 [key: string]: components["schemas"]["AudioFile"];
             };
+            quote_glosses?: components["schemas"]["QuoteGlosses"];
         };
         /** @enum {string} */
         BriefKind: "normal" | "outage_test" | "planted_error_test";
@@ -543,6 +544,8 @@ export interface components {
             /** Published Stories */
             published_stories: number;
         };
+        /** @enum {string} */
+        GlossLanguage: "ms" | "zh";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -583,6 +586,11 @@ export interface components {
             signals: string[];
             /** Exclusions */
             exclusions: string[];
+        };
+        QuoteGlosses: {
+            [key: string]: {
+                [key: string]: components["schemas"]["Text"];
+            };
         };
         /** @enum {string} */
         ReadDepth: "full_text" | "summary_only" | "web_search";

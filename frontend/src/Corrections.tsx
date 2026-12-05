@@ -1,10 +1,11 @@
 import type { Brief } from "./lib/brief"
+import QuoteTranslation from "./QuoteTranslation"
 
 type Story = Brief["stories"][number]
 type Correction = Brief["corrections"][number]
 
-function CorrectionEvidence({ evidence, articles }: {
-  evidence: Correction["evidence"], articles: Story["articles"],
+function CorrectionEvidence({ evidence, articles, glosses }: {
+  evidence: Correction["evidence"], articles: Story["articles"], glosses: Brief["quote_glosses"],
 }) {
   return <div className="correction-sources">
     <h4>Source evidence</h4>
@@ -15,10 +16,13 @@ function CorrectionEvidence({ evidence, articles }: {
         <a href={article.url}>{article.outlet}</a>
         {article.read_depth === "summary_only" && <span> · Summary only</span>}
         {article.read_depth === "web_search" && <span> · Web search</span>}
-        {cited.map(sentence => <blockquote key={sentence.number} cite={article.url}>
-          <span className="sentence-number">Sentence {sentence.number}</span>
-          <p lang={article.language}>{sentence.text}</p>
-        </blockquote>)}
+        {cited.map(sentence => <div key={sentence.number}>
+          <blockquote cite={article.url}>
+            <span className="sentence-number">Sentence {sentence.number}</span>
+            <p lang={article.language}>{sentence.text}</p>
+          </blockquote>
+          <QuoteTranslation glosses={glosses} language={article.language} original={sentence.text} />
+        </div>)}
         {!cited.length && <p>No source sentence cited.</p>}
         {!!cited.length && !check.quote_check_passed && <p>Quote check did not pass.</p>}
         {check.reason && <p className="correction-reason">{check.reason}</p>}
@@ -42,7 +46,7 @@ export default function Corrections({ brief }: { brief: Brief }) {
             <div><dt>{entry.after === null ? "Removed" : "Corrected"}</dt>
               <dd>{entry.after ?? "Left out of the published brief."}</dd></div>
           </dl>
-          {story && <CorrectionEvidence evidence={entry.evidence} articles={story.articles} />}
+          {story && <CorrectionEvidence glosses={brief.quote_glosses} evidence={entry.evidence} articles={story.articles} />}
         </article>
       })}</div>}
   </section>

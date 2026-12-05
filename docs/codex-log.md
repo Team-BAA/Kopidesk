@@ -261,3 +261,15 @@ The source-health row records the article extractor attempted in this run.
 Bryan requested this stretch issue directly. A Chromium fixture loaded a
 separate script to render its article text. Offline tests cover extraction
 selection, original numbered sentences, retries, fallback and SQLite reload.
+
+## Issue #61 · English translations for source quotes
+
+A completed run translates cited Malay and Chinese sentences with `gpt-6.1-terra` after the verdicts and deterministic checks. The claim view and Corrections show **English translation** below the original. A sentence shared by several citations uses one stored translation. If translation is unavailable, the original evidence is still published.
+
+For the frozen normal Data Centres brief from #54, set `KOPIDESK_DB` to the working copy on the presentation laptop and run this from the repository root with OpenAI access before going offline:
+
+```sh
+uv run --env-file .env python -m backend.quote_glosses 26554a8a-14c1-481b-b052-f68489975116 4dff939c-cd29-4ae2-afce-94451b64526a
+```
+
+The command fills missing translations for that edition. It can be repeated after a provider interruption. To update another stored edition, supply its desk and brief IDs and, for a demo snapshot, `--kind outage_test` or `--kind planted_error_test`. An edition with only English citations requires zero translation calls. Include the updated frontend in the presentation bundle to display the translations.

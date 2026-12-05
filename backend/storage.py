@@ -291,8 +291,8 @@ class BriefStore:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
             current = Brief.model_validate_json(row[0]) if row else None
-            snapshot = brief.model_dump(mode="json", exclude={"audio"})
-            if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
+            snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses"})
+            if current is None or current.model_dump(mode="json", exclude={"audio", "quote_glosses"}) != snapshot:
                 raise ValueError("The stored brief changed. Reload it before recording.")
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.

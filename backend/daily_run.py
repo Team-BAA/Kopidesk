@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from backend import anchor_audio, ingestion, repair, selection, source_health, thread_matching, timelines, web_search, writer
+from backend import anchor_audio, ingestion, quote_glosses, repair, selection, source_health, thread_matching, timelines, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -70,6 +70,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             await timelines.update_pinned_timelines(brief, desk.pinned_thread_ids)
             if outage_source_id is not None:
                 brief.kind = "outage_test"
+            await quote_glosses.add_glosses(brief)
             store.save_brief(brief)
         except Exception as exc:
             exc.add_note(f"Brief publication failed. Evidence and thread matches are saved under run {run.id}.")
