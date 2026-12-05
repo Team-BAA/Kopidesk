@@ -33,7 +33,7 @@ class SearchUnavailable(Exception):
     pass
 
 
-def _article_url(raw: str) -> str | None:
+def article_url(raw: str) -> str | None:
     """Normalize host and tracking tags; preserve article-identifying query parameters."""
     try:
         url = HttpUrl(raw)
@@ -104,12 +104,12 @@ async def search_news(query: str, *, desk: Desk, since: datetime, until: datetim
         output = result.final_output
         if not isinstance(output, SearchResults):
             raise SearchUnavailable("Web search returned no structured results.")
-        cited = {_article_url(source.url) for source in calls[0].action.sources or []}
+        cited = {article_url(source.url) for source in calls[0].action.sources or []}
         cited.discard(None)
         articles = []
         matched = False
         for hit in output.articles:
-            url = _article_url(hit.url)
+            url = article_url(hit.url)
             if not url or url not in cited:
                 continue
             matched = True
@@ -126,7 +126,7 @@ async def search_news(query: str, *, desk: Desk, since: datetime, until: datetim
 
 async def fill_gaps(desk: Desk, run: IngestionRun) -> None:
     groups = {source.source_id: source for source in run.sources}
-    seen = {_article_url(str(item.article.url)) for source in run.sources for item in source.articles}
+    seen = {article_url(str(item.article.url)) for source in run.sources for item in source.articles}
     since = run.run_at - timedelta(hours=24)
     scope = nullcontext() if get_current_trace() else trace("Daily news run", group_id=run.id)
     with scope:
