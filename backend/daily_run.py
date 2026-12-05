@@ -52,7 +52,8 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         # The writer and checker publish this run's brief before the final audio step.
         brief = store.load_brief(desk_id, run.id)
         if brief is not None and brief.stories and anchor_audio.has_checked_content(brief):
-            await anchor_audio.generate_anchor(store, brief)
+            for preset in ("anchor", "exec60"):
+                await anchor_audio.generate_audio(store, brief, preset)
 
     asyncio.run(process_stories())
     return run

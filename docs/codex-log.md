@@ -133,6 +133,10 @@ their own timelines. Offline tests covered missing and ambiguous dates,
 out-of-window events, invalid citations, replay and partial completion.
 Bryan requested independent issue branches. No model or contract override.
 
+## Issue #49 · Executive audio
+
+Run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset exec60` to record the executive edition of the saved sample. The daily audio step records both editions when the checked brief for that run is present. The brief page switches between the available recordings and shows each file’s measured duration. Short editions can finish early.
+
 ## 5 December 2026 · #25 Claim checker
 
 Codex built `await check_story(draft, articles)` in `backend.claim_checker` against

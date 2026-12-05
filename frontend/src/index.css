@@ -84,3 +84,7 @@ footer { border: 0; }
 .score-rows dl { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin: .7rem 0; }
 .score-rows dt { font-size: .8rem; color: #515655; }
 .score-rows dd { font-weight: 550; }
+
+.brief-audio { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1rem; font-size: .875rem; }
+.brief-audio select { border: 1px solid #757976; padding: .35rem; }
+.brief-audio audio { max-width: 100%; }

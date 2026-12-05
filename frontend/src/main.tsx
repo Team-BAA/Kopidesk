@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
+import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
 import { getCurrentBrief, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
@@ -45,8 +46,6 @@ function Edition({ brief }: { brief: Brief }) {
   const firstStory = brief.stories[0]
   const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
   const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
-  const audio = brief.audio.anchor ?? brief.audio.exec60 ?? brief.audio.podcast
-  const seconds = audio && Math.round(audio.duration_seconds)
   const funnel = brief.funnel
   return <>
     <header>
@@ -54,11 +53,11 @@ function Edition({ brief }: { brief: Brief }) {
       <h1>{brief.desk_name}</h1>
       <div className="tools">
         <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
-          <span>{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}</span>
-          <span>{seconds == null ? "Audio unavailable" : `Audio ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</span></div>
+          <span>{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}</span></div>
         <fieldset><legend>Reader role</legend>{readerRoles.map(item =>
           <label key={item}><input type="radio" name="role" checked={role === item} onChange={() => setRole(item)} /><span>{titleCase(item)}</span></label>)}</fieldset>
       </div>
+      <BriefAudio recordings={brief.audio} />
     </header>
     <dl className="funnel" aria-label="Read-to-brief funnel">{Object.entries({
       "Articles read": funnel.articles, "Sources": funnel.sources, "Languages": funnel.languages,
