@@ -10,7 +10,10 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "httpx2>=2.18.0",
+    "pytest",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]

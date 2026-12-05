@@ -6,4 +6,6 @@ __pycache__/
 .pytest_cache/
 node_modules/
 
+/kopidesk.sqlite3
+/kopidesk.sqlite3-*
 /desk-drafts.sqlite3*

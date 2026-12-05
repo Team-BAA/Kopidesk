@@ -1,6 +1,54 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 from backend.desk_proposals import router as desk_router
+from backend.models import Brief, SourceHealth, Story
+from backend.storage import BriefStore, database_path
 
-app = FastAPI(title="Industry Desk")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.brief_store = BriefStore(database_path())
+    yield
+
+
+app = FastAPI(
+    title="Industry Desk",
+    lifespan=lifespan,
+    description="Load the offline sample with `uv run python -m backend.load_sample` "
+    "and use desk ID `sample-data-centres`.",
+)
+
+
+def current_brief(desk_id: str, request: Request) -> Brief:
+    brief = request.app.state.brief_store.current_brief(desk_id)
+    if brief is None:
+        raise HTTPException(status_code=404, detail="No current brief for this desk")
+    return brief
+
+
+CurrentBrief = Annotated[Brief, Depends(current_brief)]
+
+
+@app.get("/desks/{desk_id}/brief")
+def read_brief(brief: CurrentBrief) -> Brief:
+    return brief
+
+
+@app.get("/desks/{desk_id}/stories/{story_id}")
+def read_story(story_id: str, brief: CurrentBrief) -> Story:
+    for story in brief.stories:
+        if story.id == story_id:
+            return story
+    raise HTTPException(status_code=404, detail="Story is absent from the current brief")
+
+
+@app.get("/desks/{desk_id}/source-health")
+def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
+    return brief.source_health
+
+
+# Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
 app.include_router(desk_router)
