@@ -30,4 +30,28 @@ Open [the local sample brief](http://127.0.0.1:8000/?desk=sample-data-centres). 
 
 ## Final recording
 
-The three-minute recording still needs the real stored desk, briefs and audio from #54. Capture each final beat against that build, including the opening, delivery on the phone and closing desk switch when available. Keep the recording and final images together on the presentation laptop and verify playback with Wi-Fi off.
+The team will record the final cut on the presentation laptop. [PR #112](https://github.com/Team-BAA/Kopidesk/pull/112) identifies the frozen Data Centres edition and its three stored WAVs. Prepare the approved build and its Python dependencies while connected. Open PowerShell at the repository root and use a working copy of the frozen database:
+
+```powershell
+$frozen = Join-Path $env:LOCALAPPDATA 'KopiDesk/Data-Centres-2026-12-05.sqlite3'
+$pack = Join-Path $env:USERPROFILE ('Videos/KopiDesk-' + (Get-Date -Format yyyyMMdd-HHmmss))
+New-Item -ItemType Directory -Path $pack | Out-Null
+$env:KOPIDESK_DB = Join-Path $pack 'presentation.sqlite3'
+Copy-Item -LiteralPath $frozen -Destination $env:KOPIDESK_DB
+uv run --offline --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open the [stored Data Centres brief](http://127.0.0.1:8000/?desk=26554a8a-14c1-481b-b052-f68489975116). The normal edition has five stories. Check that News anchor, 60-second executive brief and Podcast each play before recording.
+
+| Time | Capture |
+| --- | --- |
+| 0:00–0:20 | Introduce the Malaysian data centre HoD walking into a meeting in ten minutes. |
+| 0:20–0:50 | Show the desk setup and its stored, approved sources. |
+| 0:50–1:30 | Read the normal brief. Show the funnel, change reader role and point to the checked-claim count. |
+| 1:30–1:50 | Show the stored Hazelmere test correction. Point to the change from 5–1 back to 4–1. |
+| 1:50–2:10 | Open one story, its sources and timeline. Use a previously captured question response if presenting offline. |
+| 2:10–2:40 | Activate the stored W.Media outage, show the coverage gap and Reset. |
+| 2:40–2:50 | Show delivery on the phone and play a few seconds of the stored audio. |
+| 2:50–3:00 | Switch to the optional second desk if installed, then close on what the manager can take into the meeting. |
+
+On Windows 11, use Snipping Tool’s **Record** mode to capture the browser. Enable system audio, and microphone audio if narrating. Save the MP4 and a PNG of each beat into the same Videos folder as the working database. Play the saved MP4 locally with Wi-Fi off, seek to the audio beat, and reopen the brief to check the offline handoff. The five PNGs and short movie above remain available for immediate rehearsal.
