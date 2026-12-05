@@ -97,6 +97,10 @@ def test_normal_underperformer_vets_once_and_rejected_feed_cannot_be_approved(st
     assert src.id not in client.get(root).json()["eligible"]
     previous = normal.model_copy(update={"id": "previous-normal", "run_at": normal.run_at - timedelta(days=1)})
     store.save_brief(previous)
+    assert src.id not in client.get(root).json()["eligible"]
+    normal.source_health[0].underperforming = True
+    store.save_brief(normal)
+    assert src.id in client.get(root).json()["eligible"]
     query = {"scope": client.get(root).json()["scope"]}
     monkeypatch.setattr(source_vetting, "read_public", Mock(side_effect=source_vetting.SourceUnavailable("Down")))
     result = client.post(root + f"/{src.id}/suggest", params=query)

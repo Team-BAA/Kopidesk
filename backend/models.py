@@ -253,6 +253,7 @@ class SourceHealth(Record):
     fallback: Text | None = None
     reason: Text | None = None
     track_record: TrackRecord
+    underperforming: bool = False
 
 
 class AudioFile(Record):

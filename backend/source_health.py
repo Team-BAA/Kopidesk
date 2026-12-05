@@ -7,12 +7,54 @@ from openai import OpenAIError
 
 from backend import web_search
 from backend.ingestion import FetchOutcome, IngestionRun, SourceResult, article_id
-from backend.models import Desk, DeskSource, SourceHealth, TrackRecord
+from backend.models import Desk, DeskSource, PendingCitation, SourceHealth, Story, TrackRecord
+
+
+UNDERPERFORMING_RUNS = 3
+UNDERPERFORMING_WEIGHT = 0.9
+
+
+def underperforming_sources(window: list[list[SourceHealth]]) -> set[str]:
+    if len(window) < UNDERPERFORMING_RUNS:
+        return set()
+    unused = [{row.source_id for row in rows
+               if (row.track_record.fetched or row.track_record.failures) and row.track_record.used == 0}
+              for rows in window]
+    return set.intersection(*unused)
+
+
+def record_article_use(run: IngestionRun, kept: set[str], stories: list[Story]) -> list[SourceHealth]:
+    used = set()
+    passed = set()
+    for story in stories:
+        full_text = {article.id for article in story.articles if article.read_depth == "full_text"}
+        for claim in story.claims:
+            for evidence in claim.evidence:
+                if isinstance(evidence, PendingCitation):
+                    used.add(evidence.article_id)  # Writer edition only.
+                elif evidence.verdict == "supported" and evidence.quote_check_passed and evidence.number_check_passed:
+                    used.add(evidence.article_id)
+                    if evidence.article_id in full_text:
+                        passed.add(evidence.article_id)
+
+    urls_by_source = {source.source_id: {
+        item.article.id: web_search.article_url(str(item.article.url)) for item in source.articles
+    } for source in run.sources}
+    health = []
+    for row in run.source_health:
+        urls = urls_by_source.get(row.source_id, {})
+        record = TrackRecord(fetched=len(set(urls.values())),
+                             kept=len({urls[i] for i in urls.keys() & kept}),
+                             passed_checking=len({urls[i] for i in urls.keys() & passed}),
+                             used=len({urls[i] for i in urls.keys() & used}),
+                             failures=row.track_record.failures)
+        health.append(row.model_copy(update={"track_record": record}))
+    return health
 
 
 async def _source_health(desk: Desk, source: DeskSource, result: SourceResult,
                          run: IngestionRun, seen: set[str | None]) -> SourceHealth:
-    last_by_url = {f.url: f for f in result.fetches}
+    last_by_url = {(web_search.article_url(f.url) if f.url else None): f for f in result.fetches}
     failures = [f for f in last_by_url.values() if f.error]
     fallback = "retry" if any(f.attempt == 2 for f in result.fetches) else None
     status = "ok"
@@ -66,7 +108,7 @@ async def _source_health(desk: Desk, source: DeskSource, result: SourceResult,
         source_id=source.id, outlet=source.name, status=status,
         last_fetch=max(attempted, default=None), fallback=fallback, reason=reason,
         track_record=TrackRecord(
-            fetched=len({str(a.article.url) for a in result.articles}), kept=0, passed_checking=0,
+            fetched=len({web_search.article_url(str(a.article.url)) for a in result.articles}), kept=0, passed_checking=0,
             used=0, failures=len(failures),
         ),
     )
