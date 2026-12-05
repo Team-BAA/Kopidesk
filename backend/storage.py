@@ -80,6 +80,11 @@ class BriefStore:
                     wav BLOB NOT NULL,
                     duration REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS replacement_cards (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    scope TEXT NOT NULL, source_id TEXT NOT NULL, payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, scope, source_id)
+                );
                 CREATE TABLE IF NOT EXISTS outage_sessions (
                     desk_id TEXT PRIMARY KEY REFERENCES desks(id),
                     source_id TEXT NOT NULL,
@@ -385,6 +390,8 @@ class BriefStore:
                     SELECT original_sources FROM outage_sessions WHERE desk_id=?)))
                 WHERE id=? AND EXISTS (SELECT 1 FROM outage_sessions WHERE desk_id=?)
             """, (desk_id, desk_id, desk_id))
+            db.execute("DELETE FROM replacement_cards WHERE desk_id=? AND scope IN "
+                       "(SELECT token FROM outage_sessions WHERE desk_id=?)", (desk_id, desk_id))
             db.execute("DELETE FROM outage_sessions WHERE desk_id=?", (desk_id,))
             db.execute("DELETE FROM plant_requests WHERE desk_id = ?", (desk_id,))
             db.execute("DELETE FROM demo_selection WHERE desk_id = ?", (desk_id,))
@@ -431,16 +438,20 @@ class BriefStore:
 
     def current_brief(self, desk_id: str) -> Brief | None:
         with closing(self._connect()) as db:
-            payload, health = db.execute("""
-                SELECT COALESCE(
-                    (SELECT b.payload FROM demo_selection s
-                     JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
-                    (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
-                     ORDER BY run_at DESC, rowid DESC LIMIT 1)
-                ), (SELECT o.health FROM outage_sessions o JOIN demo_selection s
-                    ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
-                    WHERE o.desk_id=?)
-            """, (desk_id, desk_id, desk_id)).fetchone()
+            return self.read_current_brief(db, desk_id)
+
+    @staticmethod
+    def read_current_brief(db: sqlite3.Connection, desk_id: str) -> Brief | None:
+        payload, health = db.execute("""
+            SELECT COALESCE(
+                (SELECT b.payload FROM demo_selection s
+                 JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
+                (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
+                 ORDER BY run_at DESC, rowid DESC LIMIT 1)
+            ), (SELECT o.health FROM outage_sessions o JOIN demo_selection s
+                ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
+                WHERE o.desk_id=?)
+        """, (desk_id, desk_id, desk_id)).fetchone()
         if payload is None:
             return None
         brief = Brief.model_validate_json(payload)

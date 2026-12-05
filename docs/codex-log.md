@@ -205,3 +205,11 @@ drafts and source passages for Corrections in withheld_stories. The frontend
 teammate should include the Corrections reader in the next production bundle.
 For #28, load_writer_edition(desk_id, run_id) returns the untouched pre-check
 edition, including claim IDs, line links, roles and talking points.
+
+## Issue #46 · Source replacement
+
+Before the demo, prepare the outage and its replacement with `uv run --env-file .env python -m backend.outage_demo DESK_ID SOURCE_ID --replacement` using the approved desk and its current normal brief. This preparation uses web search and the setup scorecard. Inspect the verdict before presenting. Rerunning preparation retries a rejected candidate.
+
+Activate the prepared outage with `POST /desks/{desk_id}/demo/sources/{source_id}/outage`. Open `/?desk=DESK_ID#source-health` to see the candidate. **Approve** swaps that outlet into the desk. **Ignore** dismisses the card. **Reset outage demo** restores the original lineup and brief. Activate the outage again to replay the stored suggestion.
+
+Outside the demo, **Find replacement** runs on demand for down or degraded sources, or sources that fetched articles and kept none in two consecutive normal briefs.

@@ -136,7 +136,7 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
       <summary>Source health ({brief.source_health.length})</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
-      <SourceHealthPanel sources={brief.source_health} />
+      <SourceHealthPanel key={brief.kind + brief.id} brief={brief} open={healthOpen} onBriefChange={onBriefChange} />
     </details>
   </>
 }

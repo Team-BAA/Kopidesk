@@ -56,6 +56,13 @@ def feed_articles(body: bytes, now: datetime) -> list[tuple[datetime, str, str]]
 
 
 async def vet_source(draft: "DraftDesk", source: "Source", index: int) -> ScorecardRow:
+    return await vet_candidate(source, index, {
+        "desk": draft.request.model_dump(), "signals": draft.proposal.signals,
+        "exclusions": draft.proposal.exclusions, "watchlist": draft.proposal.watchlist.model_dump(),
+    })
+
+
+async def vet_candidate(source: "Source", index: int, context: dict) -> ScorecardRow:
     row = ScorecardRow(source_index=index, name=source.name, source_type=source.type,
                        reason="No feed address supplied.")
     try:
@@ -88,9 +95,7 @@ async def vet_source(draft: "DraftDesk", source: "Source", index: int) -> Scorec
         ),
     )
     result = await Runner.run(agent, json.dumps({
-        "desk": draft.request.model_dump(), "signals": draft.proposal.signals,
-        "exclusions": draft.proposal.exclusions, "watchlist": draft.proposal.watchlist.model_dump(),
-        "source": source.model_dump(), "fresh": row.fresh, "posts_last_7_days": row.posts_last_7_days,
+        **context, "source": source.model_dump(), "fresh": row.fresh, "posts_last_7_days": row.posts_last_7_days,
         "articles": [{"title": title, "excerpt": excerpt} for _, title, excerpt in sample],
     }))
     assessment = result.final_output_as(Assessment, raise_if_incorrect_type=True)
