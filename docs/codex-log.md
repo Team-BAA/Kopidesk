@@ -167,6 +167,20 @@ to capture the model's raw verdict. An offline compatibility check exercised all
 ten core inputs using test doubles. The model pass rate awaits Bryan's live
 recording. The daily-run integration follows in #27 after the writer handoff.
 
+## 5 December 2026 · #28 Plant-an-error switch
+
+Bryan confirmed `PUT /desks/{desk_id}/demo/plant-an-error` and assigned the React
+button to Adrian. Send `{"enabled": true}` or `{"enabled": false}` and render
+the returned brief. The existing Corrections view labels rows with `planted: true`.
+
+Codex added a test snapshot for each normal edition. First enable changes one
+figure in a copy of a verified draft claim, then sends only its story through
+the checker and repairer. The snapshot is selectable after the number check
+catches the error and the checked repair restores the original figure. Enable
+once and turn it off before the demo to prepare the offline fallback. Subsequent
+enables on that edition select the saved snapshot. Off and Reset cancel a pending
+enable. A 409 indicates a conflicting demo or an unavailable checked repair.
+
 ## Issue #39 · Daily updates to pinned timelines
 
 After checking, the daily run uses the saved article sentences for each matched pin to select new events. The source must state a complete event date on or before the run’s Malaysia date. Each event keeps its source sentence and link. The brief stores the updated thread and each story’s `timeline_event_count` together, before audio. The story page can use a positive count to link to that thread. Unpinned stories get zero. Older snapshots can omit the count.
@@ -203,3 +217,47 @@ drafts and source passages for Corrections in withheld_stories. The frontend
 teammate should include the Corrections reader in the next production bundle.
 For #28, load_writer_edition(desk_id, run_id) returns the untouched pre-check
 edition, including claim IDs, line links, roles and talking points.
+
+## Issue #46 · Source replacement
+
+Before the demo, prepare the outage and its replacement with `uv run --env-file .env python -m backend.outage_demo DESK_ID SOURCE_ID --replacement` using the approved desk and its current normal brief. This preparation uses web search and the setup scorecard. Inspect the verdict before presenting. Rerunning preparation retries a rejected candidate.
+
+Activate the prepared outage with `POST /desks/{desk_id}/demo/sources/{source_id}/outage`. Open `/?desk=DESK_ID#source-health` to see the candidate. **Approve** swaps that outlet into the desk. **Ignore** dismisses the card. **Reset outage demo** restores the original lineup and brief. Activate the outage again to replay the stored suggestion.
+
+Outside the demo, **Find replacement** runs on demand for down, degraded or underperforming sources.
+
+## Issue #45 · Source track record
+
+The daily run saves one set of counts per configured source in each brief. Fetched
+and kept articles are counted by publisher URL, ignoring tracking tags and fragments.
+A published citation counts as used when it supports the final claim and passes
+the quote and number checks. Full-text citations satisfying those checks also count
+as passed checking. Multiple claims and multiple versions of a URL count once per
+measure. Failures count fetch URLs still failing after retries.
+
+A source is flagged after three consecutive normal briefs in which it supplied no
+usable citation and either returned articles or had a fetch failure. The next
+run sends a weight of 0.9 to the scorer for that source. A quiet, healthy run
+or a usable citation clears the flag. Simulated outages and planted errors do
+not contribute to the history.
+
+Bryan chose `source_health[].underperforming` with a default of `false` for older
+briefs. Bryan also approved using that flag for replacement eligibility. The health
+panel already shows the five counts. Adrian owns the visual badge.
+
+## Issue #23 · JavaScript article extraction
+
+During desk approval, select “Render JavaScript” on the accepted feeds that
+need it. The approval API takes their zero-based scorecard indices in
+`javascript_source_indices`. Existing desks default to trafilatura.
+
+On the ingestion machine, install Chromium once with
+`uv run --extra browser python -m playwright install chromium`. Run the desk
+with `uv run --extra browser python -m backend.daily_run DESK_ID` to enable
+Crawl4AI. The ordinary installation still runs every desk. An unavailable
+browser or failed extraction retains the feed summary with summary_only depth.
+The source-health row records the article extractor attempted in this run.
+
+Bryan requested this stretch issue directly. A Chromium fixture loaded a
+separate script to render its article text. Offline tests cover extraction
+selection, original numbered sentences, retries, fallback and SQLite reload.

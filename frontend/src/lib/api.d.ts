@@ -119,6 +119,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/replacements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current */
+        get: operations["current_desks__desk_id__replacements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/replacements/{source_id}/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest */
+        post: operations["suggest_desks__desk_id__replacements__source_id__suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/replacements/{card_id}/{decision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_desks__desk_id__replacements__card_id___decision__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/drafts/{draft_id}/approve": {
         parameters: {
             query?: never;
@@ -224,6 +275,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/demo/plant-an-error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Toggle */
+        put: operations["toggle_desks__desk_id__demo_plant_an_error_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -253,6 +321,8 @@ export interface components {
              * @default false
              */
             demo_backup: boolean;
+            /** Javascript Source Indices */
+            javascript_source_indices?: number[];
         };
         /** Article */
         Article: {
@@ -270,6 +340,8 @@ export interface components {
             /** Sentences */
             sentences: components["schemas"]["Sentence"][];
         };
+        /** @enum {string} */
+        ArticleExtractor: "trafilatura" | "crawl4ai";
         /** AudioFile */
         AudioFile: {
             file: components["schemas"]["Text"];
@@ -399,6 +471,8 @@ export interface components {
             source_type: components["schemas"]["SourceType"];
             /** Feed Address */
             feed_address?: string | null;
+            /** @default trafilatura */
+            article_extractor: components["schemas"]["ArticleExtractor"];
         };
         /** Disagreement */
         Disagreement: {
@@ -495,6 +569,11 @@ export interface components {
             id: components["schemas"]["Text"];
             note: components["schemas"]["Text"];
         };
+        /** PlantSwitch */
+        PlantSwitch: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** Proposal */
         Proposal: {
             /** Sources */
@@ -507,6 +586,29 @@ export interface components {
         };
         /** @enum {string} */
         ReadDepth: "full_text" | "summary_only" | "web_search";
+        /** ReplacementCard */
+        ReplacementCard: {
+            /** Id */
+            id: string;
+            original: components["schemas"]["DeskSource"];
+            candidate: components["schemas"]["Source"];
+            score: components["schemas"]["ScorecardRow"];
+            /**
+             * State
+             * @default pending
+             * @enum {string}
+             */
+            state: "pending" | "approved" | "ignored";
+        };
+        /** ReplacementReview */
+        ReplacementReview: {
+            /** Scope */
+            scope: string;
+            /** Eligible */
+            eligible: string[];
+            /** Cards */
+            cards: components["schemas"]["ReplacementCard"][];
+        };
         /** @enum {string} */
         Role: "executive" | "finance" | "sales";
         /** ScorecardRow */
@@ -577,7 +679,13 @@ export interface components {
             last_fetch: string | null;
             fallback?: components["schemas"]["Text"] | null;
             reason?: components["schemas"]["Text"] | null;
+            extractor?: components["schemas"]["ArticleExtractor"] | null;
             track_record: components["schemas"]["TrackRecord"];
+            /**
+             * Underperforming
+             * @default false
+             */
+            underperforming: boolean;
         };
         /** @enum {string} */
         SourceStatus: "ok" | "degraded" | "down";
@@ -937,6 +1045,106 @@ export interface operations {
             };
         };
     };
+    current_desks__desk_id__replacements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_desks__desk_id__replacements__source_id__suggest_post: {
+        parameters: {
+            query: {
+                scope: string;
+            };
+            header?: never;
+            path: {
+                desk_id: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_desks__desk_id__replacements__card_id___decision__post: {
+        parameters: {
+            query: {
+                scope: string;
+            };
+            header?: never;
+            path: {
+                desk_id: string;
+                card_id: string;
+                decision: "approve" | "ignore";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     approve_draft_desks_drafts__draft_id__approve_post: {
         parameters: {
             query?: never;
@@ -1105,6 +1313,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftDesk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    toggle_desks__desk_id__demo_plant_an_error_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlantSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brief"];
                 };
             };
             /** @description Validation Error */

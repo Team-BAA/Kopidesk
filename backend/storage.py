@@ -84,6 +84,11 @@ class BriefStore:
                     desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
                     PRIMARY KEY (desk_id, kind, brief_id, recipient)
                 );
+                CREATE TABLE IF NOT EXISTS replacement_cards (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    scope TEXT NOT NULL, source_id TEXT NOT NULL, payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, scope, source_id)
+                );
                 CREATE TABLE IF NOT EXISTS outage_sessions (
                     desk_id TEXT PRIMARY KEY REFERENCES desks(id),
                     source_id TEXT NOT NULL,
@@ -97,6 +102,10 @@ class BriefStore:
                     kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
                     id TEXT NOT NULL,
                     FOREIGN KEY (desk_id, kind, id) REFERENCES briefs(desk_id, kind, id)
+                );
+                CREATE TABLE IF NOT EXISTS plant_requests (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    token TEXT NOT NULL
                 );
             """)
 
@@ -288,6 +297,8 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            for row in snapshot["source_health"]:
+                row.pop("extractor", None)
             snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
@@ -343,6 +354,16 @@ class BriefStore:
             """, (desk_id, kind)).fetchone()
         return Brief.model_validate_json(row[0]) if row else None
 
+    def recent_source_health(self, desk_id: str, run_at: datetime, limit: int) -> list[list[SourceHealth]]:
+        """Read only the health rows from this desk's preceding completed normal runs."""
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT json_extract(payload, '$.source_health') FROM briefs
+                WHERE desk_id=? AND kind='normal' AND run_at <= ?
+                ORDER BY run_at DESC, rowid DESC LIMIT ?
+            """, (desk_id, run_at.astimezone(UTC).isoformat(timespec="microseconds"), limit)).fetchall()
+        return [[SourceHealth.model_validate(row) for row in json.loads(payload)] for payload, in rows]
+
     def select_demo_brief(self, desk_id: str, kind: BriefKind, brief_id: str) -> None:
         """Display this stored demo run until the desk is reset."""
         with closing(self._connect()) as db, db:
@@ -396,21 +417,68 @@ class BriefStore:
                     SELECT original_sources FROM outage_sessions WHERE desk_id=?)))
                 WHERE id=? AND EXISTS (SELECT 1 FROM outage_sessions WHERE desk_id=?)
             """, (desk_id, desk_id, desk_id))
+            db.execute("DELETE FROM replacement_cards WHERE desk_id=? AND scope IN "
+                       "(SELECT token FROM outage_sessions WHERE desk_id=?)", (desk_id, desk_id))
             db.execute("DELETE FROM outage_sessions WHERE desk_id=?", (desk_id,))
+            db.execute("DELETE FROM plant_requests WHERE desk_id = ?", (desk_id,))
             db.execute("DELETE FROM demo_selection WHERE desk_id = ?", (desk_id,))
+
+    def begin_planted_error(self, desk_id: str, token: str) -> bool:
+        with closing(self._connect()) as db, db:
+            changed = db.execute("""
+                INSERT OR REPLACE INTO plant_requests SELECT ?, ? WHERE NOT EXISTS (
+                    SELECT 1 FROM demo_selection WHERE desk_id=? AND kind='outage_test'
+                )
+            """, (desk_id, token, desk_id))
+            return changed.rowcount == 1
+
+    def cancel_planted_error(self, desk_id: str, token: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM plant_requests WHERE desk_id=? AND token=?", (desk_id, token))
+
+    def disable_planted_error(self, desk_id: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM plant_requests WHERE desk_id=?", (desk_id,))
+            db.execute("DELETE FROM demo_selection WHERE desk_id=? AND kind='planted_error_test'", (desk_id,))
+
+    def finish_planted_error(self, normal: Brief, demo: Brief, token: str) -> bool:
+        """Publish a complete test only if its normal edition and enable request are current."""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            active = db.execute("""
+                SELECT token FROM plant_requests WHERE desk_id=? AND NOT EXISTS (
+                    SELECT 1 FROM demo_selection WHERE desk_id=? AND kind='outage_test'
+                )
+            """, (normal.desk_id, normal.desk_id)).fetchone()
+            latest = db.execute("""
+                SELECT payload FROM briefs WHERE desk_id=? AND kind='normal'
+                ORDER BY run_at DESC, rowid DESC LIMIT 1
+            """, (normal.desk_id,)).fetchone()
+            if active != (token,) or not latest or Brief.model_validate_json(latest[0]) != normal:
+                return False
+            db.execute("INSERT OR IGNORE INTO briefs(desk_id, kind, id, run_at, payload) VALUES (?,?,?,?,?)",
+                       (normal.desk_id, demo.kind, demo.id, demo.run_at.astimezone(UTC).isoformat(
+                           timespec="microseconds"), demo.model_dump_json()))
+            db.execute("INSERT OR REPLACE INTO demo_selection VALUES (?, ?, ?)",
+                       (normal.desk_id, demo.kind, demo.id))
+            return True
 
     def current_brief(self, desk_id: str) -> Brief | None:
         with closing(self._connect()) as db:
-            payload, health = db.execute("""
-                SELECT COALESCE(
-                    (SELECT b.payload FROM demo_selection s
-                     JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
-                    (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
-                     ORDER BY run_at DESC, rowid DESC LIMIT 1)
-                ), (SELECT o.health FROM outage_sessions o JOIN demo_selection s
-                    ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
-                    WHERE o.desk_id=?)
-            """, (desk_id, desk_id, desk_id)).fetchone()
+            return self.read_current_brief(db, desk_id)
+
+    @staticmethod
+    def read_current_brief(db: sqlite3.Connection, desk_id: str) -> Brief | None:
+        payload, health = db.execute("""
+            SELECT COALESCE(
+                (SELECT b.payload FROM demo_selection s
+                 JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
+                (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
+                 ORDER BY run_at DESC, rowid DESC LIMIT 1)
+            ), (SELECT o.health FROM outage_sessions o JOIN demo_selection s
+                ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
+                WHERE o.desk_id=?)
+        """, (desk_id, desk_id, desk_id)).fetchone()
         if payload is None:
             return None
         brief = Brief.model_validate_json(payload)

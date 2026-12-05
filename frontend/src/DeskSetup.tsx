@@ -64,7 +64,9 @@ function DeskForm({ start, busy }: { start: (input: DeskRequest) => void, busy: 
   </form>
 }
 
-function Scorecard({ draft }: { draft: Draft }) {
+function Scorecard({ draft, selected, onSelect }: {
+  draft: Draft, selected: number[], onSelect?: (indices: number[]) => void
+}) {
   const rows = new Map(draft.scorecard?.map(row => [row.source_index, row]))
   return <section className="scorecard">
     <h2>Source scorecard</h2>
@@ -81,6 +83,11 @@ function Scorecard({ draft }: { draft: Draft }) {
           Type: row?.source_type ?? source.type,
         }).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
         {row && <p>{row.reason}</p>}
+        {onSelect && row?.verdict === "accept" && row.reachable && source.feed_address &&
+          <label><input type="checkbox" checked={selected.includes(index)}
+            onChange={event => onSelect(event.target.checked
+              ? [...selected, index] : selected.filter(item => item !== index))} />
+            Render JavaScript for {source.name}</label>}
       </article>
     })}</div>
   </section>
@@ -97,6 +104,7 @@ function Approved({ desk }: { desk: Desk }) {
 export default function DeskSetup() {
   const [initialId] = useState(() => new URLSearchParams(location.search).get("draft"))
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [javascriptSources, setJavascriptSources] = useState<number[]>([])
   const [approved, setApproved] = useState<Desk | null>(null)
   const [approvalNotice, setApprovalNotice] = useState("")
   const [backup, setBackup] = useState<Desk | null>(null)
@@ -166,7 +174,7 @@ export default function DeskSetup() {
     setError("")
     setStage("approving")
     try {
-      const response = await fetch(draftPath(id) + "/approve", post({}))
+      const response = await fetch(draftPath(id) + "/approve", post({javascript_source_indices: javascriptSources}))
       if (response.status === 409) {
         const saved = await fetch(approvedPath(id))
         if (saved.ok) {
@@ -213,7 +221,8 @@ export default function DeskSetup() {
       {error && <p role="alert">{error}</p>}
       {approvalNotice && <p role="status">{approvalNotice}</p>}
       {approved && <Approved desk={approved} />}
-      {draft && <><Scorecard draft={draft} />
+      {draft && <><Scorecard draft={draft} selected={javascriptSources}
+          onSelect={!approved && complete && stage === "idle" ? setJavascriptSources : undefined} />
         {!approved && (complete ? <>
           <button className="primary" onClick={approve} disabled={stage !== "idle" || !hasFeed}>Approve desk</button>
           {!hasFeed && <p>No reachable feeds were accepted for this desk.</p>}

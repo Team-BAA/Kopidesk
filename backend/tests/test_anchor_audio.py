@@ -74,6 +74,8 @@ def test_record_save_serve_and_reuse(setup):
         del story["timeline_event_count"]
         for claim in story["claims"]:
             del claim["label"]
+    for row in legacy["source_health"]:
+        del row["extractor"]
     del legacy["withheld_stories"]
     old_key = hashlib.sha256(json.dumps(legacy, sort_keys=True).encode()).hexdigest()
     assert audio.file == f"/desks/audio/{old_key}.wav"

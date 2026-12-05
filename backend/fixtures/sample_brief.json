@@ -25,7 +25,8 @@
         "source_type": "trade",
         "language": "en",
         "url": "https://www.datacenterdynamics.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "edge",
@@ -33,7 +34,8 @@
         "source_type": "general",
         "language": "en",
         "url": "https://theedgemalaysia.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "aws",
@@ -41,7 +43,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://press.aboutamazon.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "jdn",
@@ -49,7 +52,8 @@
         "source_type": "primary",
         "language": "ms",
         "url": "https://mygovcloudcfa.jdn.gov.my/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "iea",
@@ -57,7 +61,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.iea.org/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "nabers",
@@ -65,7 +70,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.nabers.gov.au/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "imda",
@@ -73,7 +79,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.mddi.gov.sg/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       }
     ],
     "watchlist": [
@@ -650,6 +657,7 @@
         "outlet": "Data Center Dynamics",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 2,
           "kept": 1,
@@ -658,13 +666,15 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "edge",
         "outlet": "The Edge Malaysia",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 2,
           "kept": 1,
@@ -673,13 +683,15 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "aws",
         "outlet": "AWS",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -688,7 +700,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "jdn",
@@ -697,19 +710,22 @@
         "last_fetch": "2026-12-05T07:45:00+08:00",
         "fallback": "web search",
         "reason": "Full article unavailable in this sample run.",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
           "passed_checking": 0,
           "used": 1,
           "failures": 1
-        }
+        },
+        "extractor": null
       },
       {
         "source_id": "iea",
         "outlet": "International Energy Agency",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -718,13 +734,15 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "nabers",
         "outlet": "NABERS",
         "status": "ok",
         "last_fetch": "2026-12-05T07:45:00+08:00",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
@@ -733,7 +751,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "imda",
@@ -742,13 +761,15 @@
         "last_fetch": "2026-12-05T07:45:00+08:00",
         "fallback": "web search",
         "reason": "Full article unavailable in this sample run.",
+        "underperforming": false,
         "track_record": {
           "fetched": 1,
           "kept": 1,
           "passed_checking": 0,
           "used": 1,
           "failures": 1
-        }
+        },
+        "extractor": null
       }
     ],
     "audio": {},

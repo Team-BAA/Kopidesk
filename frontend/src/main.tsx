@@ -60,7 +60,15 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
   }
   useEffect(() => {
     function followFragment() {
-      if (location.hash === "#source-health") openHealthPanel()
+      const fragment = location.hash
+      if (fragment === "#source-health") {
+        openHealthPanel()
+      } else if (["#corrections", "#talking-points", "#left-out"].includes(fragment)) {
+        // The fragment target first exists after the stored brief loads.
+        const section = document.getElementById(fragment.slice(1))
+        section?.focus({ preventScroll: true })
+        section?.scrollIntoView()
+      }
     }
     followFragment()
     window.addEventListener("hashchange", followFragment)
@@ -118,17 +126,17 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
       <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
       <a href="#source-health" onClick={openHealthPanel}>Source health</a></nav>
     <Corrections brief={brief} />
-    <section className="end" id="talking-points"><h2>Talking points <small>Analysis</small></h2>
+    <section className="end" id="talking-points" tabIndex={-1} aria-labelledby="talking-title"><h2 id="talking-title">Talking points <small>Analysis</small></h2>
       {brief.talking_points.length ? <ul>{brief.talking_points.map((point, i) => <li key={i}>{point}</li>)}</ul> : <p>No talking points today.</p>}
     </section>
-    <section className="end" id="left-out"><h2>Left out today</h2>
+    <section className="end" id="left-out" tabIndex={-1} aria-labelledby="left-out-title"><h2 id="left-out-title">Left out today</h2>
       {brief.left_out.length ? <ul>{brief.left_out.map((item, i) => <li key={i}><strong>{item.title}</strong><p>{item.reason}</p></li>)}</ul> : <p>No stories left out.</p>}
     </section>
     <footer><strong>Coverage</strong><p>{brief.coverage_footer}</p></footer>
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
       <summary>Source health ({brief.source_health.length})</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
-      <SourceHealthPanel sources={brief.source_health} />
+      <SourceHealthPanel key={brief.kind + brief.id} brief={brief} open={healthOpen} onBriefChange={onBriefChange} />
     </details>
   </>
 }

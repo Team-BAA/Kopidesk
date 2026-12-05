@@ -5,6 +5,7 @@ import json
 from agents import Agent, Runner
 from pydantic import Field
 
+from backend import source_health
 from backend.ingestion import IngestionRun
 from backend.models import (
     Article, Brief, CitedLine, Claim, Desk, DraftClaim, PendingCitation, Record, Role,
@@ -76,14 +77,7 @@ def assemble_story(copy: StoryCopy, articles: list[Article], roles: list[Role], 
 def coverage(run: IngestionRun, selected: ArticleSelection,
              stories: list[Story]) -> tuple[list[SourceHealth], str]:
     kept = {aid for group in selected.stories for aid in group}
-    used = {c.article_id for story in stories for claim in story.claims for c in claim.evidence}
-    by_source = {source.source_id: {item.article.id for item in source.articles}
-                 for source in run.sources}
-    health = []
-    for row in run.source_health:
-        ids = by_source.get(row.source_id, set())
-        counts = row.track_record.model_copy(update={"kept": len(ids & kept), "used": len(ids & used)})
-        health.append(row.model_copy(update={"track_record": counts}))
+    health = source_health.record_article_use(run, kept, stories)
     parts = [run.coverage_footer] if run.coverage_footer else []
     web_only = sum(all(a.read_depth == "web_search" for a in s.articles) for s in stories)
     parts.append(f"{web_only} published {'story' if web_only == 1 else 'stories'} found only through web search.")

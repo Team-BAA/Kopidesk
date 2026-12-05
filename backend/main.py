@@ -10,6 +10,8 @@ from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
 from backend.models import Brief, SourceHealth, Story
 from backend.outage_demo import router as outage_router
+from backend.planted_error import router as planted_error_router
+from backend.replacements import router as replacement_router
 from backend.storage import BriefStore, database_path
 from backend.story_questions import StoryAnswer, StoryQuestion, answer_question
 
@@ -71,8 +73,10 @@ def read_audio(digest: str, request: Request) -> Response:
 
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
 app.include_router(outage_router)
+app.include_router(replacement_router)
 app.include_router(approval_router)
 app.include_router(desk_router)
+app.include_router(planted_error_router)
 
 
 static_dir = Path(__file__).with_name("static")

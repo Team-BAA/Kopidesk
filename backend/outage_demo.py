@@ -1,6 +1,7 @@
 """Prepare an outage snapshot before the demo: python -m backend.outage_demo DESK_ID SOURCE_ID."""
 
 import argparse
+import asyncio
 import json
 from datetime import datetime
 from pathlib import Path
@@ -80,6 +81,9 @@ async def rerun(desk_id: str, source_id: str, request: Request) -> SourceHealth:
                                  sources=[ingestion.simulate_outage(source)])
     await source_health.record_health(one_source, run)
     row, = run.source_health
+    # A single-source simulation keeps the flag from the selected edition.
+    snapshot = store.load_brief(desk_id, active[2], "outage_test")
+    row.underperforming = any(s.source_id == source_id and s.underperforming for s in snapshot.source_health)
     if not store.save_outage_health(desk_id, active[1], row):
         raise HTTPException(409, "The demo selection changed during the source re-run.")
     return row
@@ -99,8 +103,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("desk_id")
     parser.add_argument("source_id")
+    parser.add_argument("--replacement", action="store_true", help="Pre-vet one replacement for the health panel.")
     args = parser.parse_args()
-    brief = prepare(BriefStore(database_path()), args.desk_id, args.source_id, daily_run.malaysia_now())
+    store = BriefStore(database_path())
+    brief = prepare(store, args.desk_id, args.source_id, daily_run.malaysia_now())
+    if args.replacement:
+        from backend.replacements import prepare_candidate
+        asyncio.run(prepare_candidate(store, args.desk_id, args.source_id, brief))
     print(brief.id)
 
 
