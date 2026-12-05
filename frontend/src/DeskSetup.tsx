@@ -6,14 +6,17 @@ type Desk = components["schemas"]["Desk"]
 type DeskRequest = components["schemas"]["DeskRequest"]
 type Stage = "idle" | "loading" | "researching" | "vetting" | "approving"
 
-async function read<T>(url: string, options?: RequestInit, missing?: string): Promise<T> {
-  const response = await fetch(url, options)
+async function readResponse<T>(response: Response, missing?: string): Promise<T> {
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
     if (response.status === 404 && missing) throw new Error(missing)
     throw new Error(typeof error.detail === "string" ? error.detail : "The request failed. Please retry.")
   }
   return response.json()
+}
+
+async function read<T>(url: string, options?: RequestInit, missing?: string): Promise<T> {
+  return readResponse<T>(await fetch(url, options), missing)
 }
 
 function post(body?: unknown): RequestInit {
@@ -25,6 +28,7 @@ function post(body?: unknown): RequestInit {
 const languages = { en: "English", ms: "Malay", zh: "Chinese" }
 const roles = { executive: "Executive", finance: "Finance", sales: "Sales" }
 const draftPath = (id: string) => "/desks/drafts/" + encodeURIComponent(id)
+const approvedPath = (id: string) => "/desks/" + encodeURIComponent(id) + "/approved"
 const message = (error: unknown) => error instanceof Error ? error.message : "Please retry."
 
 function DeskForm({ start, busy }: { start: (input: DeskRequest) => void, busy: boolean }) {
@@ -94,6 +98,7 @@ export default function DeskSetup() {
   const [initialId] = useState(() => new URLSearchParams(location.search).get("draft"))
   const [draft, setDraft] = useState<Draft | null>(null)
   const [approved, setApproved] = useState<Desk | null>(null)
+  const [approvalNotice, setApprovalNotice] = useState("")
   const [backup, setBackup] = useState<Desk | null>(null)
   const [loadingBackup, setLoadingBackup] = useState(false)
   const [backupError, setBackupError] = useState("")
@@ -109,7 +114,7 @@ export default function DeskSetup() {
     async function restore(id: string) {
       const saved = await read<Draft>(draftPath(id), options)
       setDraft(saved)
-      const result = await fetch("/desks/" + encodeURIComponent(id) + "/approved", options)
+      const result = await fetch(approvedPath(id), options)
       if (result.ok) setApproved(await result.json())
       else if (result.status !== 404) throw new Error("Could not verify this desk’s approval. Reload to retry.")
     }
@@ -160,7 +165,18 @@ export default function DeskSetup() {
     if (!id) return
     setError("")
     setStage("approving")
-    try { setApproved(await read<Desk>(draftPath(id) + "/approve", post({}))) }
+    try {
+      const response = await fetch(draftPath(id) + "/approve", post({}))
+      if (response.status === 409) {
+        const saved = await fetch(approvedPath(id))
+        if (saved.ok) {
+          setApproved(await readResponse<Desk>(saved))
+          setApprovalNotice("This desk was already approved. Its saved configuration is shown below.")
+          return
+        }
+      }
+      setApproved(await readResponse<Desk>(response))
+    }
     catch (cause) { setError(message(cause)) }
     finally { setStage("idle") }
   }
@@ -195,6 +211,7 @@ export default function DeskSetup() {
         stage === "approving" ? "Saving approval…" :
         draft ? checked + " of " + draft.proposal.sources.length + " sources checked." : ""}</p>
       {error && <p role="alert">{error}</p>}
+      {approvalNotice && <p role="status">{approvalNotice}</p>}
       {approved && <Approved desk={approved} />}
       {draft && <><Scorecard draft={draft} />
         {!approved && (complete ? <>

@@ -3,7 +3,7 @@
 import re
 from uuid import UUID, uuid5
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend import desk_proposals
@@ -43,7 +43,9 @@ def demo_story_notes() -> list[str]:
 
 
 @router.post("/desks/drafts/{draft_id}/approve")
-def approve_draft(draft_id: UUID, approval: Approval, request: Request) -> Desk:
+def approve_draft(draft_id: UUID, request: Request, approval: Approval = Body(
+    openapi_examples={"ordinary": {"summary": "Approve with the draft's settings", "value": {}}},
+)) -> Desk:
     draft = desk_proposals.load_draft(draft_id)
     candidates = draft.proposal.sources
     rows = {row.source_index: row for row in draft.scorecard}
