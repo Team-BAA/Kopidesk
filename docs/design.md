@@ -161,7 +161,7 @@ Claude's calls unless marked as the team's. Models and prices checked on 30 Nove
 | Scheduling (optional) | An in-process scheduler such as APScheduler, running the desk every few hours to back up "runs without oversight" |
 | Audio | OpenAI Speech API, gpt-4o-mini-tts with voices cedar and marin (4,096 characters and 2,000 input tokens per request; retires 6 January 2027); WAV clips joined with Python's standard library, no ffmpeg needed |
 | Frontend | React and Vite (team), Tailwind, [shadcn/ui](https://github.com/shadcn-ui/ui) Only the frontend teammate needs Node. They commit the built files to a fixed folder at the 12:30 and 15:00 checkpoints, and FastAPI serves them, so the backend teammate (corporate laptop, no Node) runs everything with Python alone. Only the frontend teammate commits that folder, to avoid merge conflicts. The demo runs from a laptop with Node. |
-| Email (optional) | Gmail app password over SMTP, or any email API whose free tier is checked |
+| Email (optional) | Resend Email API with a sender on the verified domain ([pricing](https://resend.com/pricing)) |
 | Checker tests (optional) | pytest: ten checker cases with known answers, run against stored sample data (promptfoo dropped: it needs Node) |
 | Phone link (optional) | Laptop plus a Cloudflare quick tunnel; check the submission rules |
 

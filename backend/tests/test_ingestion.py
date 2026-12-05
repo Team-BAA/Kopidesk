@@ -31,6 +31,8 @@ def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
     monkeypatch.setattr(ingestion, "read_public", read)
     result = ingestion.fetch_source(source, RUN_AT)
     assert len(result.articles) == 2
+    assert result.fetches[0].extractor is None
+    assert all(f.extractor == "trafilatura" for f in result.fetches[1:])
     full, summary = [item.article for item in result.articles]
     assert result.articles[0].title == "Campus di Johor"
     assert result.articles[0].published_at.isoformat() == "2026-12-03T00:15:00+08:00"
@@ -144,3 +146,38 @@ def test_empty_atom_feed_counts_as_a_successful_fetch(source, monkeypatch):
     result = ingestion.fetch_source(source, RUN_AT)
     assert result.articles == []
     assert [(f.url, f.error) for f in result.fetches] == [("https://press.test/rss", None)]
+
+
+def test_named_js_source_keeps_rendered_evidence_or_only_its_summary(source, monkeypatch, tmp_path):
+    from backend import source_health
+    import asyncio
+
+    source.article_extractor = "crawl4ai"
+    def read(url, **kwargs):
+        assert url == str(source.feed_address)
+        return (FIXTURES / "ingestion.xml").read_bytes()
+    calls = []
+    def render(url, *, fresh):
+        calls.append((url, fresh))
+        if url.endswith("/hall"):
+            raise SourceUnavailable("No rendered article text.")
+        return "The new campus opened. Capacity is 20 MW."
+    monkeypatch.setattr(ingestion, "read_public", read)
+    monkeypatch.setattr(ingestion, "rendered_article_text", render)
+    result = ingestion.fetch_source(source, RUN_AT)
+    full, summary = [item.article for item in result.articles]
+    assert full.read_depth == "full_text"
+    assert [(s.number, s.text) for s in full.sentences] == [(1, "The new campus opened."), (2, "Capacity is 20 MW.")]
+    assert summary.read_depth == "summary_only" and summary.sentences[0].text == "机房已启用。"
+    assert [fresh for _, fresh in calls] == [False, False, True]
+    desk = Desk(id="demo", name="Demo", industry="Data centres", company_lens="Operator",
+                regions=[], roles=["sales"], languages=["ms"], sources=[source], watchlist=[],
+                signals=[], exclusions=[], pinned_thread_ids=[], status="approved")
+    run = ingestion.IngestionRun(id="run", desk_id=desk.id, run_at=RUN_AT, sources=[result])
+    monkeypatch.setattr(source_health.web_search, "search_news", AsyncMock(return_value=[]))
+    asyncio.run(source_health.record_health(desk, run))
+    store = BriefStore(tmp_path / "db")
+    store.save_desk(desk)
+    store.save_ingestion_run(run)
+    health, = store.load_ingestion_run(run.id).source_health
+    assert (health.extractor, health.status, health.fallback) == ("crawl4ai", "degraded", "summary_only")

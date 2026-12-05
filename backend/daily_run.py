@@ -31,8 +31,11 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             await web_search.fill_gaps(desk, run)
         await source_health.record_health(desk, run)
         store.save_ingestion_run(run)
+        prior = store.recent_source_health(desk_id, run_at, source_health.UNDERPERFORMING_RUNS - 1)
+        weights = {row.source_id: source_health.UNDERPERFORMING_WEIGHT
+                   for row in (prior[0] if prior else []) if row.underperforming}
         try:
-            selected = await selection.select_articles(desk, run)
+            selected = await selection.select_articles(desk, run, source_weights=weights)
         except Exception as exc:
             exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
             raise
@@ -59,6 +62,11 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             store.save_writer_edition(brief)
             brief = await repair.check_brief(brief)
             brief.source_health, brief.coverage_footer = writer.coverage(run, selected, brief.stories)
+            flagged = set(weights)
+            if outage_source_id is None:
+                flagged = source_health.underperforming_sources([brief.source_health, *prior])
+            for row in brief.source_health:
+                row.underperforming = row.source_id in flagged
             await timelines.update_pinned_timelines(brief, desk.pinned_thread_ids)
             if outage_source_id is not None:
                 brief.kind = "outage_test"

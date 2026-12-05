@@ -25,7 +25,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(ingestion, "fetch_source", lambda s, *_: SourceResult(source_id=s.id, articles=rows))
     monkeypatch.setattr(daily_run.web_search, "fill_gaps", AsyncMock())
 
-    async def select(_, run):
+    async def select(_, run, *, source_weights):
         ids = [a.article.id for a in rows]
         return selection.ArticleSelection(
             scores={}, stories=[ids], left_out=[],
@@ -89,6 +89,7 @@ def test_daily_match_uses_recorded_date_and_replays_same_group(pipeline, monkeyp
     assert history[original.id].story_ids.count(match.story_id) == 1
     published = store.latest_brief(brief.desk_id)
     assert published.id == second.id
+    assert published.source_health[0].track_record.passed_checking == 1
     assert published.stories[0].updated_since == match.updated_since
     assert published.stories[0].thread_id == original.id
     assert published.threads[0].events == original.events

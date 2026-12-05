@@ -78,9 +78,9 @@ def test_scorecard_roundtrip_and_resume(draft, monkeypatch):
 
 def test_redirect_checks_destination_robots_before_fetch(monkeypatch):
     responses = {
-        "https://press.test/robots.txt": (404, "", b""),
-        "https://press.test/rss": (302, "https://other.test/feed", b""),
-        "https://other.test/robots.txt": (200, "", b"User-agent: *\nDisallow: /feed"),
+        "https://press.test/robots.txt": (404, {}, b""),
+        "https://press.test/rss": (302, {"location": "https://other.test/feed"}, b""),
+        "https://other.test/robots.txt": (200, {}, b"User-agent: *\nDisallow: /feed"),
     }
     monkeypatch.setattr(fetch, "_fetch", lambda url, period: responses[url])
     with pytest.raises(fetch.SourceUnavailable, match="robots"):

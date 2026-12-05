@@ -14,7 +14,8 @@ import feedparser
 import trafilatura
 from pydantic import AwareDatetime, Field, HttpUrl
 
-from backend.models import Article, DeskSource, ReadDepth, Record, Sentence, SourceHealth
+from backend.browser_extraction import rendered_article_text
+from backend.models import Article, ArticleExtractor, DeskSource, ReadDepth, Record, Sentence, SourceHealth
 from backend.source_fetch import SourceUnavailable, read_public
 
 
@@ -30,6 +31,7 @@ class IngestedArticle(Record):
 
 class FetchOutcome(Record):
     kind: Literal["fetch", "outlet_search"] = "fetch"
+    extractor: ArticleExtractor | None = None
     attempted_at: AwareDatetime | None = None
     attempt: int = 1
     url: str | None
@@ -139,9 +141,10 @@ def _feed(url: str, *, fresh: bool):
     return feed
 
 
-def _with_retry[T](url: str, fetch: Callable[..., T], result: SourceResult) -> T | None:
+def _with_retry[T](url: str, fetch: Callable[..., T], result: SourceResult, *,
+                   extractor: ArticleExtractor | None = None) -> T | None:
     for attempt in (1, 2):
-        outcome = FetchOutcome(url=url, attempt=attempt, attempted_at=datetime.now(UTC))
+        outcome = FetchOutcome(url=url, attempt=attempt, attempted_at=datetime.now(UTC), extractor=extractor)
         result.fetches.append(outcome)
         try:
             return fetch(url, fresh=attempt == 2)
@@ -169,8 +172,9 @@ def fetch_source(source: DeskSource, run_at: datetime, since: datetime | None = 
     feed = _with_retry(feed_url, _feed, result)
     if feed is None:
         return result
+    extract = rendered_article_text if source.article_extractor == "crawl4ai" else _article_text
     for entry, url, posted in _recent_entries(feed, feed_url, run_at, since or run_at - timedelta(hours=48)):
-        text = _with_retry(url, _article_text, result)
+        text = _with_retry(url, extract, result, extractor=source.article_extractor)
         depth = "full_text"
         if text is None:
             text = _summary(entry)

@@ -187,6 +187,18 @@ After checking, the daily run uses the saved article sentences for each matched 
 
 On the current pipeline a writer draft with pending citations keeps the previous timeline. The checking and repair integration in #27 should pass its final brief to this publication step. Offline replay covers both the pending and assessed paths.
 
+## Issue #51 · Email the stored brief
+
+Set `KOPIDESK_PUBLIC_URL` in the demo laptop’s local `.env` to the current public origin from #52. Use the same `KOPIDESK_DB` as the running app. Preview the current desk as a static HTML email with:
+
+```sh
+uv run --env-file .env python -m backend.brief_email sample-data-centres > brief-preview.html
+```
+
+For the phone demo, set `RESEND_API_KEY` to a key with sending access, `KOPIDESK_EMAIL_FROM` to a sender address on the domain verified in Resend, and `KOPIDESK_EMAIL_TO` to the demo recipient in the local `.env`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
+
+A successful submission prints the Resend email ID. Open the received message on the phone to verify delivery. The local send record suppresses duplicate submissions for the same edition and recipient. If Resend rejects the credentials or sender, fix the configuration and retry. If the result is uncertain, check the email logs in Resend before taking further action.
+
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.
@@ -212,4 +224,40 @@ Before the demo, prepare the outage and its replacement with `uv run --env-file 
 
 Activate the prepared outage with `POST /desks/{desk_id}/demo/sources/{source_id}/outage`. Open `/?desk=DESK_ID#source-health` to see the candidate. **Approve** swaps that outlet into the desk. **Ignore** dismisses the card. **Reset outage demo** restores the original lineup and brief. Activate the outage again to replay the stored suggestion.
 
-Outside the demo, **Find replacement** runs on demand for down or degraded sources, or sources that fetched articles and kept none in two consecutive normal briefs.
+Outside the demo, **Find replacement** runs on demand for down, degraded or underperforming sources.
+
+## Issue #45 · Source track record
+
+The daily run saves one set of counts per configured source in each brief. Fetched
+and kept articles are counted by publisher URL, ignoring tracking tags and fragments.
+A published citation counts as used when it supports the final claim and passes
+the quote and number checks. Full-text citations satisfying those checks also count
+as passed checking. Multiple claims and multiple versions of a URL count once per
+measure. Failures count fetch URLs still failing after retries.
+
+A source is flagged after three consecutive normal briefs in which it supplied no
+usable citation and either returned articles or had a fetch failure. The next
+run sends a weight of 0.9 to the scorer for that source. A quiet, healthy run
+or a usable citation clears the flag. Simulated outages and planted errors do
+not contribute to the history.
+
+Bryan chose `source_health[].underperforming` with a default of `false` for older
+briefs. Bryan also approved using that flag for replacement eligibility. The health
+panel already shows the five counts. Adrian owns the visual badge.
+
+## Issue #23 · JavaScript article extraction
+
+During desk approval, select “Render JavaScript” on the accepted feeds that
+need it. The approval API takes their zero-based scorecard indices in
+`javascript_source_indices`. Existing desks default to trafilatura.
+
+On the ingestion machine, install Chromium once with
+`uv run --extra browser python -m playwright install chromium`. Run the desk
+with `uv run --extra browser python -m backend.daily_run DESK_ID` to enable
+Crawl4AI. The ordinary installation still runs every desk. An unavailable
+browser or failed extraction retains the feed summary with summary_only depth.
+The source-health row records the article extractor attempted in this run.
+
+Bryan requested this stretch issue directly. A Chromium fixture loaded a
+separate script to render its article text. Offline tests cover extraction
+selection, original numbered sentences, retries, fallback and SQLite reload.

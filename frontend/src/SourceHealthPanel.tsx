@@ -106,6 +106,8 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
             <div><dt>Last fetch</dt><dd>{source.last_fetch
               ? <time dateTime={source.last_fetch}>{fetchTime.format(new Date(source.last_fetch))} MYT</time>
               : "No fetch recorded"}</dd></div>
+            {source.extractor && <div><dt>Article extractor</dt>
+              <dd>{source.extractor === "crawl4ai" ? "Crawl4AI" : "trafilatura"}</dd></div>}
             <div><dt>Fallback</dt><dd>{source.fallback?.replaceAll("_", " ") ?? "None recorded"}</dd></div>
           </dl>
           {source.reason && <p className="health-reason">{source.reason}</p>}

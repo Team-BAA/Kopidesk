@@ -80,6 +80,10 @@ class BriefStore:
                     wav BLOB NOT NULL,
                     duration REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS email_attempts (
+                    desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, kind, brief_id, recipient)
+                );
                 CREATE TABLE IF NOT EXISTS replacement_cards (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     scope TEXT NOT NULL, source_id TEXT NOT NULL, payload TEXT NOT NULL,
@@ -293,6 +297,8 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            for row in snapshot["source_health"]:
+                row.pop("extractor", None)
             snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
@@ -322,6 +328,17 @@ class BriefStore:
             row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
         return row[0] if row else None
 
+    def reserve_email(self, brief: Brief, recipient: str) -> bool:
+        with closing(self._connect()) as db, db:
+            row = db.execute("INSERT OR IGNORE INTO email_attempts VALUES (?, ?, ?, ?)",
+                             (brief.desk_id, brief.kind, brief.id, recipient))
+            return row.rowcount == 1
+
+    def release_email(self, brief: Brief, recipient: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM email_attempts WHERE desk_id=? AND kind=? AND brief_id=? AND recipient=?",
+                       (brief.desk_id, brief.kind, brief.id, recipient))
+
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:
             row = db.execute("""
@@ -336,6 +353,16 @@ class BriefStore:
                 ORDER BY run_at DESC, rowid DESC LIMIT 1
             """, (desk_id, kind)).fetchone()
         return Brief.model_validate_json(row[0]) if row else None
+
+    def recent_source_health(self, desk_id: str, run_at: datetime, limit: int) -> list[list[SourceHealth]]:
+        """Read only the health rows from this desk's preceding completed normal runs."""
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT json_extract(payload, '$.source_health') FROM briefs
+                WHERE desk_id=? AND kind='normal' AND run_at <= ?
+                ORDER BY run_at DESC, rowid DESC LIMIT ?
+            """, (desk_id, run_at.astimezone(UTC).isoformat(timespec="microseconds"), limit)).fetchall()
+        return [[SourceHealth.model_validate(row) for row in json.loads(payload)] for payload, in rows]
 
     def select_demo_brief(self, desk_id: str, kind: BriefKind, brief_id: str) -> None:
         """Display this stored demo run until the desk is reset."""

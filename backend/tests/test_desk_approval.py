@@ -102,3 +102,13 @@ def test_ordinary_approval_works_without_demo_notes(setup):
     assert response.status_code == 200
     assert store.load_run_desk(draft["id"]).pinned_stories == []
     assert store.load_demo_backup() is None
+
+
+def test_approval_marks_only_reviewed_js_sources(setup):
+    client, store, draft, _, _ = setup
+    url = f"/desks/drafts/{draft['id']}/approve"
+    for index in (1, 99):  # Rejected feed and unknown scorecard index.
+        assert client.post(url, json={"javascript_source_indices": [index]}).status_code == 422
+    result = client.post(url, json={"javascript_source_indices": [0]})
+    assert result.status_code == 200
+    assert store.load_run_desk(draft["id"]).sources[0].article_extractor == "crawl4ai"
