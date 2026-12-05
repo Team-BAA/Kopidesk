@@ -190,6 +190,7 @@ export interface components {
             url: string;
             /** Sentences */
             sentences: components["schemas"]["Sentence"][];
+        };
         /** Approval */
         Approval: {
             /** Name */

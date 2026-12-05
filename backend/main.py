@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
@@ -60,3 +63,13 @@ def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
 app.include_router(approval_router)
 app.include_router(desk_router)
+
+
+static_dir = Path(__file__).with_name("static")
+app.mount("/assets", StaticFiles(directory=static_dir / "assets", check_dir=False), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/setup", include_in_schema=False)
+def frontend_page() -> FileResponse:
+    return FileResponse(static_dir / "index.html")
