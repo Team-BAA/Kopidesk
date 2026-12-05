@@ -1,0 +1,175 @@
+import { useEffect, useState, type FormEvent } from "react"
+import type { components } from "./lib/api"
+import "./story-view.css"
+
+type Story = components["schemas"]["Story"]
+type Article = components["schemas"]["Article"]
+type Citation = Story["claims"][number]["evidence"][number]
+type Answer = components["schemas"]["StoryAnswer"]
+
+const languages = { en: "English", ms: "Malay", zh: "Chinese" }
+const readDepths = { full_text: "Full text", summary_only: "Summary only", web_search: "Web search" }
+
+function evidenceLabel(check: Citation, article: Article) {
+  if (check.status === "pending") return "Awaiting check"
+  if (check.verdict === "contradicted") return "Contradicted"
+  if (check.verdict === "not_in_source") return "Not in source"
+  if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
+    return "Supported by full text"
+  }
+  return "Unchecked"
+}
+
+function Passages({ sentences, language }: { sentences: Article["sentences"], language?: Article["language"] }) {
+  return sentences.map(sentence => <figure key={sentence.number} className="source-passage">
+    <figcaption>Sentence {sentence.number}</figcaption>
+    <blockquote lang={language}>{sentence.text}</blockquote>
+  </figure>)
+}
+
+function hasDisplayedPassages(answer: Answer, articles: Article[]) {
+  return answer.sources.length > 0 && answer.sources.every(source => {
+    const article = articles.find(item => item.id === source.article_id)
+    return article?.url === source.url && source.sentences.length > 0 && source.sentences.every(cited =>
+      article.sentences.some(stored => stored.number === cited.number && stored.text === cited.text))
+  })
+}
+
+function Questions({ endpoint, articles }: { endpoint: string, articles: Article[] }) {
+  const [question, setQuestion] = useState("")
+  const [answer, setAnswer] = useState<Answer | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState("")
+
+  async function ask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending || !question.trim()) return
+    setPending(true)
+    setError("")
+    setAnswer(null)
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question.trim() }),
+      })
+      if (response.status === 404) {
+        setError("This story is no longer in the current brief. Return to the daily brief.")
+        return
+      }
+      if (!response.ok) throw new Error()
+      const reply: Answer = await response.json()
+      // A new run or a demo reset can change the current brief after this page loads.
+      if (reply.covered && !hasDisplayedPassages(reply, articles)) {
+        setError("The answer cites a passage outside this version of the story. Refresh to load the current story.")
+        return
+      }
+      setAnswer(reply)
+    } catch {
+      setError("The question could not be answered. Please try again.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <section className="end">
+    <h2><label htmlFor="story-question">Ask about this story</label></h2>
+    <div>
+      <form onSubmit={ask}>
+        <textarea id="story-question" rows={2} value={question} required readOnly={pending}
+          onChange={event => { setQuestion(event.target.value); setAnswer(null); setError("") }} />
+        <button disabled={pending || !question.trim()}>Ask question</button>
+      </form>
+      <div aria-live="polite">
+        {pending && <p>Reading the story’s sources…</p>}
+        {error && <p role="alert">{error}</p>}
+        {answer && <div className="question-answer">
+          <h3>{answer.label}</h3><p>{answer.answer}</p>
+          {answer.covered && answer.sources.map(source => <div className="claim-source" key={source.article_id}>
+            <a href={source.url}>{source.outlet}</a>
+            <Passages sentences={source.sentences} language={articles.find(a => a.id === source.article_id)?.language} />
+          </div>)}
+        </div>}
+      </div>
+    </div>
+  </section>
+}
+
+function StoryEvidence({ story, endpoint }: { story: Story, endpoint: string }) {
+  const articles = new Map(story.articles.map(article => [article.id, article]))
+  return <>
+    <header>
+      <h1>{story.headline.text}</h1>
+      <p className="evidence-count"><strong>{story.label}</strong>
+        {story.checked_claim_count} of {story.claims.length} claims checked</p>
+    </header>
+    <section className="end">
+      <h2>Claim evidence</h2>
+      <div>{story.claims.map((claim, index) => <details key={claim.id} open={index === 0}>
+        <summary>{claim.text}</summary>
+        {claim.evidence.map(check => {
+          const article = articles.get(check.article_id)
+          if (!article) return <p key={check.article_id}>Source unavailable.</p>
+          const sentences = check.status === "pending" ? [] : article.sentences.filter(sentence => check.sentence_numbers.includes(sentence.number))
+          return <div className="claim-source" key={article.id}>
+            <div className="evidence-byline"><a href={article.url}>{article.outlet}</a>
+              <span>{evidenceLabel(check, article)}</span></div>
+            <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p>
+            <Passages sentences={sentences} language={article.language} />
+            {check.status !== "pending" && !sentences.length && <p>No sentence cited.</p>}
+            {check.status !== "pending" && check.reason && <p className="evidence-reason">{check.reason}</p>}
+          </div>
+        })}
+      </details>)}
+      {!story.claims.length && <p>No claims recorded for this story.</p>}</div>
+    </section>
+    {story.disagreements.length > 0 && <section className="end">
+      <h2>Where sources disagree</h2>
+      <div>{story.disagreements.map((item, index) => <div className="disagreement" key={index}>
+        <p>{item.description}</p>
+        <div className="evidence-byline">{item.article_ids.map(id => {
+          const article = articles.get(id)
+          return article && <a href={article.url} key={id}>{article.outlet}</a>
+        })}</div>
+      </div>)}</div>
+    </section>}
+    <section className="end">
+      <h2>Sources</h2>
+      <ul className="story-sources">{story.articles.map(article => <li key={article.id}>
+        <a href={article.url}>{article.outlet}</a>
+        <span className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</span>
+      </li>)}</ul>
+    </section>
+    <Questions endpoint={endpoint + "/questions"} articles={story.articles} />
+  </>
+}
+
+export default function StoryView({ deskId, storyId }: { deskId: string, storyId: string }) {
+  const [story, setStory] = useState<Story | null>(null)
+  const [error, setError] = useState("")
+  const endpoint = `/desks/${encodeURIComponent(deskId)}/stories/${encodeURIComponent(storyId)}`
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const response = await fetch(endpoint, { signal: controller.signal })
+        if (response.status === 404) { setError("This story is absent from the current brief."); return }
+        if (!response.ok) throw new Error()
+        const stored: Story = await response.json()
+        setStory(stored)
+        document.title = `${stored.headline.text} | KopiDesk`
+      } catch {
+        if (!controller.signal.aborted) setError("The stored story could not be loaded. Refresh to try again.")
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [endpoint])
+
+  return <main className="story-view">
+    <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}`}>Back to daily brief</a></div>
+    {story ? <StoryEvidence story={story} endpoint={endpoint} /> : <>
+      <h1>Story evidence</h1>
+      {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored story…</p>}
+    </>}
+  </main>
+}

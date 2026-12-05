@@ -1,12 +1,21 @@
 """SQLite persistence for approved desks and completed brief snapshots."""
 
+import hashlib
+import json
 import os
 import sqlite3
 from contextlib import closing
-from datetime import UTC
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from backend.models import Brief, BriefKind, Desk
+from backend.models import AudioFile, Brief, BriefKind, Desk, Thread
+
+if TYPE_CHECKING:
+    from backend.anchor_audio import Preset, Recording
+    from backend.ingestion import IngestionRun
+    from backend.selection import ArticleSelection
+    from backend.thread_matching import RunMatches, StoryMatch
 
 
 def database_path() -> Path:
@@ -22,6 +31,33 @@ class BriefStore:
                     id TEXT PRIMARY KEY,
                     payload TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS demo_desk_backups (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS ingestion_runs (
+                    id TEXT PRIMARY KEY,
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS article_selections (
+                    run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS thread_match_runs (
+                    run_id TEXT PRIMARY KEY REFERENCES article_selections(run_id),
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    run_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS thread_history ON thread_match_runs(desk_id, run_at);
+                CREATE TABLE IF NOT EXISTS pinned_backfills (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    pin_id TEXT NOT NULL,
+                    run_at TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, pin_id)
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -32,6 +68,12 @@ class BriefStore:
                 );
                 CREATE INDEX IF NOT EXISTS briefs_latest
                     ON briefs(desk_id, kind, run_at DESC);
+                CREATE TABLE IF NOT EXISTS anchor_recordings (
+                    snapshot_hash TEXT PRIMARY KEY,
+                    script TEXT NOT NULL,
+                    wav BLOB NOT NULL,
+                    duration REAL NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS demo_selection (
                     desk_id TEXT PRIMARY KEY,
                     kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
@@ -59,6 +101,132 @@ class BriefStore:
             row = db.execute("SELECT payload FROM desks WHERE id = ?", (desk_id,)).fetchone()
         return Desk.model_validate_json(row[0]) if row else None
 
+    def approve_desk(self, desk: Desk, *, demo_backup: bool) -> Desk:
+        """Persist the first approval and optional demo snapshot atomically."""
+        desk = Desk.model_validate_json(desk.model_dump_json())
+        if desk.status != "approved":
+            raise ValueError("Expected an approved desk")
+        payload = desk.model_dump_json()
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM desks WHERE id = ?", (desk.id,)).fetchone()
+            if row is None:
+                db.execute("INSERT INTO desks VALUES (?, ?)", (desk.id, payload))
+            elif Desk.model_validate_json(row[0]) != desk:
+                raise ValueError("A different configuration is already saved for this desk.")
+            if demo_backup:
+                db.execute("INSERT OR IGNORE INTO demo_desk_backups VALUES (?, ?)",
+                           (desk.id, payload))
+        return desk
+
+    def load_run_desk(self, desk_id: str) -> Desk | None:
+        """Entry point for the daily run. Only explicitly approved desks qualify."""
+        desk = self.load_desk(desk_id)
+        return desk if desk and desk.status == "approved" else None
+
+    def save_ingestion_run(self, run: "IngestionRun") -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO ingestion_runs (id, desk_id, payload) VALUES (?, ?, ?)",
+                       (run.id, run.desk_id, run.model_dump_json()))
+
+    def load_ingestion_run(self, run_id: str) -> "IngestionRun | None":
+        from backend.ingestion import IngestionRun
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM ingestion_runs WHERE id = ?", (run_id,)).fetchone()
+        return IngestionRun.model_validate_json(row[0]) if row else None
+
+    def save_article_selection(self, run_id: str, selection: "ArticleSelection") -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO article_selections (run_id, payload) VALUES (?, ?)",
+                       (run_id, selection.model_dump_json()))
+
+    def load_article_selection(self, run_id: str) -> "ArticleSelection | None":
+        from backend.selection import ArticleSelection
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM article_selections WHERE run_id = ?",
+                             (run_id,)).fetchone()
+        return ArticleSelection.model_validate_json(row[0]) if row else None
+
+    def save_thread_matches(self, run: "IngestionRun", matches: "RunMatches") -> None:
+        timestamp = run.run_at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO thread_match_runs VALUES (?, ?, ?, ?)",
+                       (run.id, run.desk_id, timestamp, matches.model_dump_json()))
+
+    def load_thread_matches(self, run_id: str) -> "RunMatches | None":
+        from backend.thread_matching import RunMatches
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM thread_match_runs WHERE run_id = ?",
+                             (run_id,)).fetchone()
+        return RunMatches.model_validate_json(row[0]) if row else None
+
+    def backfilled_pin_ids(self, desk_id: str) -> set[str]:
+        with closing(self._connect()) as db:
+            return {row[0] for row in db.execute(
+                "SELECT pin_id FROM pinned_backfills WHERE desk_id = ?", (desk_id,))}
+
+    def save_backfilled_thread(self, desk_id: str, at: datetime, thread: Thread) -> None:
+        timestamp = at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("""
+                INSERT INTO pinned_backfills VALUES (?, ?, ?, ?)
+                ON CONFLICT(desk_id, pin_id) DO NOTHING
+            """, (desk_id, thread.id, timestamp, thread.model_dump_json()))
+
+    def thread_history(self, desk_id: str, through: datetime) -> tuple[dict[str, Thread], dict[str, "StoryMatch"]]:
+        """Normal briefs and incremental matches available to this desk at run time."""
+        from backend.thread_matching import RunMatches
+
+        timestamp = through.astimezone(UTC).isoformat(timespec="microseconds")
+        threads: dict[str, Thread] = {}
+        previous = {}
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT run_at, 2 AS entry_kind, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
+                WHERE desk_id = ? AND kind = 'normal' AND run_at <= ?
+                UNION ALL
+                SELECT run_at, 0 AS entry_kind, rowid AS ordinal, payload FROM pinned_backfills
+                WHERE desk_id = ? AND run_at <= ?
+                UNION ALL
+                SELECT run_at, 1 AS entry_kind, rowid AS ordinal, payload FROM thread_match_runs
+                WHERE desk_id = ? AND run_at <= ?
+                ORDER BY run_at, entry_kind, ordinal
+            """, (desk_id, timestamp, desk_id, timestamp, desk_id, timestamp))
+            for _, entry_kind, _, payload in rows:
+                if entry_kind == 0:
+                    updates = [Thread.model_validate_json(payload)]
+                elif entry_kind == 2:
+                    updates = [Thread.model_validate(t) for t in json.loads(payload)]
+                else:
+                    matched = RunMatches.model_validate_json(payload)
+                    previous.update((s.story_id, s) for s in matched.stories)
+                    updates = matched.thread_updates
+                for update in updates:
+                    if update.id not in threads:
+                        threads[update.id] = update
+                        continue
+                    thread = threads[update.id]
+                    thread.title = update.title
+                    thread.story_ids = list(dict.fromkeys([*thread.story_ids, *update.story_ids]))
+                    if entry_kind == 2:
+                        # A published snapshot can correct or remove an earlier event.
+                        thread.events = update.events
+                        continue
+                    for event in update.events:
+                        if event not in thread.events:
+                            thread.events.append(event)
+        return threads, previous
+
+    def load_demo_backup(self) -> Desk | None:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT payload FROM demo_desk_backups ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+        return Desk.model_validate_json(row[0]) if row else None
+
     def save_brief(self, brief: Brief) -> None:
         # Revalidate the snapshot in case a caller edited a nested list after construction.
         payload = brief.model_dump_json()
@@ -70,6 +238,44 @@ class BriefStore:
                 ON CONFLICT(desk_id, kind, id) DO UPDATE SET
                     run_at = excluded.run_at, payload = excluded.payload
             """, (brief.desk_id, brief.kind, brief.id, run_at, payload))
+
+    def attach_anchor(self, brief: Brief, recording: "Recording | None" = None) -> AudioFile | None:
+        return self.attach_audio(brief, "anchor", recording)
+
+    def attach_audio(self, brief: Brief, preset: "Preset", recording: "Recording | None" = None) -> AudioFile | None:
+        """Reuse or publish a complete recording, preserving concurrent changes to other presets."""
+        key = (brief.desk_id, brief.kind, brief.id)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
+            current = Brief.model_validate_json(row[0]) if row else None
+            snapshot = brief.model_dump(mode="json", exclude={"audio"})
+            if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
+                raise ValueError("The stored brief changed. Reload it before recording.")
+            # Preserve existing anchor URLs and SQLite rows from #48.
+            cache_key = json.dumps(snapshot, sort_keys=True)
+            if preset != "anchor":
+                cache_key = preset + ":" + cache_key
+            digest = hashlib.sha256(cache_key.encode()).hexdigest()
+            if recording is not None:
+                db.execute("INSERT OR IGNORE INTO anchor_recordings VALUES (?, ?, ?, ?)", (
+                    digest, json.dumps([s.model_dump() for s in recording.segments], ensure_ascii=False),
+                    recording.wav, recording.duration,
+                ))
+            row = db.execute("SELECT duration FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+            if row is None:
+                return None
+            audio = AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=row[0])
+            if current.audio.get(preset) != audio:
+                current.audio[preset] = audio
+                db.execute("UPDATE briefs SET payload=? WHERE desk_id=? AND kind=? AND id=?",
+                           (current.model_dump_json(), *key))
+            return audio
+
+    def read_anchor_wav(self, digest: str) -> bytes | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return row[0] if row else None
 
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:

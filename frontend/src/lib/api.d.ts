@@ -34,6 +34,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/stories/{story_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Story */
+        post: operations["ask_story_desks__desk_id__stories__story_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/source-health": {
         parameters: {
             query?: never;
@@ -43,6 +60,57 @@ export interface paths {
         };
         /** Read Source Health */
         get: operations["read_source_health_desks__desk_id__source_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/drafts/{draft_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Draft */
+        post: operations["approve_draft_desks_drafts__draft_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/demo-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Demo Backup */
+        get: operations["read_demo_backup_desks_demo_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/approved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Run Desk */
+        get: operations["read_run_desk_desks__desk_id__approved_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -109,6 +177,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnswerSource */
+        AnswerSource: {
+            /** Article Id */
+            article_id: string;
+            /** Outlet */
+            outlet: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            /** Sentences */
+            sentences: components["schemas"]["Sentence"][];
+        };
+        /** Approval */
+        Approval: {
+            /** Name */
+            name?: string | null;
+            /** Pinned Stories */
+            pinned_stories?: string[];
+            /**
+             * Demo Backup
+             * @default false
+             */
+            demo_backup: boolean;
+        };
         /** Article */
         Article: {
             id: components["schemas"]["Text"];
@@ -178,7 +272,7 @@ export interface components {
             id: components["schemas"]["Text"];
             text: components["schemas"]["Text"];
             /** Evidence */
-            evidence: components["schemas"]["Evidence"][];
+            evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
         };
         /** Correction */
         Correction: {
@@ -187,6 +281,42 @@ export interface components {
             after: components["schemas"]["Text"] | null;
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
+            /**
+             * Planted
+             * @default false
+             */
+            planted: boolean;
+        };
+        /** Desk */
+        Desk: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
+            industry: components["schemas"]["Text"];
+            company_lens: components["schemas"]["Text"];
+            /** Regions */
+            regions: components["schemas"]["Text"][];
+            /** Languages */
+            languages: components["schemas"]["Language"][];
+            /** Roles */
+            roles: components["schemas"]["Role"][];
+            /** Sources */
+            sources: components["schemas"]["DeskSource"][];
+            /** Watchlist */
+            watchlist: components["schemas"]["Text"][];
+            /** Signals */
+            signals: components["schemas"]["Text"][];
+            /** Exclusions */
+            exclusions: components["schemas"]["Text"][];
+            /** Pinned Thread Ids */
+            pinned_thread_ids: components["schemas"]["Text"][];
+            /** Pinned Stories */
+            pinned_stories?: components["schemas"]["PinnedStory"][];
+            /**
+             * Status
+             * @default unreviewed
+             * @enum {string}
+             */
+            status: "unreviewed" | "approved";
         };
         /** DeskRequest */
         DeskRequest: {
@@ -200,6 +330,20 @@ export interface components {
             languages: ("en" | "ms" | "zh")[];
             /** Roles */
             roles: ("executive" | "finance" | "sales")[];
+        };
+        /** DeskSource */
+        DeskSource: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            language: components["schemas"]["Language"];
+            source_type: components["schemas"]["SourceType"];
+            /** Feed Address */
+            feed_address?: string | null;
         };
         /** Disagreement */
         Disagreement: {
@@ -236,6 +380,12 @@ export interface components {
         /** Evidence */
         Evidence: {
             article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @default assessed
+             * @constant
+             */
+            status: "assessed";
             verdict: components["schemas"]["Verdict"];
             /** Sentence Numbers */
             sentence_numbers: number[];
@@ -275,6 +425,20 @@ export interface components {
         LeftOutItem: {
             title: components["schemas"]["Text"];
             reason: components["schemas"]["Text"];
+        };
+        /** PendingCitation */
+        PendingCitation: {
+            article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
+        };
+        /** PinnedStory */
+        PinnedStory: {
+            id: components["schemas"]["Text"];
+            note: components["schemas"]["Text"];
         };
         /** Proposal */
         Proposal: {
@@ -389,8 +553,28 @@ export interface components {
             draft: components["schemas"]["WriterDraft"];
             thread_id?: components["schemas"]["Text"] | null;
         };
+        /** StoryAnswer */
+        StoryAnswer: {
+            /**
+             * Label
+             * @default Answer from the sources
+             * @constant
+             */
+            label: "Answer from the sources";
+            /** Covered */
+            covered: boolean;
+            /** Answer */
+            answer: string;
+            /** Sources */
+            sources: components["schemas"]["AnswerSource"][];
+        };
         /** @enum {string} */
         StoryLabel: "confirmed" | "reported" | "unconfirmed";
+        /** StoryQuestion */
+        StoryQuestion: {
+            /** Question */
+            question: string;
+        };
         /** @enum {string} */
         StoryStatus: "new" | "updated";
         Text: string;
@@ -534,6 +718,42 @@ export interface operations {
             };
         };
     };
+    ask_story_desks__desk_id__stories__story_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_source_health_desks__desk_id__source_health_get: {
         parameters: {
             query?: never;
@@ -552,6 +772,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceHealth"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_draft_desks_drafts__draft_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_demo_backup_desks_demo_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
+                };
+            };
+        };
+    };
+    read_run_desk_desks__desk_id__approved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
                 };
             };
             /** @description Validation Error */

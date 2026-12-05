@@ -24,49 +24,56 @@
         "name": "Data Center Dynamics",
         "source_type": "trade",
         "language": "en",
-        "url": "https://www.datacenterdynamics.com/"
+        "url": "https://www.datacenterdynamics.com/",
+        "feed_address": null
       },
       {
         "id": "edge",
         "name": "The Edge Malaysia",
         "source_type": "general",
         "language": "en",
-        "url": "https://theedgemalaysia.com/"
+        "url": "https://theedgemalaysia.com/",
+        "feed_address": null
       },
       {
         "id": "aws",
         "name": "AWS",
         "source_type": "primary",
         "language": "en",
-        "url": "https://press.aboutamazon.com/"
+        "url": "https://press.aboutamazon.com/",
+        "feed_address": null
       },
       {
         "id": "jdn",
         "name": "Jabatan Digital Negara",
         "source_type": "primary",
         "language": "ms",
-        "url": "https://mygovcloudcfa.jdn.gov.my/"
+        "url": "https://mygovcloudcfa.jdn.gov.my/",
+        "feed_address": null
       },
       {
         "id": "iea",
         "name": "International Energy Agency",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.iea.org/"
+        "url": "https://www.iea.org/",
+        "feed_address": null
       },
       {
         "id": "nabers",
         "name": "NABERS",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.nabers.gov.au/"
+        "url": "https://www.nabers.gov.au/",
+        "feed_address": null
       },
       {
         "id": "imda",
         "name": "IMDA",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.mddi.gov.sg/"
+        "url": "https://www.mddi.gov.sg/",
+        "feed_address": null
       }
     ],
     "watchlist": [
@@ -85,7 +92,9 @@
     ],
     "pinned_thread_ids": [
       "jhb1"
-    ]
+    ],
+    "pinned_stories": [],
+    "status": "unreviewed"
   },
   "brief": {
     "id": "sample-2026-12-05",
@@ -163,6 +172,7 @@
             "evidence": [
               {
                 "article_id": "dcd-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -173,6 +183,7 @@
               },
               {
                 "article_id": "edge-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -266,6 +277,7 @@
             "evidence": [
               {
                 "article_id": "aws-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -351,6 +363,7 @@
             "evidence": [
               {
                 "article_id": "iea-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -428,6 +441,7 @@
             "evidence": [
               {
                 "article_id": "nabers-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -512,6 +526,7 @@
             "evidence": [
               {
                 "article_id": "imda-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -568,10 +583,12 @@
       {
         "story_id": "power-outlook",
         "before": "The IEA projected about 945 TWh by 2028.",
+        "planted": false,
         "after": "The IEA projected that global data centre electricity use would more than double to about 945 TWh by 2030.",
         "evidence": [
           {
             "article_id": "iea-article",
+            "status": "assessed",
             "verdict": "contradicted",
             "sentence_numbers": [
               1
@@ -585,10 +602,12 @@
       {
         "story_id": "australian-benchmark",
         "before": "NABERS guarantees a lower electricity bill.",
+        "planted": false,
         "after": null,
         "evidence": [
           {
             "article_id": "nabers-article",
+            "status": "assessed",
             "verdict": "not_in_source",
             "sentence_numbers": [],
             "reason": "The rating description makes no savings guarantee.",

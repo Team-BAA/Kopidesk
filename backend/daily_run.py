@@ -1,0 +1,75 @@
+"""Run the daily pipeline for an approved desk: python -m backend.daily_run DESK_ID."""
+
+import argparse
+import asyncio
+from datetime import datetime
+from uuid import uuid4
+
+from backend import anchor_audio, ingestion, selection, source_health, thread_matching, web_search, writer
+from backend.models import Thread
+from backend.storage import BriefStore, database_path
+
+
+def malaysia_now() -> datetime:
+    return datetime.now(ingestion.MALAYSIA)
+
+
+def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.IngestionRun:
+    desk = store.load_run_desk(desk_id)
+    if desk is None:
+        raise ValueError(f"No approved desk for {desk_id}.")
+    sources = [ingestion.fetch_source(source, run_at) for source in desk.sources]
+    run = ingestion.IngestionRun(id=str(uuid4()), desk_id=desk.id, run_at=run_at, sources=sources)
+
+    async def process_stories() -> None:
+        if desk.watchlist:
+            await web_search.fill_gaps(desk, run)
+        await source_health.record_health(desk, run)
+        store.save_ingestion_run(run)
+        try:
+            selected = await selection.select_articles(desk, run)
+        except Exception as exc:
+            exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
+            raise
+        store.save_article_selection(run.id, selected)
+        history, previous = store.thread_history(desk_id, run_at) if selected.stories else ({}, {})
+        for pin in desk.pinned_stories:
+            history.setdefault(pin.id, Thread(id=pin.id, title=pin.note, story_ids=[], events=[]))
+        try:
+            matches = await thread_matching.match_stories(run, selected, history, previous)
+        except Exception as exc:
+            exc.add_note(f"Thread matching failed. Selected articles are saved under run {run.id}.")
+            raise
+        store.save_thread_matches(run, matches)
+        try:
+            threads, _ = store.thread_history(desk_id, run_at) if matches.stories else ({}, {})
+            brief = await writer.write_brief(desk, run, selected, matches, threads)
+            store.save_brief(brief)
+        except Exception as exc:
+            exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
+            raise
+
+        # The writer and checker publish this run's brief before the final audio step.
+        brief = store.load_brief(desk_id, run.id)
+        if brief is not None and brief.stories and anchor_audio.has_checked_content(brief):
+            for preset in ("anchor", "exec60"):
+                await anchor_audio.generate_audio(store, brief, preset)
+
+    asyncio.run(process_stories())
+    return run
+
+
+def main(argv: list[str] | None = None) -> str:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("desk_id")
+    args = parser.parse_args(argv)
+    try:
+        run = run_daily(BriefStore(database_path()), args.desk_id, malaysia_now())
+    except ValueError as exc:
+        raise SystemExit("\n".join([str(exc), *getattr(exc, "__notes__", [])])) from exc
+    print(run.id)
+    return run.id
+
+
+if __name__ == "__main__":
+    main()

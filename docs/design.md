@@ -1,8 +1,8 @@
-# Industry Desk: hackathon design
+# KopiDesk hackathon design
 
 Nov 28, 2026 · @Adrian
 
-Working name. Design for the Sea x OpenAI Regional Codex Hackathon, Malaysia, Saturday 5 December 2026.
+Design for the Sea x OpenAI Regional Codex Hackathon, Malaysia, Saturday 5 December 2026.
 
 ## Intent
 
@@ -236,7 +236,7 @@ Only code written on the day counts, so bring notes and accounts, not files to r
 
 | Decision | Chosen | Why |
 | --- | --- | --- |
-| Direction | Industry desk, demoed on data centres (team) | One deep domain that carries to others |
+| Direction | KopiDesk, demoed on data centres (team) | One deep domain that carries to others |
 | Core | News brief over plan-watch (team) | Keeps the core idea |
 | Stand-out | Trust as the spine, light memory, role switch (Claude) | Answers "why not ChatGPT?" |
 | Audience | Manager protagonist (Claude) | "Everyone" weakens problem framing |

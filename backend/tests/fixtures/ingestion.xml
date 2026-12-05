@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Desk test feed</title><link>https://press.test/</link><description>Sample news</description>
+  <item><title>Campus di Johor</title><link>https://press.test/campus</link>
+    <pubDate>Thu, 03 Dec 2026 00:15:00 +0800</pubDate>
+    <description>Ringkasan pendek.</description></item>
+  <item><title>新机房</title><link>https://press.test/hall</link>
+    <pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate>
+    <description><![CDATA[<p>机房已启用。容量为20兆瓦！</p>]]></description></item>
+  <item><title>Old</title><link>https://press.test/old</link>
+    <pubDate>Wed, 02 Dec 2026 16:14:59 GMT</pubDate></item>
+  <item><title>Future</title><link>https://press.test/future</link>
+    <pubDate>Sat, 05 Dec 2026 00:15:01 +0800</pubDate></item>
+  <item><title>Undated</title><link>https://press.test/undated</link></item>
+</channel></rss>

@@ -1,11 +1,16 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
+from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
 from backend.models import Brief, SourceHealth, Story
 from backend.storage import BriefStore, database_path
+from backend.story_questions import StoryAnswer, StoryQuestion, answer_question
 
 
 @asynccontextmanager
@@ -15,7 +20,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Industry Desk",
+    title="KopiDesk",
     lifespan=lifespan,
     description="Load the offline sample with `uv run python -m backend.load_sample` "
     "and use desk ID `sample-data-centres`.",
@@ -45,10 +50,34 @@ def read_story(story_id: str, brief: CurrentBrief) -> Story:
     raise HTTPException(status_code=404, detail="Story is absent from the current brief")
 
 
+@app.post("/desks/{desk_id}/stories/{story_id}/questions")
+async def ask_story(question: StoryQuestion, story: Annotated[Story, Depends(read_story)]) -> StoryAnswer:
+    return await answer_question(story, question.question)
+
+
 @app.get("/desks/{desk_id}/source-health")
 def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
     return brief.source_health
 
 
+@app.get("/desks/audio/{digest}.wav", include_in_schema=False)
+def read_audio(digest: str, request: Request) -> Response:
+    wav = request.app.state.brief_store.read_anchor_wav(digest)
+    if wav is None:
+        raise HTTPException(404, "Audio recording not found.")
+    return Response(content=wav, media_type="audio/wav")
+
+
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
+app.include_router(approval_router)
 app.include_router(desk_router)
+
+
+static_dir = Path(__file__).with_name("static")
+app.mount("/assets", StaticFiles(directory=static_dir / "assets", check_dir=False), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/setup", include_in_schema=False)
+def frontend_page() -> FileResponse:
+    return FileResponse(static_dir / "index.html")

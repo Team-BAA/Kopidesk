@@ -28,3 +28,125 @@ relevance (0–10 when assessed), source type, verdict and reason.
 The setup model receives the five newest dated feed titles and excerpts, or the
 available sample for a shorter feed. A missing or undated feed yields a rejection
 with no relevance score. Network and model behaviour were tested with fixtures.
+
+## 5 December 2026 · #40 Story questions
+
+POST /desks/{desk_id}/stories/{story_id}/questions takes a JSON question. It uses the current brief's selected story and its stored source sentences. The response contains a display label, a coverage flag, the answer and cited passages with outlet names and links. The #32 story view can render this separately from the checked claims. Recorded responses exercised a cited Johor capacity answer, a question outside the source material and invalid citations. Live answer quality remains to be verified.
+## 5 December 2026 · #15 Approve and save a desk
+
+After a person reviews the completed scorecard at GET /desks/drafts/{id}, their
+Approve action calls POST /desks/drafts/{id}/approve with a JSON object. An
+empty object approves a regular desk. Only accepted, reachable feeds are
+included. The source proposal and scorecard remain available for review.
+
+For the stage desk, send `{"name":"Johor and Australia data centre desk","demo_backup":true}`.
+This reads the bullet or numbered list under the “Pinned stories” heading in
+docs/sources.md. If the source notes live elsewhere, include their reviewed
+story notes in the `pinned_stories` array of strings. Each note receives a
+stable thread ID. Demo approval requires pins. Save the real desk once before
+rehearsal and GET /desks/demo-backup to switch to the most recently backed-up
+configuration, even if a new proposal is still being generated.
+
+Approval saves the desk and requested backup in one SQLite transaction in
+KOPIDESK_DB. The daily-run command in #19 should call
+`BriefStore.load_run_desk(desk_id)` before fetching, stop when it returns None,
+and use each source's feed_address. GET /desks/{id}/approved exposes the same
+guarded loader. Existing samples remain readable through the brief endpoints.
+
+Offline checks cover approval after vetting, rejected sources, missing pins,
+ordinary desks, SQLite reload, duplicate and conflicting approval, backup
+retrieval, and exclusion of sample and draft desks from the daily-run loader.
+
+## 5 December 2026 · #19 Fetch and extract
+
+Codex added `uv run python -m backend.daily_run DESK_ID`. It loads the approved
+desk, reads its feeds over a rolling 48-hour window in Malaysia time, and prints
+the SQLite ingestion run ID. Use `BriefStore.load_ingestion_run(run_id)` to
+retrieve each source's fetch outcomes and articles for the next pipeline step.
+Each article carries the exact numbered text available at extraction. A failed
+article read or extraction uses the feed summary when available.
+
+Bryan chose to keep the title and publication date in the ingestion result
+alongside the existing article contract. Offline fixtures cover Malay and Chinese
+sentences, decimal amounts, the time window, fetch failures, and reloading an
+earlier run after a publisher edits an article.
+
+## Issue #42 · Health record and fallbacks
+
+The daily run records timestamped feed and article attempts, retrying failed reads
+once with fresh responses. If a gap remains, it searches the outlet's domain.
+Partial evidence keeps the outlet degraded. An empty but readable feed is healthy.
+The run preserves the original numbered feed summaries or search excerpts.
+
+For #22 and #44, load the ingestion run by ID. Copy its source_health rows to
+the brief and include its coverage_footer text alongside the writer's funnel
+counts. Both are frozen before scoring. The health rows use the existing brief
+contract. The later checking and use counts belong to #45. Offline tests
+replayed transient errors, unusable searches, quiet feeds and SQLite reloads.
+Bryan requested independent issue branches. No model or contract override.
+
+## Issue #21 · Score, drop and group
+
+The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
+
+For #22 and #37, use `BriefStore.load_article_selection(run_id)` alongside `load_ingestion_run(run_id)`. The selection contains scores and reasons keyed by article ID, groups of those IDs ordered by highest relevance, the “Left out today” list and funnel counts. Sources and languages count distinct values among articles read. Published stories stay at zero until the writer publishes. An absent selection means that stage has not completed, while a completed quiet run has an empty group list.
+
+## 5 December 2026 · #20 Web search gap fill
+
+Bryan selected `gpt-6.2-sol` for web search. Codex added one traced search per
+watchlist item after the feed step in the daily run. It keeps dated excerpts
+from the previous 24 hours under `web_search`, numbers their sentences, and
+skips URLs already stored by a feed or an earlier search. The same search
+function accepts a single outlet domain or a different date window for a story.
+
+Review caught an empty-result ambiguity. If the agent proposes articles and
+none of their URLs match the search tool's sources, the run now records the
+failure under `search_errors` for that item. Offline tests exercised both sides
+of the time window, feed precedence, SQLite reload, continuation after an
+incomplete search, and the single-call limit on the SDK request itself.
+
+## Issue #37 · Match stories to threads
+
+After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
+
+For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.
+
+## Issue #48 · News-anchor narration
+
+To rehearse with the checked sample, load it with `uv run python -m backend.load_sample`. With OpenAI access configured, run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05`. For a different stored brief, supply its desk ID, brief ID and optionally `--kind`. The command prints the playable WAV URL and its measured duration.
+
+The anchor uses Cedar, opens with an AI-voice notice, speaks each stored label and finishes each story with its role analysis. Executive analysis is preferred when available. The script agent selects stored summary lines and neutral transitions. The WAV, speaker-tagged transcript and brief audio metadata are committed together in SQLite. A repeated request for the same saved content reuses its recording.
+
+The daily audio step looks up the exact normal brief by desk ID and ingestion run ID, after thread matching. The writer and checker must save the final brief under that ID before this step. Adrian’s player can read `brief.audio.anchor.file` and `duration_seconds` and hide the controls until audio is available.
+
+## Issue #38 · Pinned story history backfill
+
+Run `uv run python -m backend.history_backfill DESK_ID` once for an approved
+desk. The command searches each reviewed pin over the previous 30 days and
+uses gpt-6-luna to select dated source sentences. Code checks the complete
+calendar date in the selected sentence and takes the event text and URL from
+the stored search result. A pin with no dated evidence gets an empty thread.
+
+Completed pins survive a restart. The daily matcher reads the seeded threads
+through the existing thread_history method. Published brief snapshots keep
+their own timelines. Offline tests covered missing and ambiguous dates,
+out-of-window events, invalid citations, replay and partial completion.
+Bryan requested independent issue branches. No model or contract override.
+
+## Issue #49 · Executive audio
+
+Run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset exec60` to record the executive edition of the saved sample. The daily audio step records both editions when the checked brief for that run is present. The brief page switches between the available recordings and shows each file’s measured duration. Short editions can finish early.
+
+## 5 December 2026 · #25 Claim checker
+
+Codex built `await check_story(draft, articles)` in `backend.claim_checker` against
+the stored `WriterDraft` contract. It returns one evidence list per draft claim,
+in the same order, with one result per distinct cited article. Each article gets
+one tool-free `gpt-6.2-sol` call with its original numbered sentences. The
+production path applies #26 to every verdict. Contradictions retain the cited
+source wording for the repair step. Bryan requested no implementation overrides.
+
+The #29 recording harness can call `await check_claim(text, article, model=...)`
+to capture the model's raw verdict. An offline compatibility check exercised all
+ten core inputs using test doubles. The model pass rate awaits Bryan's live
+recording. The daily-run integration follows in #27 after the writer handoff.

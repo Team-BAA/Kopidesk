@@ -1,53 +1,103 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
+import BriefAudio from "./BriefAudio"
+import StoryView from "./StoryView"
 import { getCurrentBrief, type Brief } from "./lib/brief"
+import DeskSetup from "./DeskSetup"
+import Corrections from "./Corrections"
 import "./index.css"
 
+const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
+const deskId = new URLSearchParams(location.search).get("desk") || "sample-data-centres"
+
+type Story = Brief["stories"][number]
+const roles = ["executive", "finance", "sales"] as const
+type Role = typeof roles[number]
 const dateFormat = new Intl.DateTimeFormat("en-MY", {
-  dateStyle: "long", timeZone: "Asia/Kuala_Lumpur",
+  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur",
 })
+const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
+
+function StoryCard({ story, role }: { story: Story, role: Role }) {
+  return <article className="story">
+    <div className="story-meta">
+      <strong className={story.label === "unconfirmed" ? "warning" : ""}>{titleCase(story.label)}</strong>
+      <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
+    </div>
+    <div>
+      <h2><a className="story-link" href={`/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`}>{story.headline.text}</a></h2>
+      {story.summary.map((line, i) => {
+        const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
+        const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
+        return <p key={i} className="summary">{line.text}{" "}
+          {story.articles.map((article, n) => cited.has(article.id) &&
+            <sup key={article.id}><a href={article.url} aria-label={`Source ${n + 1}, ${article.outlet}`} title={article.outlet}>[{n + 1}]</a></sup>)}
+        </p>
+      })}
+      <div className="interpretation"><strong>Why it matters</strong> <small>Analysis</small>
+        <p>{story.why_it_matters[role]}</p>
+      </div>
+      <p className="count">{story.checked_claim_count} of {story.claims.length} claims checked</p>
+    </div>
+  </article>
+}
+
+function Edition({ brief }: { brief: Brief }) {
+  const firstStory = brief.stories[0]
+  const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
+  const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
+  const funnel = brief.funnel
+  return <>
+    <header>
+      <div className="mast"><b>KopiDesk</b><span>Daily brief</span>{setupEnabled && <a href="/setup">Desk setup</a>}</div>
+      <h1>{brief.desk_name}</h1>
+      <div className="tools">
+        <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
+          <span>{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}</span></div>
+        <fieldset><legend>Reader role</legend>{readerRoles.map(item =>
+          <label key={item}><input type="radio" name="role" checked={role === item} onChange={() => setRole(item)} /><span>{titleCase(item)}</span></label>)}</fieldset>
+      </div>
+      <BriefAudio recordings={brief.audio} />
+    </header>
+    <dl className="funnel" aria-label="Read-to-brief funnel">{Object.entries({
+      "Articles read": funnel.articles, "Sources": funnel.sources, "Languages": funnel.languages,
+      "Grouped stories": funnel.grouped_stories, "In the brief": funnel.published_stories,
+    }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
+    {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
+    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role} />)}
+    <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
+      <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a></nav>
+    <Corrections brief={brief} />
+    <section className="end" id="talking-points"><h2>Talking points <small>Analysis</small></h2>
+      {brief.talking_points.length ? <ul>{brief.talking_points.map((point, i) => <li key={i}>{point}</li>)}</ul> : <p>No talking points today.</p>}
+    </section>
+    <section className="end" id="left-out"><h2>Left out today</h2>
+      {brief.left_out.length ? <ul>{brief.left_out.map((item, i) => <li key={i}><strong>{item.title}</strong><p>{item.reason}</p></li>)}</ul> : <p>No stories left out.</p>}
+    </section>
+    <footer><strong>Coverage</strong><p>{brief.coverage_footer}</p></footer>
+  </>
+}
 
 function BriefPage() {
   const [brief, setBrief] = useState<Brief | null>(null)
   const [error, setError] = useState("")
-
   useEffect(() => {
     const controller = new AbortController()
-    getCurrentBrief("sample-data-centres", controller.signal)
-      .then(setBrief)
-      .catch((cause: Error) => {
-        if (!controller.signal.aborted) setError(cause.message)
-      })
+    getCurrentBrief(deskId, controller.signal).then(setBrief).catch((cause: Error) => {
+      if (!controller.signal.aborted) setError(cause.message)
+    })
     return () => controller.abort()
   }, [])
-
-  return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:px-10 sm:py-16">
-      <header className="border-y border-stone-400 py-4">
-        <p className="text-sm font-semibold text-teal-800">Industry Desk</p>
-        <h1 className="mt-2 font-serif text-4xl leading-tight">{brief?.desk_name ?? "Daily brief"}</h1>
-        {brief && <p className="mt-3 text-sm text-stone-600">
-          <time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
-          {" · "}{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}
-        </p>}
-      </header>
-      {error ? <p role="alert" className="mt-8">{error}</p> :
-        !brief ? <p role="status" className="mt-8">Loading the stored brief…</p> : <>
-          {brief.stories.length === 0 && <p className="mt-8">No stories in this brief.</p>}
-          {brief.stories.map(story => (
-            <article key={story.id} className="border-b border-stone-300 py-6">
-              <p className="text-sm text-stone-600">
-                <span className="font-semibold capitalize">{story.label}</span>
-                {" · "}{story.checked_claim_count} of {story.claims.length} claims checked
-              </p>
-              <h2 className="my-2 font-serif text-2xl">{story.headline.text}</h2>
-              {story.summary.map((line, index) => <p key={index} className="mt-1 leading-relaxed">{line.text}</p>)}
-            </article>
-          ))}
-          <footer className="mt-6 text-sm leading-relaxed text-stone-600">{brief.coverage_footer}</footer>
-        </>}
-    </main>
-  )
+  return <main>{brief ? <Edition brief={brief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
+    {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored brief…</p>}</>}</main>
 }
 
-createRoot(document.getElementById("root")!).render(<BriefPage />)
+function App() {
+  if (setupEnabled && location.pathname.replace(/\/$/, "") === "/setup") return <DeskSetup />
+  const storyId = new URLSearchParams(location.search).get("story")
+  if (location.pathname === "/" && storyId) return <StoryView deskId={deskId} storyId={storyId} />
+  return <BriefPage />
+}
+
+createRoot(document.getElementById("root")!).render(<App />)

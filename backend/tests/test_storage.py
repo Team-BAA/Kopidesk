@@ -36,6 +36,20 @@ def test_stored_run_round_trip(tmp_path, sample):
     ]
 
 
+def test_planted_marker_is_per_correction_and_defaults_for_older_records(tmp_path, sample):
+    data = sample["brief"]
+    data["kind"] = "planted_error_test"
+    planted, ordinary = data["corrections"]
+    planted["planted"] = True
+    assert "planted" not in ordinary
+
+    store = BriefStore(tmp_path / "desk.sqlite3")
+    store.save_desk(Desk.model_validate(sample["desk"]))
+    store.save_brief(Brief.model_validate(data))
+    saved = store.latest_brief(data["desk_id"], "planted_error_test")
+    assert [entry.planted for entry in saved.corrections] == [True, False]
+
+
 def test_latest_brief_is_scoped_to_desk_kind_and_run_time(tmp_path, sample):
     store = BriefStore(tmp_path / "desk.sqlite3")
     for desk_id in ("south", "north"):
@@ -125,3 +139,31 @@ def test_quiet_day_belongs_to_an_existing_desk(tmp_path, sample):
     store.save_desk(Desk.model_validate(sample["desk"]))
     store.save_brief(brief)
     assert store.latest_brief(brief.desk_id) == brief
+
+
+def test_writer_citation_has_no_checker_result(tmp_path, sample):
+    story = sample["brief"]["stories"][0]
+    claim = story["claims"][0]
+    pending = {"article_id": "report", "status": "pending"}
+    claim["evidence"].append(pending)
+    # Even with a supported first source, a pending second source is still unchecked.
+    story["label"] = "unconfirmed"
+    with pytest.raises(ValidationError, match="checked_claim_count"):
+        Brief.model_validate(sample["brief"])
+    story["checked_claim_count"] = 0
+    brief = Brief.model_validate(sample["brief"])
+    store = BriefStore(tmp_path / "brief.sqlite3")
+    store.save_desk(Desk.model_validate(sample["desk"]))
+    store.save_brief(brief)
+    assert store.current_brief(brief.desk_id) == brief
+
+    for change in ({"article_id": "unknown"}, {"verdict": None}, {"verdict": "supported"},
+                   {"sentence_numbers": [1]},
+                   {"quote_check_passed": True}, {"number_check_passed": True}):
+        claim["evidence"][-1] = {**pending, **change}
+        with pytest.raises(ValidationError):
+            Brief.model_validate(sample["brief"])
+    claim["evidence"][-1] = pending
+    sample["brief"]["corrections"][0]["evidence"] = [pending]
+    with pytest.raises(ValidationError):
+        Brief.model_validate(sample["brief"])
