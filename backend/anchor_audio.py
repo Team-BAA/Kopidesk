@@ -186,7 +186,7 @@ async def anchor_script(brief: Brief, preset: AudioPreset = "anchor") -> list[Se
 
 
 async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor", *,
-                     accent: EnglishVoice | None = None) -> tuple[bytes, float]:
+                     accent: EnglishVoice | None = None, language_direction: str = "") -> tuple[bytes, float]:
     pcm = BytesIO()
     audio_format = None
     profiles = {
@@ -206,7 +206,7 @@ async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor", *,
             voice, instructions, speed = profiles[segment.speaker]
             reply = await client.audio.speech.create(
                 input=segment.text, model="gpt-4o-mini-tts", voice=voice,
-                instructions=instructions, speed=speed, response_format="wav",
+                instructions=f"{instructions} {language_direction}".strip(), speed=speed, response_format="wav",
             )
             with wave.open(BytesIO(reply.content), "rb") as clip:
                 fmt = (clip.getnchannels(), clip.getsampwidth(), clip.getframerate())
