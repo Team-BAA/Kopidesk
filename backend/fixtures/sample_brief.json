@@ -172,6 +172,7 @@
             "evidence": [
               {
                 "article_id": "dcd-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -182,6 +183,7 @@
               },
               {
                 "article_id": "edge-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -275,6 +277,7 @@
             "evidence": [
               {
                 "article_id": "aws-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -360,6 +363,7 @@
             "evidence": [
               {
                 "article_id": "iea-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -437,6 +441,7 @@
             "evidence": [
               {
                 "article_id": "nabers-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -521,6 +526,7 @@
             "evidence": [
               {
                 "article_id": "imda-article",
+                "status": "assessed",
                 "verdict": "supported",
                 "sentence_numbers": [
                   1
@@ -582,6 +588,7 @@
         "evidence": [
           {
             "article_id": "iea-article",
+            "status": "assessed",
             "verdict": "contradicted",
             "sentence_numbers": [
               1
@@ -600,6 +607,7 @@
         "evidence": [
           {
             "article_id": "nabers-article",
+            "status": "assessed",
             "verdict": "not_in_source",
             "sentence_numbers": [],
             "reason": "The rating description makes no savings guarantee.",

@@ -7,7 +7,7 @@ import Corrections from "./Corrections"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
-const deskId = "sample-data-centres"
+const deskId = new URLSearchParams(location.search).get("desk") || "sample-data-centres"
 
 type Story = Brief["stories"][number]
 const roles = ["executive", "finance", "sales"] as const
@@ -24,7 +24,7 @@ function StoryCard({ story, role }: { story: Story, role: Role }) {
       <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
     </div>
     <div>
-      <h2><a className="story-link" href={`/?story=${encodeURIComponent(story.id)}`}>{story.headline.text}</a></h2>
+      <h2><a className="story-link" href={`/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`}>{story.headline.text}</a></h2>
       {story.summary.map((line, i) => {
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
         const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
@@ -42,7 +42,9 @@ function StoryCard({ story, role }: { story: Story, role: Role }) {
 }
 
 function Edition({ brief }: { brief: Brief }) {
-  const [role, setRole] = useState<Role>("executive")
+  const firstStory = brief.stories[0]
+  const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
+  const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
   const audio = brief.audio.anchor ?? brief.audio.exec60 ?? brief.audio.podcast
   const seconds = audio && Math.round(audio.duration_seconds)
   const funnel = brief.funnel
@@ -54,7 +56,7 @@ function Edition({ brief }: { brief: Brief }) {
         <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
           <span>{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}</span>
           <span>{seconds == null ? "Audio unavailable" : `Audio ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</span></div>
-        <fieldset><legend>Reader role</legend>{roles.map(item =>
+        <fieldset><legend>Reader role</legend>{readerRoles.map(item =>
           <label key={item}><input type="radio" name="role" checked={role === item} onChange={() => setRole(item)} /><span>{titleCase(item)}</span></label>)}</fieldset>
       </div>
     </header>
