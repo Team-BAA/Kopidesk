@@ -2,7 +2,12 @@
 name = "kopidesk"
 version = "0.1.0"
 requires-python = "==3.13.*"
-dependencies = ["fastapi", "pydantic>=2,<3", "uvicorn"]
+dependencies = [
+    "fastapi",
+    "openai-agents>=0.26.2",
+    "uvicorn",
+    "pydantic>=2,<3"
+]
 
 [dependency-groups]
 dev = [

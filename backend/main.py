@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 
+from backend.desk_proposals import router as desk_router
 from backend.models import Brief, SourceHealth, Story
 from backend.storage import BriefStore, database_path
 
@@ -47,3 +48,7 @@ def read_story(story_id: str, brief: CurrentBrief) -> Story:
 @app.get("/desks/{desk_id}/source-health")
 def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
     return brief.source_health
+
+
+# Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
+app.include_router(desk_router)
