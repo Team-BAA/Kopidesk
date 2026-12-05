@@ -5,6 +5,7 @@ import { notices, requestedLanguage, translationPath, type Language } from "./Br
 import QuoteTranslation from "./QuoteTranslation"
 import { Chip, ClaimCount, EditionRibbon, StoryLabel } from "./BriefChips"
 import { languages, readDepths, verdicts } from "./lib/display"
+import { sourceAgreement } from "./lib/agreement"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
@@ -13,31 +14,27 @@ type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
 type Events = Brief["threads"][number]["events"]
 
-function Agreement({ articles, checks }: { articles: Map<string, Article>, checks: Citation[][] }) {
-  const agree = new Set<string>(), differ = new Set<string>()
-  let incomplete = false
-  for (const row of checks) {
-    const reviewed = new Set<string>()
-    for (const evidence of row) {
-      const article = articles.get(evidence.article_id)
-      if (!article || evidence.status === "pending") continue
-      reviewed.add(article.id)
-      if (evidence.verdict === "contradicted" && evidence.quote_check_passed) differ.add(article.source_id)
-      if (evidence.verdict === "supported" && evidence.quote_check_passed && evidence.number_check_passed
-          && article.read_depth === "full_text") agree.add(article.source_id)
-    }
-    if (reviewed.size < articles.size) incomplete = true
-  }
-  for (const source of differ) agree.delete(source)
-  return <p className="agreement-count">
-    <strong>{agree.size} {agree.size === 1 ? "source agrees" : "sources agree"}, {differ.size} {differ.size === 1 ? "differs" : "differ"}</strong>
-    {incomplete && <span> · Partial source coverage in this edition</span>}
-  </p>
+function Agreement({ result, glosses, language, draft = false }: {
+  result: ReturnType<typeof sourceAgreement>, glosses: Brief["quote_glosses"], language: Language, draft?: boolean,
+}) {
+  return <>
+    <p className="agreement-count">{result.label}</p>
+    {result.partial && <p className="coverage-note">Partial coverage. Some article checks are missing from this edition.</p>}
+    {result.agreeing.size > 0 && <p className="supporting-outlets"><strong>Full-text support</strong> {Array.from(result.agreeing.values()).join(", ")}</p>}
+    {result.conflicts.map(({ wording, article, sentences }, i) =>
+      <div className="conflicting-passage" key={i}>
+        <p><a href={article.url}>{article.outlet}</a> differs <span className="source-meta">· {readDepths[article.read_depth]}</span></p>
+        {!draft && <p className="disputed-wording">On the claim “<span lang={language}>{wording}</span>”</p>}
+        <Passages sentences={sentences} language={article.language} glosses={glosses} />
+      </div>)}
+  </>
 }
 
 function EvidenceVerdict({ check, article }: { check: Citation, article: Article }) {
   if (check.status === "pending") return <Chip tone="warn">Awaiting check</Chip>
-  if (check.verdict !== "supported") return <Chip tone="bad">{verdicts[check.verdict]}</Chip>
+  if (check.verdict === "not_in_source") return <Chip>{verdicts.not_in_source}</Chip>
+  if (check.verdict === "contradicted") return check.quote_check_passed
+    ? <Chip tone="bad">{verdicts.contradicted}</Chip> : <Chip tone="warn">Unchecked</Chip>
   if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
     return <Chip tone="ok" icon="✓">{verdicts.supported}</Chip>
   }
@@ -152,26 +149,27 @@ function StoryEvidence({ story, events, endpoint, glosses, language, corrections
   story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language, corrections: Brief["corrections"],
 }) {
   const articles = new Map(story.articles.map(article => [article.id, article]))
+  const agreementHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (location.hash === "#source-agreement") agreementHeading.current?.focus()
+  }, [])
   return <>
     <header>
       <h1 lang={language}>{story.headline.text}</h1>
       <p className="evidence-count" lang={language}><StoryLabel story={story} language={language} />
         <ClaimCount story={story} language={language} /></p>
     </header>
-    <section className="end">
-      <h2>Source agreement</h2>
-      <div><Agreement articles={articles} checks={story.claims.map(claim => claim.evidence)} />
-        <p className="source-meta">Each outlet counts once. Agreement requires full-text support for at least one published claim.
-          A conflicting cited passage counts as a difference. Silence counts toward neither.</p>
+    <section className="end source-agreement" aria-labelledby="source-agreement">
+      <h2 id="source-agreement" tabIndex={-1} ref={agreementHeading}>Source agreement</h2>
+      <div><Agreement result={sourceAgreement(story.articles, story.claims)} glosses={glosses} language={language} />
+        <p className="source-meta agreement-method">Each outlet counts once. Full-text support for any published claim counts as agreement.
+          A conflicting passage takes precedence. Silence counts toward neither total.</p>
         {corrections.filter(c => c.story_id === story.id && c.evidence.some(e => e.verdict === "contradicted")).map((c, i) =>
-          <details key={i}><summary>Before correction · {c.before}</summary>
-            <Agreement articles={articles} checks={[c.evidence]} />
-            {c.evidence.filter(e => e.verdict === "contradicted").map(e => {
-              const source = articles.get(e.article_id)
-              return source && <div key={source.id}><a href={source.url}>{source.outlet}</a>
-                <Passages sentences={source.sentences.filter(s => e.sentence_numbers.includes(s.number))}
-                  language={source.language} glosses={glosses} /></div>
-            })}
+          <details className="agreement-correction" key={i}>
+            <summary>Before correction <span lang={language}>{c.before}</span></summary>
+            <Agreement result={sourceAgreement(story.articles, [{ text: c.before, evidence: c.evidence }])}
+              glosses={glosses} language={language} draft />
+            <p className="published-wording">{c.after ? <><strong>Published wording</strong> <span lang={language}>{c.after}</span></> : <strong>Removed before publication</strong>}</p>
           </details>)}
       </div>
     </section>
@@ -196,7 +194,7 @@ function StoryEvidence({ story, events, endpoint, glosses, language, corrections
       {!story.claims.length && <p>No claims recorded for this story.</p>}</div>
     </section>
     {story.disagreements.length > 0 && <section className="end">
-      <h2>Where sources disagree</h2>
+      <h2>Source notes from checking</h2>
       <div>{story.disagreements.map((item, index) => <div className="disagreement" key={index}>
         <div className="disagreement-sources">{item.article_ids.map(id => {
           const article = articles.get(id)

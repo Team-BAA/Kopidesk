@@ -20,3 +20,16 @@
 .story-view textarea { display: block; width: 100%; margin: .65rem 0; resize: vertical }
 .suggestions button { font-size: .85rem; border-radius: 1rem }
 .question-answer { margin-top: 1rem }
+.source-agreement .agreement-count { font: 550 clamp(1.45rem, 3vw, 2rem)/1.15 var(--display) }
+.coverage-note { color: var(--warn); margin-top: .4rem; font-size: .875rem }
+.supporting-outlets, .agreement-method { margin-top: .55rem }
+.supporting-outlets strong, .published-wording strong { margin-right: .4rem }
+.conflicting-passage { margin-top: .9rem; padding: .7rem 1rem; background: white; border-left: 3px solid var(--bad) }
+.conflicting-passage a { font-weight: 600 }
+.disputed-wording { color: var(--muted); font-size: .9rem }
+.conflicting-passage .source-passage { border: 0; padding: 0 }
+.conflicting-passage blockquote { font-family: var(--display); font-size: 1.2rem }
+.story-view .agreement-correction { margin-top: 1rem; border-block-start: 1px solid var(--line); padding-top: .7rem }
+.agreement-correction summary span { font-weight: 400; margin-left: .35rem }
+.agreement-correction .agreement-count { margin-top: .7rem; font-size: 1.3rem }
+.published-wording { margin-top: .65rem }

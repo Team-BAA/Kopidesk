@@ -86,6 +86,9 @@ button:disabled { color: var(--muted); border-style: dashed; background: var(--t
 .role-copy p { grid-area: 1 / 1; transition: opacity 150ms }
 .role-copy [aria-hidden=true] { opacity: 0; pointer-events: none; user-select: none }
 .evidence-links { font-size: .875rem }
+.story-agreement { margin: .75rem 0 .35rem; font-size: .9rem }
+.story-agreement a { font-weight: 600 }
+.story-agreement span { color: var(--muted) }
 .chip { display: inline-flex; align-items: baseline; gap: .32em; width: fit-content; padding: .13rem .5rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--ink-2); background: var(--tint); font: 600 .8rem/1.35 "IBM Plex Sans",sans-serif; letter-spacing: normal; vertical-align: middle }
 .chip-ok { color: var(--ok); border-color: #a6c7ad; background: #edf5eb }
 .chip-warn { color: var(--warn); border-color: #d9bd7e; background: #fff3d4 }
