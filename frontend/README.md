@@ -19,12 +19,6 @@ The sample loader fills in missing rows. Re-running it on a prepared database pr
 3. Open `http://127.0.0.1:8000/?desk=sample-data-centres&brief=sample-2026-12-05`. Choose a saved audio edition and press Play with Wi-Fi off. The WAVs are served from the working database.
 4. For a backup pack with the real data centre desk, use that desk’s own link for the final rehearsal. The [demo click-through](../docs/demo-click-through.md) lists the presentation checks.
 
-## Send a brief by email
-
-On the brief page, choose **Send email**, enter one recipient address, then choose **Send brief**. Anyone with access to the desk can send the displayed language. Each edition and language can be sent once per recipient. The public form shares an allowance of 30 submissions per rolling hour across desks.
-
-Start the API with `uv run --env-file .env uvicorn backend.main:app` to load `RESEND_API_KEY`, `KOPIDESK_EMAIL_FROM` (a verified sender), and `KOPIDESK_PUBLIC_URL` (the public app origin). The CLI uses `KOPIDESK_EMAIL_TO` for its default recipient. Acceptance confirms submission to Resend. Check the provider logs for inbox delivery or an uncertain result.
-
 ## Desk setup
 
 After running `uv run python -m backend.daily_run DESK_ID` for an approved desk, open
