@@ -21,8 +21,10 @@ class PlantSwitch(Record):
     enabled: StrictBool
 
 
-def snapshot_id(normal: Brief) -> str:
-    payload = normal.model_dump_json(exclude={"audio", "quote_glosses", "run_metrics"}).encode()
+def snapshot_id(normal: Brief, *, stored_fields_only: bool = False) -> str:
+    payload = normal.model_dump_json(
+        exclude={"audio", "quote_glosses", "run_metrics"}, exclude_unset=stored_fields_only,
+    ).encode()
     return "plant-" + hashlib.sha256(payload).hexdigest()
 
 
@@ -118,6 +120,10 @@ async def toggle(desk_id: str, switch: PlantSwitch, request: Request) -> Brief:
         raise HTTPException(409, "Reset the outage test before planting an error.")
     try:
         demo = store.load_brief(desk_id, snapshot_id(normal), "planted_error_test")
+        if demo is None:
+            # Older frozen editions were hashed before new optional fields acquired defaults.
+            stored_id = snapshot_id(normal, stored_fields_only=True)
+            demo = store.load_brief(desk_id, stored_id, "planted_error_test")
         if demo is None:
             drafts = store.load_writer_edition(desk_id, normal.id) or normal
             demo = await build_snapshot(normal, drafts)

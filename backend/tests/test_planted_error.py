@@ -1,10 +1,12 @@
+import hashlib
 import json
+import sqlite3
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import claim_checker, repair
+from backend import claim_checker, planted_error, repair
 from backend.code_checks import apply_code_checks
 from backend.load_sample import load_sample
 from backend.main import app
@@ -71,6 +73,34 @@ def test_switch_edits_one_draft_and_reuses_a_checked_snapshot(saved, monkeypatch
             claim_checker.checker, claim_checker.checker, repair.repairer, claim_checker.checker, claim_checker.checker]
         assert client.put(url, json={"enabled": False}).status_code == 200
         assert store.current_brief(normal.desk_id) == normal
+
+
+def test_frozen_snapshot_replays_only_for_its_original_content(saved, monkeypatch):
+    store, normal = saved
+    # Reproduce the serialized fields in the original presentation database.
+    frozen = normal.model_dump(mode="json", exclude={"run_metrics", "quote_glosses"})
+    for source in frozen["source_health"]:
+        del source["extractor"], source["underperforming"]
+    def compact(data):
+        return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    with sqlite3.connect(store.path) as db:
+        db.execute("UPDATE briefs SET payload=? WHERE id=?", (compact(frozen), normal.id))
+    del frozen["audio"]
+    old_id = "plant-" + hashlib.sha256(compact(frozen).encode()).hexdigest()
+    store.save_brief(normal.model_copy(update={"id": old_id, "kind": "planted_error_test"}))
+    build = AsyncMock(side_effect=AssertionError("Frozen snapshot should replay offline"))
+    monkeypatch.setattr(planted_error, "build_snapshot", build)
+    url = f"/desks/{normal.desk_id}/demo/plant-an-error"
+    with TestClient(app) as client:
+        assert client.put(url, json={"enabled": True}).json()["id"] == old_id
+        build.assert_not_awaited()
+        client.put(url, json={"enabled": False})
+        updated = store.latest_brief(normal.desk_id)
+        updated.coverage_footer += " Revised coverage."
+        store.save_brief(updated)
+        build.side_effect = planted_error.HTTPException(409, "New snapshot required.")
+        assert client.put(url, json={"enabled": True}).status_code == 409
+        build.assert_awaited_once()
 
 
 @pytest.mark.parametrize("failure", ["missing correction", "omitted figure"])

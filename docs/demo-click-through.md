@@ -21,8 +21,11 @@ Talking points and Left out today landed at the top of the page when the URL fra
 
 For the offline backup rehearsal, follow [Restore and play the offline sample](../frontend/README.md#restore-and-play-the-offline-sample).
 
-## Freeze rehearsal still due
+## Presenter controls on the frozen edition · #124
 
-- Exercise outage, rerun and Reset by clicking presenter controls when those controls ship. This build exposes the actions through the API.
-- Exercise plant-an-error after #28 lands and confirm the changed figure appears in Corrections.
-- Repeat the click-through and interface review on the committed #35 freeze bundle with the actual demo brief and recordings. The synthetic WAVs establish playback behavior only.
+On the presentation laptop and the teammate’s phone, open the running app at `/?desk=26554a8a-14c1-481b-b052-f68489975116&presenter=1`. Use the Cloudflare tunnel origin on the phone. Both presenter pages follow the same desk selection, refreshing about every five seconds while visible. Anyone with access to the app can enable this mode. Ordinary brief links hide the controls, and links to a specific stored brief keep their original edition.
+
+1. Click **Simulate W.Media outage**, then **Rerun W.Media**. Open **Source health** to inspect the row and coverage footer. Click **Reset to normal brief**.
+2. Click **Plant an error**, then **Inspect correction**. The saved Hazelmere test changes the draft vote to 5–1 and shows the verified repair to 4–1. Either presenter can click **Reset to normal brief**.
+
+Two separate Chromium sessions exercised these controls through FastAPI on a working copy of the frozen database. The outlet search returned an offline fixture. Reset was available after a failed rerun and a failed replacement lookup. Both resets restored the original normal brief. The final full-page interface review and listening check with the demo recordings remain under #55.
