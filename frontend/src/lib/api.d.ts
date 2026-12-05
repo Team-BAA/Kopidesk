@@ -68,6 +68,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/drafts/{draft_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Draft */
+        post: operations["approve_draft_desks_drafts__draft_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/demo-backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Demo Backup */
+        get: operations["read_demo_backup_desks_demo_backup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desks/{desk_id}/approved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Run Desk */
+        get: operations["read_run_desk_desks__desk_id__approved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/drafts": {
         parameters: {
             query?: never;
@@ -139,6 +190,17 @@ export interface components {
             url: string;
             /** Sentences */
             sentences: components["schemas"]["Sentence"][];
+        /** Approval */
+        Approval: {
+            /** Name */
+            name?: string | null;
+            /** Pinned Stories */
+            pinned_stories?: string[];
+            /**
+             * Demo Backup
+             * @default false
+             */
+            demo_backup: boolean;
         };
         /** Article */
         Article: {
@@ -219,6 +281,37 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /** Desk */
+        Desk: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
+            industry: components["schemas"]["Text"];
+            company_lens: components["schemas"]["Text"];
+            /** Regions */
+            regions: components["schemas"]["Text"][];
+            /** Languages */
+            languages: components["schemas"]["Language"][];
+            /** Roles */
+            roles: components["schemas"]["Role"][];
+            /** Sources */
+            sources: components["schemas"]["DeskSource"][];
+            /** Watchlist */
+            watchlist: components["schemas"]["Text"][];
+            /** Signals */
+            signals: components["schemas"]["Text"][];
+            /** Exclusions */
+            exclusions: components["schemas"]["Text"][];
+            /** Pinned Thread Ids */
+            pinned_thread_ids: components["schemas"]["Text"][];
+            /** Pinned Stories */
+            pinned_stories?: components["schemas"]["PinnedStory"][];
+            /**
+             * Status
+             * @default unreviewed
+             * @enum {string}
+             */
+            status: "unreviewed" | "approved";
+        };
         /** DeskRequest */
         DeskRequest: {
             /** Industry */
@@ -231,6 +324,20 @@ export interface components {
             languages: ("en" | "ms" | "zh")[];
             /** Roles */
             roles: ("executive" | "finance" | "sales")[];
+        };
+        /** DeskSource */
+        DeskSource: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            language: components["schemas"]["Language"];
+            source_type: components["schemas"]["SourceType"];
+            /** Feed Address */
+            feed_address?: string | null;
         };
         /** Disagreement */
         Disagreement: {
@@ -306,6 +413,11 @@ export interface components {
         LeftOutItem: {
             title: components["schemas"]["Text"];
             reason: components["schemas"]["Text"];
+        };
+        /** PinnedStory */
+        PinnedStory: {
+            id: components["schemas"]["Text"];
+            note: components["schemas"]["Text"];
         };
         /** Proposal */
         Proposal: {
@@ -639,6 +751,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceHealth"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_draft_desks_drafts__draft_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_demo_backup_desks_demo_backup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
+                };
+            };
+        };
+    };
+    read_run_desk_desks__desk_id__approved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desk"];
                 };
             };
             /** @description Validation Error */

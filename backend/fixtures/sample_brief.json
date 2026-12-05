@@ -24,49 +24,56 @@
         "name": "Data Center Dynamics",
         "source_type": "trade",
         "language": "en",
-        "url": "https://www.datacenterdynamics.com/"
+        "url": "https://www.datacenterdynamics.com/",
+        "feed_address": null
       },
       {
         "id": "edge",
         "name": "The Edge Malaysia",
         "source_type": "general",
         "language": "en",
-        "url": "https://theedgemalaysia.com/"
+        "url": "https://theedgemalaysia.com/",
+        "feed_address": null
       },
       {
         "id": "aws",
         "name": "AWS",
         "source_type": "primary",
         "language": "en",
-        "url": "https://press.aboutamazon.com/"
+        "url": "https://press.aboutamazon.com/",
+        "feed_address": null
       },
       {
         "id": "jdn",
         "name": "Jabatan Digital Negara",
         "source_type": "primary",
         "language": "ms",
-        "url": "https://mygovcloudcfa.jdn.gov.my/"
+        "url": "https://mygovcloudcfa.jdn.gov.my/",
+        "feed_address": null
       },
       {
         "id": "iea",
         "name": "International Energy Agency",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.iea.org/"
+        "url": "https://www.iea.org/",
+        "feed_address": null
       },
       {
         "id": "nabers",
         "name": "NABERS",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.nabers.gov.au/"
+        "url": "https://www.nabers.gov.au/",
+        "feed_address": null
       },
       {
         "id": "imda",
         "name": "IMDA",
         "source_type": "primary",
         "language": "en",
-        "url": "https://www.mddi.gov.sg/"
+        "url": "https://www.mddi.gov.sg/",
+        "feed_address": null
       }
     ],
     "watchlist": [
@@ -85,7 +92,9 @@
     ],
     "pinned_thread_ids": [
       "jhb1"
-    ]
+    ],
+    "pinned_stories": [],
+    "status": "unreviewed"
   },
   "brief": {
     "id": "sample-2026-12-05",

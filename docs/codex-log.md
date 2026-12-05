@@ -32,3 +32,27 @@ with no relevance score. Network and model behaviour were tested with fixtures.
 ## 5 December 2026 · #40 Story questions
 
 POST /desks/{desk_id}/stories/{story_id}/questions takes a JSON question. It uses the current brief's selected story and its stored source sentences. The response contains a display label, a coverage flag, the answer and cited passages with outlet names and links. The #32 story view can render this separately from the checked claims. Recorded responses exercised a cited Johor capacity answer, a question outside the source material and invalid citations. Live answer quality remains to be verified.
+## 5 December 2026 · #15 Approve and save a desk
+
+After a person reviews the completed scorecard at GET /desks/drafts/{id}, their
+Approve action calls POST /desks/drafts/{id}/approve with a JSON object. An
+empty object approves a regular desk. Only accepted, reachable feeds are
+included. The source proposal and scorecard remain available for review.
+
+For the stage desk, send `{"name":"Johor and Australia data centre desk","demo_backup":true}`.
+This reads the bullet or numbered list under the “Pinned stories” heading in
+docs/sources.md. If the source notes live elsewhere, include their reviewed
+story notes in the `pinned_stories` array of strings. Each note receives a
+stable thread ID. Demo approval requires pins. Save the real desk once before
+rehearsal and GET /desks/demo-backup to switch to the most recently backed-up
+configuration, even if a new proposal is still being generated.
+
+Approval saves the desk and requested backup in one SQLite transaction in
+KOPIDESK_DB. The daily-run command in #19 should call
+`BriefStore.load_run_desk(desk_id)` before fetching, stop when it returns None,
+and use each source's feed_address. GET /desks/{id}/approved exposes the same
+guarded loader. Existing samples remain readable through the brief endpoints.
+
+Offline checks cover approval after vetting, rejected sources, missing pins,
+ordinary desks, SQLite reload, duplicate and conflicting approval, backup
+retrieval, and exclusion of sample and draft desks from the daily-run loader.
