@@ -292,6 +292,17 @@ uv run --env-file .env python -m backend.anchor_audio DESK_ID BRIEF_ID --preset 
 
 The command reuses completed recordings. Rebuild the frontend with `npm run build` in `frontend/` to show the Voice selector on the presentation laptop.
 
+### #119 — Replay checked citations in the shipped sample
+
+The Johor summary and claim now say that AirTrunk began operations at its JHB1
+campus in Johor. Both cited passages support that wording. The previous wording
+included an outlet count that neither passage stated. The story keeps both
+citations and its reported label.
+
+The offline sample test reruns the quote and number checks on each published
+citation using its stored passage. It then verifies each claim label and each
+story’s checked count. Separate cases cover summary-only and web-search evidence.
+
 ### #64 — Translate a checked brief and its narration
 
 Open the normal daily brief and choose **Brief language**. Choose **Bahasa Melayu**, **Mandarin · 简体中文**, or **Cantonese · 廣東話**. The first time, click **Prepare translation and audio** with the app online and its server-side OpenAI key configured. Each selection prepares one written edition and one news-anchor recording. Repeat for the other languages you want on the presentation laptop. The English original remains available in the same selector.

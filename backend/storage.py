@@ -287,6 +287,22 @@ class BriefStore:
                              (desk_id, run_id)).fetchone()
         return Brief.model_validate_json(row[0]) if row else None
 
+    def seed_sample(self, desk: Desk, brief: Brief) -> Brief:
+        """Install missing sample rows together and return the exact saved edition."""
+        if brief.desk_id != desk.id:
+            raise ValueError("The sample brief must belong to the sample desk")
+        key = (desk.id, brief.kind, brief.id)
+        run_at = brief.run_at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO desks(id, payload) VALUES (?, ?) ON CONFLICT(id) DO NOTHING",
+                       (desk.id, desk.model_dump_json()))
+            db.execute("""
+                INSERT INTO briefs(desk_id, kind, id, run_at, payload) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(desk_id, kind, id) DO NOTHING
+            """, (*key, run_at, brief.model_dump_json()))
+            row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
+            return Brief.model_validate_json(row[0])
+
     def save_brief(self, brief: Brief) -> None:
         # Revalidate the snapshot in case a caller edited a nested list after construction.
         payload = brief.model_dump_json()
