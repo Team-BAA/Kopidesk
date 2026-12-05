@@ -5,12 +5,13 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from agents import AgentOutputSchema
 from fastapi.testclient import TestClient
+from pydantic import HttpUrl
 
 from backend import claim_checker, daily_run, ingestion, selection, thread_matching, web_search, writer
 from backend.ingestion import FetchOutcome, IngestedArticle, IngestionRun, SourceResult
 from backend.load_sample import load_sample
 from backend.main import app
-from backend.models import DeskSource, Funnel
+from backend.models import DeskSource, Evidence, Funnel
 from backend.storage import BriefStore
 
 
@@ -46,14 +47,20 @@ def edition(tmp_path, monkeypatch):
             why_it_matters=[writer.RoleLine(role=r, text=story.why_it_matters[r]) for r in desk.roles],
         ))
     # A sixth, lower-ranked event is available but must never reach the writer.
-    last = sources["dcd"].articles[0].model_copy(deep=True)
-    last.article.id = "sixth"
-    sources["dcd"].articles.append(last)
-    groups.append([last.article.id])
+    left_out = sample.left_out[:1]
+    for aid, title in [("sixth", "Grid connection review"), ("followup", "Utility reviews connection"),
+                       ("low", left_out[0].title)]:
+        item = sources["dcd"].articles[0].model_copy(deep=True)
+        item.title = title
+        item.article.id = aid
+        item.article.url = HttpUrl(f"https://news.test/{aid}")
+        sources["dcd"].articles.append(item)
+    groups.append(["sixth", "followup"])
     run = IngestionRun(id="writer-run", run_at=sample.run_at, desk_id=desk.id, sources=list(sources.values()))
     selected = selection.ArticleSelection(
-        stories=groups, scores={}, left_out=sample.left_out,
-        funnel=Funnel(articles=sum(map(len, groups)), sources=7, languages=2,
+        stories=groups, scores={"low": selection.Assessment(score=2, reason=left_out[0].reason)},
+        left_out=left_out,
+        funnel=Funnel(articles=sum(len(s.articles) for s in run.sources), sources=7, languages=2,
                      grouped_stories=len(groups), published_stories=0),
     )
     matches = asyncio.run(thread_matching.match_stories(run, selected, {}, {}))
@@ -107,7 +114,8 @@ def test_writer_publishes_citations_in_rank_order(edition):
     saved = store.load_writer_edition(desk.id, run.id)
     assert saved.id == run.id and not saved.quiet_day
     assert saved.funnel.grouped_stories == 6 and saved.funnel.published_stories == 5
-    assert saved.talking_points == copy.talking_points and saved.left_out == selected.left_out
+    assert saved.talking_points == copy.talking_points
+    assert saved.left_out[:-1] == selected.left_out
     assert [s.id for s in saved.stories] == [m.story_id for m in matches]
     assert [s.thread_id for s in saved.stories] == [m.thread_id for m in matches]
     assert all(t.events for t in saved.threads)
@@ -120,8 +128,30 @@ def test_writer_publishes_citations_in_rank_order(edition):
     assert "Offline News: down" in saved.coverage_footer
     assert "1 published story found only through web search" in saved.coverage_footer
     record = next(s.track_record for s in saved.source_health if s.source_id == "dcd")
-    # The sixth candidate is another version of the same DCD article URL.
-    assert (record.fetched, record.kept, record.used, record.passed_checking) == (1, 1, 1, 0)
+    # Both reports of the sixth event were kept at selection, but neither was published.
+    assert (record.fetched, record.kept, record.used, record.passed_checking) == (4, 3, 1, 0)
+
+
+def test_published_brief_explains_cutoff_once_per_group(edition, monkeypatch):
+    desk, run, selected, _, _, store = edition
+
+    async def recorded_verdicts(claims, article):
+        return {n: Evidence(article_id=article.id, verdict="supported", sentence_numbers=[1],
+                            reason="Supported by the recorded source.") for n in claims}
+
+    monkeypatch.setattr(claim_checker, "_assess", recorded_verdicts)
+    monkeypatch.setattr(daily_run.anchor_audio, "generate_audio", AsyncMock())
+    monkeypatch.setattr(daily_run.quote_glosses, "add_glosses", AsyncMock())
+    daily_run.run_daily(store, desk.id, run.run_at)
+
+    saved = store.current_brief(desk.id)
+    assert [s.id for s in saved.stories] == [m.story_id for m in store.load_thread_matches(run.id).stories[:5]]
+    assert saved.funnel.grouped_stories == 6 and saved.funnel.published_stories == 5
+    assert saved.funnel.articles == sum(len(source.articles) for source in run.sources)
+    low, cutoff = saved.left_out
+    assert (low.title, low.reason) == ("Consumer phone launch", selected.scores["low"].reason)
+    assert cutoff.title == "Grid connection review"
+    assert cutoff.reason == "Qualified for coverage but ranked outside the top 5 stories."
 
 
 def test_quiet_day_keeps_the_one_qualifying_story(edition):
@@ -133,6 +163,7 @@ def test_quiet_day_keeps_the_one_qualifying_story(edition):
     matches.stories = matches.stories[:1]
     threads = {t.id: t for t in matches.thread_updates}
     brief = asyncio.run(writer.write_brief(desk, run, selected, matches, threads))
+    assert brief.left_out == selected.left_out
     assert brief.quiet_day and len(brief.stories) == 1 and len(brief.talking_points) == 3
 
 

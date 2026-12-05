@@ -8,7 +8,7 @@ from pydantic import Field
 from backend import source_health
 from backend.ingestion import IngestionRun
 from backend.models import (
-    Article, Brief, CitedLine, Claim, Desk, DraftClaim, PendingCitation, Record, Role,
+    Article, Brief, CitedLine, Claim, Desk, DraftClaim, LeftOutItem, PendingCitation, Record, Role,
     SourceHealth, Story, Text, Thread, WriterDraft, unique_index,
 )
 from backend.selection import ArticleSelection
@@ -101,9 +101,14 @@ async def write_brief(desk: Desk, run: IngestionRun, selected: ArticleSelection,
                       matches: RunMatches, threads: dict[str, Thread]) -> Brief:
     if desk.id != run.desk_id:
         raise ValueError("The desk and ingestion run must match")
-    articles = {item.article.id: item.article for source in run.sources for item in source.articles}
+    articles = {item.article.id: item for source in run.sources for item in source.articles}
     ranked = matches.stories[:MAX_STORIES]
-    groups = {m.story_id: [articles[aid] for aid in m.article_ids] for m in ranked}
+    groups = {m.story_id: [articles[aid].article for aid in m.article_ids] for m in ranked}
+    left_out = selected.left_out + [
+        LeftOutItem(title=articles[match.article_ids[0]].title,
+                    reason=f"Qualified for coverage but ranked outside the top {MAX_STORIES} stories.")
+        for match in matches.stories[MAX_STORIES:]
+    ]
     stories = []
     talking_points = []
     if groups:
@@ -118,7 +123,7 @@ async def write_brief(desk: Desk, run: IngestionRun, selected: ArticleSelection,
     return Brief(
         id=run.id, desk_id=desk.id, desk_name=desk.name, run_at=run.run_at, kind="normal",
         funnel=selected.funnel.model_copy(update={"published_stories": len(stories)}),
-        stories=stories, left_out=selected.left_out, talking_points=talking_points,
+        stories=stories, left_out=left_out, talking_points=talking_points,
         quiet_day=len(stories) < QUIET_BELOW, coverage_footer=footer, source_health=health,
         threads=[threads[tid] for tid in dict.fromkeys(m.thread_id for m in ranked)], corrections=[], audio={},
     )
