@@ -13,11 +13,7 @@ def load_sample(store: BriefStore) -> Brief:
     sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))
     desk = Desk.model_validate(sample["desk"])
     brief = Brief.model_validate(sample["brief"])
-    if brief.desk_id != desk.id:
-        raise ValueError("The sample brief must belong to the sample desk")
-    store.save_desk(desk)
-    store.save_brief(brief)
-    return brief
+    return store.seed_sample(desk, brief)
 
 
 if __name__ == "__main__":

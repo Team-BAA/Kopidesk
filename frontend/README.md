@@ -10,6 +10,15 @@ Run `npm run types:check` to check the committed declarations for drift and type
 
 From the repository root, run `uv run python -m backend.load_sample`, then `uv run uvicorn backend.main:app`. In a second terminal, run `npm run dev` from `frontend/` and open the address Vite prints. The page reads the current snapshot from `/desks/sample-data-centres/brief` through Vite’s proxy.
 
+### Restore and play the offline sample
+
+The sample loader fills in missing rows. Re-running it on a prepared database preserves the saved edition and its recordings. To try a revised sample fixture, point the loader at a fresh database. A newly seeded database contains the text fixture only. For offline audio, use a backup of the SQLite database in which the sample recordings were prepared.
+
+1. With the demo app stopped, copy the prepared database backup to a separate working file. Point `KOPIDESK_DB` at the working copy in the terminal that will start FastAPI. In PowerShell, for example, use `$env:KOPIDESK_DB = "C:\KopiDesk\rehearsal.sqlite3"`.
+2. From the repository root, run `uv run --offline python -m backend.load_sample`, then `uv run --offline uvicorn backend.main:app`. Offline startup assumes the Python dependencies are installed and the frontend bundle is built.
+3. Open `http://127.0.0.1:8000/?desk=sample-data-centres&brief=sample-2026-12-05`. Choose a saved audio edition and press Play with Wi-Fi off. The WAVs are served from the working database.
+4. For a backup pack with the real data centre desk, use that desk’s own link for the final rehearsal. The [demo click-through](../docs/demo-click-through.md) lists the presentation checks.
+
 ## Desk setup
 
 After running `uv run python -m backend.daily_run DESK_ID` for an approved desk, open
