@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import SegmentedControl from "./SegmentedControl"
 import type { Brief } from "./lib/brief"
 
 export const languages = {
@@ -6,6 +7,7 @@ export const languages = {
   "cmn-Hans": "Mandarin · 简体中文", "yue-Hant": "Cantonese · 廣東話",
 } as const
 export type Language = keyof typeof languages
+const languageOptions = (Object.keys(languages) as Language[]).map(id => ({ id, name: languages[id] }))
 export const notices = {
   ms: "Terjemahan daripada ringkasan bahasa Inggeris yang telah disemak.",
   "cmn-Hans": "这是经核查的英文简报的译本。",
@@ -83,11 +85,7 @@ export function useBriefLanguage(original: Brief) {
 export default function BriefLanguage({ state }: { state: ReturnType<typeof useBriefLanguage> }) {
   const { language, choose, edition, status, prepare } = state
   return <div className="brief-language">
-    <label>Brief language{" "}
-      <select value={language} onChange={e => choose(e.target.value as Language)}>
-        {(Object.keys(languages) as Language[]).map(key => <option key={key} value={key}>{languages[key]}</option>)}
-      </select>
-    </label>
+    <SegmentedControl label="Brief language" options={languageOptions} selected={language} onSelect={choose} />
     {language !== "en" && <>
       {edition && <p lang={language}>{notices[language]}</p>}
       {status === "loading" && <span role="status">Looking for the saved translation…</span>}
