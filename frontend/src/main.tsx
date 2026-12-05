@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
+import StoryView from "./StoryView"
 import { getCurrentBrief, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
+const deskId = "sample-data-centres"
 
 type Story = Brief["stories"][number]
 const roles = ["executive", "finance", "sales"] as const
@@ -22,7 +24,7 @@ function StoryCard({ story, role }: { story: Story, role: Role }) {
       <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
     </div>
     <div>
-      <h2>{story.headline.text}</h2>
+      <h2><a className="story-link" href={`/?story=${encodeURIComponent(story.id)}`}>{story.headline.text}</a></h2>
       {story.summary.map((line, i) => {
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
         const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
@@ -81,7 +83,7 @@ function BriefPage() {
   const [error, setError] = useState("")
   useEffect(() => {
     const controller = new AbortController()
-    getCurrentBrief("sample-data-centres", controller.signal).then(setBrief).catch((cause: Error) => {
+    getCurrentBrief(deskId, controller.signal).then(setBrief).catch((cause: Error) => {
       if (!controller.signal.aborted) setError(cause.message)
     })
     return () => controller.abort()
@@ -90,6 +92,11 @@ function BriefPage() {
     {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored brief…</p>}</>}</main>
 }
 
-createRoot(document.getElementById("root")!).render(
-  setupEnabled && location.pathname.replace(/\/$/, "") === "/setup" ? <DeskSetup /> : <BriefPage />,
-)
+function App() {
+  if (setupEnabled && location.pathname.replace(/\/$/, "") === "/setup") return <DeskSetup />
+  const storyId = new URLSearchParams(location.search).get("story")
+  if (location.pathname === "/" && storyId) return <StoryView deskId={deskId} storyId={storyId} />
+  return <BriefPage />
+}
+
+createRoot(document.getElementById("root")!).render(<App />)
