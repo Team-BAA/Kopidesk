@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
-import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { deskUrl, editionQuery, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
@@ -165,7 +165,7 @@ function StoryEvidence({ story, events, endpoint }: { story: Story, events: Even
       </li>)}</ul>
     </section>
     {events.length > 0 && <Timeline events={events} />}
-    <Questions endpoint={endpoint + "/questions"} articles={story.articles} />
+    <Questions endpoint={endpoint + "/questions" + editionQuery} articles={story.articles} />
   </>
 }
 
@@ -192,7 +192,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
   }, [story])
 
   return <main className="story-view">
-    <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}`}>Back to daily brief</a></div>
+    <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId)}>Back to daily brief</a></div>
     {brief && story ? <StoryEvidence story={story} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}

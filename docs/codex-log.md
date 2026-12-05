@@ -213,3 +213,9 @@ Before the demo, prepare the outage and its replacement with `uv run --env-file 
 Activate the prepared outage with `POST /desks/{desk_id}/demo/sources/{source_id}/outage`. Open `/?desk=DESK_ID#source-health` to see the candidate. **Approve** swaps that outlet into the desk. **Ignore** dismisses the card. **Reset outage demo** restores the original lineup and brief. Activate the outage again to replay the stored suggestion.
 
 Outside the demo, **Find replacement** runs on demand for down or degraded sources, or sources that fetched articles and kept none in two consecutive normal briefs.
+
+## Issue #17 · Optional second desk
+
+The data centre desk remains the main presentation. The header offers a desk switch once two desks have stored normal briefs. The reader opens the designated demo desk first, then falls back to the first stored desk with a normal edition. Switching desks opens its most recent normal edition without resetting a presenter's outage or planted-error test. Story links and the return link preserve that choice.
+
+The setup agent researched a separate Southeast Asian e-commerce marketplace desk for the closing beat. Its live [source scorecard](demo/sea-ecommerce/scorecard.json) records each candidate, feed address, freshness, relevance and recommendation. A saved scorecard is the input to human approval.
