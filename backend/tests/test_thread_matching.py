@@ -162,4 +162,4 @@ def test_approved_pin_keeps_its_id_before_history_backfill(pipeline, monkeypatch
     matched = store.load_thread_matches(result.id)
     story, = matched.stories
     assert (story.thread_id, story.status, story.updated_since) == ("pin-1", "new", None)
-    assert matched.thread_updates[0].events[0].source_url == rows[0].article.url
+    assert matched.thread_updates[0].events == []  # A feed timestamp is not a pinned event date.

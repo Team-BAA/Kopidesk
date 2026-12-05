@@ -150,3 +150,9 @@ The #29 recording harness can call `await check_claim(text, article, model=...)`
 to capture the model's raw verdict. An offline compatibility check exercised all
 ten core inputs using test doubles. The model pass rate awaits Bryan's live
 recording. The daily-run integration follows in #27 after the writer handoff.
+
+## Issue #39 · Daily updates to pinned timelines
+
+After checking, the daily run uses the saved article sentences for each matched pin to select new events. The source must state a complete event date on or before the run’s Malaysia date. Each event keeps its source sentence and link. The brief stores the updated thread and each story’s `timeline_event_count` together, before audio. The story page can use a positive count to link to that thread. Unpinned stories get zero. Older snapshots can omit the count.
+
+On the current pipeline a writer draft with pending citations keeps the previous timeline. The checking and repair integration in #27 should pass its final brief to this publication step. Offline replay covers both the pending and assessed paths.

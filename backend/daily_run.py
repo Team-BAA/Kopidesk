@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import anchor_audio, ingestion, selection, source_health, thread_matching, web_search, writer
+from backend import anchor_audio, ingestion, selection, source_health, thread_matching, timelines, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -36,7 +36,9 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         for pin in desk.pinned_stories:
             history.setdefault(pin.id, Thread(id=pin.id, title=pin.note, story_ids=[], events=[]))
         try:
-            matches = await thread_matching.match_stories(run, selected, history, previous)
+            matches = await thread_matching.match_stories(
+                run, selected, history, previous, frozenset(desk.pinned_thread_ids)
+            )
         except Exception as exc:
             exc.add_note(f"Thread matching failed. Selected articles are saved under run {run.id}.")
             raise
@@ -44,14 +46,18 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         try:
             threads, _ = store.thread_history(desk_id, run_at) if matches.stories else ({}, {})
             brief = await writer.write_brief(desk, run, selected, matches, threads)
-            store.save_brief(brief)
         except Exception as exc:
             exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
             raise
 
-        # The writer and checker publish this run's brief before the final audio step.
-        brief = store.load_brief(desk_id, run.id)
-        if brief is not None and brief.stories and anchor_audio.has_checked_content(brief):
+        # #27 supplies the final checked brief here. Pending drafts retain existing history.
+        try:
+            await timelines.update_pinned_timelines(brief, desk.pinned_thread_ids)
+            store.save_brief(brief)
+        except Exception as exc:
+            exc.add_note(f"Brief publication failed. Evidence and thread matches are saved under run {run.id}.")
+            raise
+        if brief.stories and anchor_audio.has_checked_content(brief):
             for preset in ("anchor", "exec60"):
                 await anchor_audio.generate_audio(store, brief, preset)
 

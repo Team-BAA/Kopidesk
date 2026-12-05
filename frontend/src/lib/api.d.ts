@@ -552,6 +552,8 @@ export interface components {
             disagreements: components["schemas"]["Disagreement"][];
             draft: components["schemas"]["WriterDraft"];
             thread_id?: components["schemas"]["Text"] | null;
+            /** Timeline Event Count */
+            timeline_event_count?: number | null;
         };
         /** StoryAnswer */
         StoryAnswer: {
