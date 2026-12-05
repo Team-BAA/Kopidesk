@@ -4,7 +4,7 @@ import re
 from uuid import UUID, uuid5
 
 from fastapi import APIRouter, Body, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt
 
 from backend import desk_proposals
 from backend.desk_proposals import Text
@@ -18,6 +18,7 @@ class Approval(BaseModel):
     name: Text | None = None
     pinned_stories: list[Text] = Field(default_factory=list)
     demo_backup: bool = False
+    javascript_source_indices: set[NonNegativeInt] = Field(default_factory=set)
 
 
 def demo_story_notes() -> list[str]:
@@ -53,13 +54,18 @@ def approve_draft(draft_id: UUID, request: Request, approval: Approval = Body(
         raise HTTPException(409, "Finish vetting every source before approving this desk.")
 
     sources = []
+    requested = set(approval.javascript_source_indices)
     for index, source in enumerate(candidates):
         row = rows[index]
         if row.reachable and row.verdict == "accept" and source.feed_address:
             sources.append(DeskSource(
                 id=f"{draft_id}-{index}", name=source.name, url=source.site,
                 feed_address=source.feed_address, language=source.language, source_type=source.type,
+                article_extractor="crawl4ai" if index in requested else "trafilatura",
             ))
+            requested.discard(index)
+    if requested:
+        raise HTTPException(422, "Select JavaScript rendering only for accepted feeds on this scorecard.")
     if not sources:
         raise HTTPException(409, "The desk needs at least one reachable, accepted feed.")
 

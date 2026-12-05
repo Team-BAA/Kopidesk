@@ -13,6 +13,7 @@ type Verdict = Literal["supported", "contradicted", "not_in_source"]
 type StoryLabel = Literal["confirmed", "reported", "unconfirmed"]
 type ReadDepth = Literal["full_text", "summary_only", "web_search"]
 type SourceType = Literal["primary", "trade", "general", "vendor"]
+type ArticleExtractor = Literal["trafilatura", "crawl4ai"]
 type SourceStatus = Literal["ok", "degraded", "down"]
 type StoryStatus = Literal["new", "updated"]
 type Role = Literal["executive", "finance", "sales"]
@@ -33,6 +34,7 @@ class DeskSource(Record):
     language: Language
     source_type: SourceType
     feed_address: HttpUrl | None = None
+    article_extractor: ArticleExtractor = "trafilatura"
 
 
 class PinnedStory(Record):
@@ -252,6 +254,7 @@ class SourceHealth(Record):
     last_fetch: AwareDatetime | None
     fallback: Text | None = None
     reason: Text | None = None
+    extractor: ArticleExtractor | None = None
     track_record: TrackRecord
 
 

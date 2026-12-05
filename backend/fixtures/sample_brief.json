@@ -25,7 +25,8 @@
         "source_type": "trade",
         "language": "en",
         "url": "https://www.datacenterdynamics.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "edge",
@@ -33,7 +34,8 @@
         "source_type": "general",
         "language": "en",
         "url": "https://theedgemalaysia.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "aws",
@@ -41,7 +43,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://press.aboutamazon.com/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "jdn",
@@ -49,7 +52,8 @@
         "source_type": "primary",
         "language": "ms",
         "url": "https://mygovcloudcfa.jdn.gov.my/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "iea",
@@ -57,7 +61,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.iea.org/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "nabers",
@@ -65,7 +70,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.nabers.gov.au/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       },
       {
         "id": "imda",
@@ -73,7 +79,8 @@
         "source_type": "primary",
         "language": "en",
         "url": "https://www.mddi.gov.sg/",
-        "feed_address": null
+        "feed_address": null,
+        "article_extractor": "trafilatura"
       }
     ],
     "watchlist": [
@@ -658,7 +665,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "edge",
@@ -673,7 +681,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "aws",
@@ -688,7 +697,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "jdn",
@@ -703,7 +713,8 @@
           "passed_checking": 0,
           "used": 1,
           "failures": 1
-        }
+        },
+        "extractor": null
       },
       {
         "source_id": "iea",
@@ -718,7 +729,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "nabers",
@@ -733,7 +745,8 @@
           "failures": 0
         },
         "fallback": null,
-        "reason": null
+        "reason": null,
+        "extractor": null
       },
       {
         "source_id": "imda",
@@ -748,7 +761,8 @@
           "passed_checking": 0,
           "used": 1,
           "failures": 1
-        }
+        },
+        "extractor": null
       }
     ],
     "audio": {},

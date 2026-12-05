@@ -293,6 +293,8 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            for row in snapshot["source_health"]:
+                row.pop("extractor", None)
             snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
