@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { getCurrentBrief, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
+import Corrections from "./Corrections"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
@@ -62,12 +63,9 @@ function Edition({ brief }: { brief: Brief }) {
     {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
     {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
     {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role} />)}
-    <nav aria-label="Brief sections"><a href="#corrections">Corrections ({brief.corrections.length})</a>
+    <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
       <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a></nav>
-    <section className="end" id="corrections"><h2>Corrections</h2>
-      {brief.corrections.length ? <ul>{brief.corrections.map((entry, i) =>
-        <li key={i}><strong>{entry.after ? "Corrected" : "Removed"}</strong> <del>{entry.before}</del>{entry.after && <p>{entry.after}</p>}</li>)}</ul> : <p>No corrections in this brief.</p>}
-    </section>
+    <Corrections brief={brief} />
     <section className="end" id="talking-points"><h2>Talking points <small>Analysis</small></h2>
       {brief.talking_points.length ? <ul>{brief.talking_points.map((point, i) => <li key={i}>{point}</li>)}</ul> : <p>No talking points today.</p>}
     </section>
