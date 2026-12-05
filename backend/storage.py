@@ -51,6 +51,13 @@ class BriefStore:
                     payload TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS thread_history ON thread_match_runs(desk_id, run_at);
+                CREATE TABLE IF NOT EXISTS pinned_backfills (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    pin_id TEXT NOT NULL,
+                    run_at TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, pin_id)
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -156,6 +163,19 @@ class BriefStore:
                              (run_id,)).fetchone()
         return RunMatches.model_validate_json(row[0]) if row else None
 
+    def backfilled_pin_ids(self, desk_id: str) -> set[str]:
+        with closing(self._connect()) as db:
+            return {row[0] for row in db.execute(
+                "SELECT pin_id FROM pinned_backfills WHERE desk_id = ?", (desk_id,))}
+
+    def save_backfilled_thread(self, desk_id: str, at: datetime, thread: Thread) -> None:
+        timestamp = at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("""
+                INSERT INTO pinned_backfills VALUES (?, ?, ?, ?)
+                ON CONFLICT(desk_id, pin_id) DO NOTHING
+            """, (desk_id, thread.id, timestamp, thread.model_dump_json()))
+
     def thread_history(self, desk_id: str, through: datetime) -> tuple[dict[str, Thread], dict[str, "StoryMatch"]]:
         """Normal briefs and incremental matches available to this desk at run time."""
         from backend.thread_matching import RunMatches
@@ -165,15 +185,20 @@ class BriefStore:
         previous = {}
         with closing(self._connect()) as db:
             rows = db.execute("""
-                SELECT run_at, 1 AS is_brief, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
+                SELECT run_at, 2 AS entry_kind, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
                 WHERE desk_id = ? AND kind = 'normal' AND run_at <= ?
                 UNION ALL
-                SELECT run_at, 0 AS is_brief, rowid AS ordinal, payload FROM thread_match_runs
+                SELECT run_at, 0 AS entry_kind, rowid AS ordinal, payload FROM pinned_backfills
                 WHERE desk_id = ? AND run_at <= ?
-                ORDER BY run_at, is_brief, ordinal
-            """, (desk_id, timestamp, desk_id, timestamp))
-            for _, is_brief, _, payload in rows:
-                if is_brief:
+                UNION ALL
+                SELECT run_at, 1 AS entry_kind, rowid AS ordinal, payload FROM thread_match_runs
+                WHERE desk_id = ? AND run_at <= ?
+                ORDER BY run_at, entry_kind, ordinal
+            """, (desk_id, timestamp, desk_id, timestamp, desk_id, timestamp))
+            for _, entry_kind, _, payload in rows:
+                if entry_kind == 0:
+                    updates = [Thread.model_validate_json(payload)]
+                elif entry_kind == 2:
                     updates = [Thread.model_validate(t) for t in json.loads(payload)]
                 else:
                     matched = RunMatches.model_validate_json(payload)
@@ -186,7 +211,7 @@ class BriefStore:
                     thread = threads[update.id]
                     thread.title = update.title
                     thread.story_ids = list(dict.fromkeys([*thread.story_ids, *update.story_ids]))
-                    if is_brief:
+                    if entry_kind == 2:
                         # A published snapshot can correct or remove an earlier event.
                         thread.events = update.events
                         continue

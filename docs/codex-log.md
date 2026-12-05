@@ -104,3 +104,17 @@ To rehearse with the checked sample, load it with `uv run python -m backend.load
 The anchor uses Cedar, opens with an AI-voice notice, speaks each stored label and finishes each story with its role analysis. Executive analysis is preferred when available. The script agent selects stored summary lines and neutral transitions. The WAV, speaker-tagged transcript and brief audio metadata are committed together in SQLite. A repeated request for the same saved content reuses its recording.
 
 The daily audio step looks up the exact normal brief by desk ID and ingestion run ID, after thread matching. The writer and checker must save the final brief under that ID before this step. Adrian’s player can read `brief.audio.anchor.file` and `duration_seconds` and hide the controls until audio is available.
+
+## Issue #38 · Pinned story history backfill
+
+Run `uv run python -m backend.history_backfill DESK_ID` once for an approved
+desk. The command searches each reviewed pin over the previous 30 days and
+uses gpt-6-luna to select dated source sentences. Code checks the complete
+calendar date in the selected sentence and takes the event text and URL from
+the stored search result. A pin with no dated evidence gets an empty thread.
+
+Completed pins survive a restart. The daily matcher reads the seeded threads
+through the existing thread_history method. Published brief snapshots keep
+their own timelines. Offline tests covered missing and ambiguous dates,
+out-of-window events, invalid citations, replay and partial completion.
+Bryan requested independent issue branches. No model or contract override.
