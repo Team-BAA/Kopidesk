@@ -2,7 +2,7 @@
 
 ## Rehearsal files
 
-Copy this folder to the presentation laptop before disconnecting. Open the PDF in a local viewer to read the full five-story executive sample. Open the numbered PNGs in the laptop’s image viewer for the corresponding demo beats.
+Copy this folder to the presentation laptop before disconnecting. Play the [90-second captioned walkthrough](rehearsal/90-second-walkthrough.mp4) in a local video player. It follows the sample desk from setup to a source outage and Reset. The cut is silent so the presenter can speak over it. Open the PDF in a local viewer to read the full five-story executive sample. Open the numbered PNGs in the laptop’s image viewer for the corresponding demo beats.
 
 | Beat | File | What to point out |
 | --- | --- | --- |
