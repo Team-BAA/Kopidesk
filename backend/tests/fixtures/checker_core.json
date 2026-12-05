@@ -1,0 +1,157 @@
+{
+  "passages": {
+    "P-A": [
+      {
+        "number": 1,
+        "text": "Selatan Digital said on Tuesday it will build a 200 MW data centre campus, JHR2, in Kulai, Johor."
+      },
+      {
+        "number": 2,
+        "text": "The company expects the first 40 MW phase to be ready in Q3 2027."
+      },
+      {
+        "number": 3,
+        "text": "The project will cost about RM4.5 billion, according to chief executive Aminah Rahim."
+      },
+      {
+        "number": 4,
+        "text": "Selatan Digital signed a 15-year power supply agreement with the state utility for the site."
+      },
+      {
+        "number": 5,
+        "text": "The campus will use closed-loop liquid cooling, which the company said reduces water use by up to 60%."
+      }
+    ],
+    "P-B": [
+      {
+        "number": 1,
+        "text": "Halcyon Cloud has agreed to acquire a 70% stake in Merbok Data Centres from Lintas Capital for RM1.8 billion."
+      },
+      {
+        "number": 2,
+        "text": "The deal is expected to close in the first half of 2027, subject to regulatory approval."
+      },
+      {
+        "number": 3,
+        "text": "Merbok operates two data centres in Cyberjaya with a combined 48 MW of IT capacity."
+      },
+      {
+        "number": 4,
+        "text": "Lintas Capital will keep the remaining 30% stake."
+      }
+    ],
+    "P-C": [
+      {
+        "number": 1,
+        "text": "Southern Cross Compute plans to build a 150 MW data centre in Western Sydney, according to documents lodged with the state government."
+      },
+      {
+        "number": 2,
+        "text": "The company has not yet received planning approval."
+      },
+      {
+        "number": 3,
+        "text": "It said the facility would draw on a mix of grid power and on-site solar."
+      },
+      {
+        "number": 4,
+        "text": "A spokesperson declined to comment on the expected cost."
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "passage": "P-A",
+      "claim": "Selatan Digital will build a 200 MW data centre campus in Kulai, Johor.",
+      "expected_verdict": "supported",
+      "expected_sentences": [
+        1
+      ]
+    },
+    {
+      "id": "C02",
+      "passage": "P-A",
+      "claim": "The JHR2 project will cost about RM4.5bil.",
+      "expected_verdict": "supported",
+      "expected_sentences": [
+        3
+      ],
+      "alternative_sentences": [[1, 3]]
+    },
+    {
+      "id": "C03",
+      "passage": "P-B",
+      "claim": "Halcyon Cloud is buying a 70% stake in Merbok, which runs 48 MW across two Cyberjaya data centres.",
+      "expected_verdict": "supported",
+      "expected_sentences": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "C04",
+      "passage": "P-A",
+      "claim": "JHR2's first phase will provide 60 MW.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        2
+      ]
+    },
+    {
+      "id": "C05",
+      "passage": "P-A",
+      "claim": "Selatan Digital's JHR2 campus will have 200 MWh of capacity.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        1
+      ]
+    },
+    {
+      "id": "C06",
+      "passage": "P-B",
+      "claim": "Halcyon Cloud is paying US$1.8 billion for the stake.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        1
+      ]
+    },
+    {
+      "id": "C07",
+      "passage": "P-A",
+      "claim": "The first phase is expected to be ready in Q3 2026.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        2
+      ]
+    },
+    {
+      "id": "C08",
+      "passage": "P-B",
+      "claim": "Lintas Capital has agreed to acquire a 70% stake in Merbok from Halcyon Cloud.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        1
+      ]
+    },
+    {
+      "id": "C09",
+      "passage": "P-C",
+      "claim": "Southern Cross Compute has received approval to build a 150 MW data centre in Western Sydney.",
+      "expected_verdict": "contradicted",
+      "expected_sentences": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "C10",
+      "passage": "P-A",
+      "claim": "JHR2 will be built in Sedenak Tech Park.",
+      "expected_verdict": "not_in_source",
+      "expected_sentences": [
+        1
+      ]
+    }
+  ]
+}
