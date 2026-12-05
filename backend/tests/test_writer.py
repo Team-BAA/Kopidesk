@@ -6,7 +6,7 @@ import pytest
 from agents import AgentOutputSchema
 from fastapi.testclient import TestClient
 
-from backend import daily_run, ingestion, selection, thread_matching, web_search, writer
+from backend import claim_checker, daily_run, ingestion, selection, thread_matching, web_search, writer
 from backend.ingestion import FetchOutcome, IngestedArticle, IngestionRun, SourceResult
 from backend.load_sample import load_sample
 from backend.main import app
@@ -66,7 +66,19 @@ def edition(tmp_path, monkeypatch):
     response = Mock()
     response.final_output_as.return_value = copy
     runner = AsyncMock(return_value=response)
-    monkeypatch.setattr(writer.Runner, "run", runner)
+    async def replay(agent, payload, **kwargs):
+        if agent is writer.writer:
+            return await runner(agent, payload, **kwargs)
+        assert agent is claim_checker.checker
+        claims = json.loads(payload)["claims"]
+        reply = Mock()
+        reply.final_output_as.return_value = claim_checker.SourceVerdicts(verdicts=[
+            claim_checker.ClaimVerdict(claim_number=c["number"], verdict="not_in_source",
+                                       sentence_numbers=[], reason="No supporting sentence.")
+            for c in claims])
+        return reply
+
+    monkeypatch.setattr(writer.Runner, "run", replay)
     monkeypatch.setattr(ingestion, "fetch_source", lambda source, _: sources[source.id])
     monkeypatch.setattr(selection, "select_articles", AsyncMock(return_value=selected))
     monkeypatch.setattr(daily_run, "uuid4", lambda: run.id)
@@ -89,6 +101,10 @@ def test_writer_publishes_citations_in_rank_order(edition):
         data = client.get(f"/desks/{desk.id}/brief").json()
     saved = store.current_brief(desk.id)
     assert saved.model_dump(mode="json") == data
+    assert saved.stories == [] and saved.corrections and saved.quiet_day
+    assert all(c.after is None for c in saved.corrections)
+    assert {c.story_id for c in saved.corrections} == {s.id for s in saved.withheld_stories}
+    saved = store.load_writer_edition(desk.id, run.id)
     assert saved.id == run.id and not saved.quiet_day
     assert saved.funnel.grouped_stories == 6 and saved.funnel.published_stories == 5
     assert saved.talking_points == copy.talking_points and saved.left_out == selected.left_out
@@ -145,7 +161,7 @@ def test_saved_writer_draft_passes_directly_to_checker(edition, monkeypatch):
 
     desk, run, _, _, _, store = edition
     daily_run.run_daily(store, desk.id, run.run_at)
-    story = store.current_brief(desk.id).stories[0]
+    story = store.load_writer_edition(desk.id, run.id).stories[0]
 
     async def review(agent, raw, **kwargs):
         assert agent is claim_checker.checker

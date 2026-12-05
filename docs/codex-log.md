@@ -85,6 +85,22 @@ contract. The later checking and use counts belong to #45. Offline tests
 replayed transient errors, unusable searches, quiet feeds and SQLite reloads.
 Bryan requested independent issue branches. No model or contract override.
 
+## Issue #43 · Simulated outage and Reset
+
+Prepare a source's outage edition before rehearsal with
+`uv run python -m backend.outage_demo DESK_ID SOURCE_ID`. An isolated copy of
+the database runs the pipeline with the selected feed disabled. Its two failed
+attempts take the usual outlet-search fallback. Only the stored outage brief
+is copied back. Preparation can be repeated for a new normal edition.
+
+Bryan approved POST /desks/{desk_id}/demo/sources/{source_id}/outage to select
+the prepared test, POST /desks/{desk_id}/demo/sources/{source_id}/rerun for
+a single-source health update, and POST /desks/{desk_id}/demo/reset. GET
+/desks/{desk_id}/source-health includes the latest rerun. The displayed brief
+keeps the prepared footer. Reset restores the pre-outage source list and
+clears both outage and planted-error selections. A late rerun cannot re-enable
+a reset test. Offline replay exercised all three routes and preparation.
+
 ## Issue #21 · Score, drop and group
 
 The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
@@ -171,3 +187,18 @@ Gmail acceptance and handset receipt are separate checks. Repeating the command 
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.
+
+## Issue #27 · Repair, Corrections and labels
+
+The daily run freezes the complete writer edition in SQLite before checking its
+draft claims. A contradiction goes to gpt-6.1-terra for one rewrite, then the
+checker and deterministic checks assess the proposed wording. Unsupported
+claims are removed. Each correction keeps the original wording and evidence.
+Published copy uses the surviving checked wording. Claims backed only by excerpts
+stay unconfirmed and contribute zero to the checked count.
+
+Bryan chose to withhold stories with no surviving claims while preserving their
+drafts and source passages for Corrections in withheld_stories. The frontend
+teammate should include the Corrections reader in the next production bundle.
+For #28, load_writer_edition(desk_id, run_id) returns the untouched pre-check
+edition, including claim IDs, line links, roles and talking points.

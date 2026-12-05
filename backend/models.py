@@ -89,9 +89,26 @@ class Evidence(Record):
 
 
 class Claim(Record):
+    label: StoryLabel = "unconfirmed"
     id: Text
     text: Text
     evidence: list[Evidence | PendingCitation] = Field(min_length=1)
+
+
+def claim_strength(claim: Claim, articles: dict[str, Article]) -> tuple[StoryLabel, bool]:
+    if any(isinstance(e, PendingCitation) or e.verdict == "contradicted" for e in claim.evidence):
+        return "unconfirmed", False
+    full = [articles[e.article_id] for e in claim.evidence
+            if isinstance(e, Evidence) and e.verdict == "supported" and e.quote_check_passed
+            and e.number_check_passed and articles[e.article_id].read_depth == "full_text"]
+    if any(a.source_type == "primary" for a in full):
+        return "confirmed", True
+    if len({a.source_id for a in full if a.source_type in {"general", "trade"}}) >= 2:
+        return "reported", True
+    return "unconfirmed", bool(full)
+
+
+LABEL_ORDER = ("unconfirmed", "reported", "confirmed")
 
 
 class CitedLine(Record):
@@ -169,31 +186,20 @@ class Story(Record):
         if cited != claims.keys():
             raise ValueError("Published lines must refer to the story's factual claims")
 
+        legacy = all("label" not in c.model_fields_set for c in self.claims)
         checked = 0
-        verified_sources = set()
         for claim in self.claims:
             validate_evidence(claim.evidence, articles)
-            if any(isinstance(check, PendingCitation) or check.verdict == "contradicted" for check in claim.evidence):
-                continue
-            supported_by = [
-                articles[check.article_id] for check in claim.evidence
-                if check.verdict == "supported" and check.quote_check_passed
-                and check.number_check_passed and articles[check.article_id].read_depth == "full_text"
-            ]
-            if supported_by:
-                checked += 1
-                verified_sources.update((a.source_id, a.source_type) for a in supported_by)
+            claim.label, verified = claim_strength(claim, articles)
+            checked += verified
         if self.checked_claim_count != checked:
             raise ValueError("checked_claim_count must match verified full-text claims")
-        if self.label != "unconfirmed" and checked != len(self.claims):
-            raise ValueError("Only fully checked stories can be confirmed or reported")
-        if self.label == "confirmed" and not any(t == "primary" for _, t in verified_sources):
-            raise ValueError("A confirmed story needs verified primary evidence")
-        if self.label == "reported":
-            if len({sid for sid, _ in verified_sources}) < 2 or not any(
-                kind in ("trade", "general") for _, kind in verified_sources
-            ):
-                raise ValueError("A reported story needs multiple verified outlets including press")
+        weakest = min((LABEL_ORDER.index(c.label) for c in self.claims), default=0)
+        if LABEL_ORDER.index(self.label) > weakest:
+            if legacy:
+                self.label = LABEL_ORDER[weakest]
+            else:
+                raise ValueError("The story label cannot exceed its weakest claim")
         return self
 
 
@@ -262,6 +268,7 @@ class Brief(Record):
     run_at: AwareDatetime
     funnel: Funnel
     stories: list[Story]
+    withheld_stories: list[Story] = Field(default_factory=list)
     threads: list[Thread]
     corrections: list[Correction]
     left_out: list[LeftOutItem]
@@ -283,8 +290,9 @@ class Brief(Record):
                 thread = threads.get(story.thread_id)
                 if thread is None or story.id not in thread.story_ids:
                     raise ValueError("Story must belong to its referenced thread")
+        archive = unique_index([*self.stories, *self.withheld_stories], lambda s: s.id)
         for correction in self.corrections:
-            story = stories.get(correction.story_id)
+            story = archive.get(correction.story_id)
             if story is None:
                 raise ValueError("Correction must refer to a stored story")
             validate_evidence(correction.evidence, {a.id: a for a in story.articles})

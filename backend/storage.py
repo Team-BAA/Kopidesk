@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, Thread
+from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, SourceHealth, Thread
 
 if TYPE_CHECKING:
     from backend.anchor_audio import Recording
@@ -58,6 +58,12 @@ class BriefStore:
                     payload TEXT NOT NULL,
                     PRIMARY KEY (desk_id, pin_id)
                 );
+                CREATE TABLE IF NOT EXISTS writer_editions (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    run_id TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, run_id)
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -78,6 +84,14 @@ class BriefStore:
                     desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
                     PRIMARY KEY (desk_id, kind, brief_id, recipient)
                 );
+                CREATE TABLE IF NOT EXISTS outage_sessions (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    source_id TEXT NOT NULL,
+                    token TEXT NOT NULL,
+                    brief_id TEXT NOT NULL,
+                    original_sources TEXT NOT NULL,
+                    health TEXT
+                );
                 CREATE TABLE IF NOT EXISTS demo_selection (
                     desk_id TEXT PRIMARY KEY,
                     kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
@@ -90,6 +104,10 @@ class BriefStore:
         db = sqlite3.connect(self.path)
         db.execute("PRAGMA foreign_keys = ON")
         return db
+
+    def copy_database(self, target: Path) -> None:
+        with closing(self._connect()) as source, closing(sqlite3.connect(target)) as dest:
+            source.backup(dest)
 
     def save_desk(self, desk: Desk) -> None:
         payload = desk.model_dump_json()
@@ -231,6 +249,17 @@ class BriefStore:
             ).fetchone()
         return Desk.model_validate_json(row[0]) if row else None
 
+    def save_writer_edition(self, brief: Brief) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO writer_editions VALUES (?, ?, ?)",
+                       (brief.desk_id, brief.id, brief.model_dump_json()))
+
+    def load_writer_edition(self, desk_id: str, run_id: str) -> Brief | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM writer_editions WHERE desk_id=? AND run_id=?",
+                             (desk_id, run_id)).fetchone()
+        return Brief.model_validate_json(row[0]) if row else None
+
     def save_brief(self, brief: Brief) -> None:
         # Revalidate the snapshot in case a caller edited a nested list after construction.
         payload = brief.model_dump_json()
@@ -259,8 +288,11 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
+                for claim in story["claims"]:
+                    claim.pop("label", None)
             cache_key = json.dumps(snapshot, sort_keys=True)
             if preset != "anchor":
                 cache_key = preset + ":" + cache_key
@@ -319,18 +351,71 @@ class BriefStore:
                 ON CONFLICT(desk_id) DO UPDATE SET kind = excluded.kind, id = excluded.id
             """, (desk_id, kind, brief_id))
 
+    def activate_outage(self, desk_id: str, source_id: str, brief_id: str, token: str, normal_id: str) -> bool:
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            latest = db.execute("""
+                SELECT id FROM briefs WHERE desk_id=? AND kind='normal'
+                ORDER BY run_at DESC, rowid DESC LIMIT 1
+            """, (desk_id,)).fetchone()
+            if latest != (normal_id,):
+                return False
+            db.execute("""
+                INSERT INTO outage_sessions(desk_id, source_id, token, brief_id, original_sources)
+                SELECT id, ?, ?, ?, json_extract(payload, '$.sources') FROM desks WHERE id=?
+                ON CONFLICT(desk_id) DO UPDATE SET source_id=excluded.source_id,
+                    token=excluded.token, brief_id=excluded.brief_id, health=NULL
+            """, (source_id, token, brief_id, desk_id))
+            db.execute("""
+                INSERT INTO demo_selection VALUES (?, 'outage_test', ?)
+                ON CONFLICT(desk_id) DO UPDATE SET kind=excluded.kind, id=excluded.id
+            """, (desk_id, brief_id))
+            return True
+
+    def active_outage(self, desk_id: str) -> tuple[str, str, str, str | None] | None:
+        with closing(self._connect()) as db:
+            return db.execute("""
+                SELECT source_id, token, brief_id, health FROM outage_sessions o
+                JOIN demo_selection s ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
+                WHERE o.desk_id=?
+            """, (desk_id,)).fetchone()
+
+    def save_outage_health(self, desk_id: str, token: str, health: SourceHealth) -> bool:
+        with closing(self._connect()) as db, db:
+            changed = db.execute("""
+                UPDATE outage_sessions SET health=? WHERE desk_id=? AND token=? AND EXISTS (
+                    SELECT 1 FROM demo_selection s WHERE s.desk_id=outage_sessions.desk_id
+                    AND s.kind='outage_test' AND s.id=outage_sessions.brief_id)
+            """, (health.model_dump_json(), desk_id, token))
+            return bool(changed.rowcount)
+
     def reset_selection(self, desk_id: str) -> None:
         with closing(self._connect()) as db, db:
+            db.execute("""
+                UPDATE desks SET payload=json_set(payload, '$.sources', json((
+                    SELECT original_sources FROM outage_sessions WHERE desk_id=?)))
+                WHERE id=? AND EXISTS (SELECT 1 FROM outage_sessions WHERE desk_id=?)
+            """, (desk_id, desk_id, desk_id))
+            db.execute("DELETE FROM outage_sessions WHERE desk_id=?", (desk_id,))
             db.execute("DELETE FROM demo_selection WHERE desk_id = ?", (desk_id,))
 
     def current_brief(self, desk_id: str) -> Brief | None:
         with closing(self._connect()) as db:
-            payload, = db.execute("""
+            payload, health = db.execute("""
                 SELECT COALESCE(
                     (SELECT b.payload FROM demo_selection s
                      JOIN briefs b USING (desk_id, kind, id) WHERE s.desk_id = ?),
                     (SELECT payload FROM briefs WHERE desk_id = ? AND kind = 'normal'
                      ORDER BY run_at DESC, rowid DESC LIMIT 1)
-                )
-            """, (desk_id, desk_id)).fetchone()
-        return Brief.model_validate_json(payload) if payload is not None else None
+                ), (SELECT o.health FROM outage_sessions o JOIN demo_selection s
+                    ON s.desk_id=o.desk_id AND s.kind='outage_test' AND s.id=o.brief_id
+                    WHERE o.desk_id=?)
+            """, (desk_id, desk_id, desk_id)).fetchone()
+        if payload is None:
+            return None
+        brief = Brief.model_validate_json(payload)
+        if health is not None:
+            update = SourceHealth.model_validate_json(health)
+            brief.source_health = [update if row.source_id == update.source_id else row
+                                   for row in brief.source_health]
+        return brief
