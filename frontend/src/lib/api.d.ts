@@ -338,6 +338,8 @@ export interface components {
              * @default false
              */
             demo_backup: boolean;
+            /** Javascript Source Indices */
+            javascript_source_indices?: number[];
         };
         /** Article */
         Article: {
@@ -355,6 +357,8 @@ export interface components {
             /** Sentences */
             sentences: components["schemas"]["Sentence"][];
         };
+        /** @enum {string} */
+        ArticleExtractor: "trafilatura" | "crawl4ai";
         /** AudioFile */
         AudioFile: {
             file: components["schemas"]["Text"];
@@ -484,6 +488,8 @@ export interface components {
             source_type: components["schemas"]["SourceType"];
             /** Feed Address */
             feed_address?: string | null;
+            /** @default trafilatura */
+            article_extractor: components["schemas"]["ArticleExtractor"];
         };
         /** DeskSummary */
         DeskSummary: {
@@ -695,7 +701,13 @@ export interface components {
             last_fetch: string | null;
             fallback?: components["schemas"]["Text"] | null;
             reason?: components["schemas"]["Text"] | null;
+            extractor?: components["schemas"]["ArticleExtractor"] | null;
             track_record: components["schemas"]["TrackRecord"];
+            /**
+             * Underperforming
+             * @default false
+             */
+            underperforming: boolean;
         };
         /** @enum {string} */
         SourceStatus: "ok" | "degraded" | "down";

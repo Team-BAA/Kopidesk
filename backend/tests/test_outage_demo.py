@@ -20,6 +20,7 @@ def test_outage_controls_read_frozen_brief_and_reset(tmp_path, monkeypatch):
     demo = normal.model_copy(deep=True)
     demo.id = outage_demo.snapshot_id(normal.id, source.id)
     demo.kind = "outage_test"
+    next(row for row in demo.source_health if row.source_id == source.id).underperforming = True
     demo.coverage_footer = "Outage test. Stored coverage with the feed off."
     store.save_brief(demo)
     prefix = f"/desks/{desk.id}"
@@ -35,6 +36,7 @@ def test_outage_controls_read_frozen_brief_and_reset(tmp_path, monkeypatch):
         search.assert_not_awaited()
         row = client.post(stage + "/rerun").json()
         assert row["source_id"] == source.id and row["status"] == "down"
+        assert row["underperforming"] is True
         assert search.await_count == 1 and search.await_args.kwargs["domain"] == source.url.host.removeprefix("www.")
         assert row in client.get(prefix + "/source-health").json()
         assert row in client.get(prefix + "/brief").json()["source_health"]

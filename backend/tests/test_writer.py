@@ -120,7 +120,8 @@ def test_writer_publishes_citations_in_rank_order(edition):
     assert "Offline News: down" in saved.coverage_footer
     assert "1 published story found only through web search" in saved.coverage_footer
     record = next(s.track_record for s in saved.source_health if s.source_id == "dcd")
-    assert (record.kept, record.used, record.passed_checking) == (2, 1, 0)
+    # The sixth candidate is another version of the same DCD article URL.
+    assert (record.fetched, record.kept, record.used, record.passed_checking) == (1, 1, 1, 0)
 
 
 def test_quiet_day_keeps_the_one_qualifying_story(edition):

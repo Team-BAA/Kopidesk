@@ -302,6 +302,8 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            for row in snapshot["source_health"]:
+                row.pop("extractor", None)
             snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
@@ -345,6 +347,16 @@ class BriefStore:
                 ORDER BY run_at DESC, rowid DESC LIMIT 1
             """, (desk_id, kind)).fetchone()
         return Brief.model_validate_json(row[0]) if row else None
+
+    def recent_source_health(self, desk_id: str, run_at: datetime, limit: int) -> list[list[SourceHealth]]:
+        """Read only the health rows from this desk's preceding completed normal runs."""
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT json_extract(payload, '$.source_health') FROM briefs
+                WHERE desk_id=? AND kind='normal' AND run_at <= ?
+                ORDER BY run_at DESC, rowid DESC LIMIT ?
+            """, (desk_id, run_at.astimezone(UTC).isoformat(timespec="microseconds"), limit)).fetchall()
+        return [[SourceHealth.model_validate(row) for row in json.loads(payload)] for payload, in rows]
 
     def select_demo_brief(self, desk_id: str, kind: BriefKind, brief_id: str) -> None:
         """Display this stored demo run until the desk is reset."""

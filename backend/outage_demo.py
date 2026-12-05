@@ -81,6 +81,9 @@ async def rerun(desk_id: str, source_id: str, request: Request) -> SourceHealth:
                                  sources=[ingestion.simulate_outage(source)])
     await source_health.record_health(one_source, run)
     row, = run.source_health
+    # A single-source simulation keeps the flag from the selected edition.
+    snapshot = store.load_brief(desk_id, active[2], "outage_test")
+    row.underperforming = any(s.source_id == source_id and s.underperforming for s in snapshot.source_health)
     if not store.save_outage_health(desk_id, active[1], row):
         raise HTTPException(409, "The demo selection changed during the source re-run.")
     return row

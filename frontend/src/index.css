@@ -82,11 +82,11 @@ footer { border: 0; }
 .setup button:focus-visible, .setup input:focus-visible { outline: 3px solid #225fbd; outline-offset: 2px; }
 .setup-form { border-top: 1px solid var(--rule); padding-top: 1.25rem; display: grid; gap: 1rem; max-width: 38rem; }
 .setup-form > label { display: grid; gap: .3rem; font-weight: 600; }
-.setup-form input, .setup-form legend { position: static; width: auto; height: auto; clip-path: none; }
+.scorecard input[type="checkbox"], .setup-form input, .setup-form legend { position: static; width: auto; height: auto; clip-path: none; }
 .setup-form input:not([type="checkbox"]) { background: white; font-weight: 400; border: 1px solid #757976; padding: .5rem .7rem; }
 .setup-form fieldset { display: flex; flex-wrap: wrap; gap: .45rem 1rem; border: 0; }
 .setup-form legend { margin-bottom: .3rem; font-size: 1rem; font-weight: 600; }
-.setup-form fieldset label { display: inline-flex; align-items: center; gap: .35rem; }
+.scorecard label, .setup-form fieldset label { display: inline-flex; align-items: center; gap: .35rem; }
 .setup-form button { justify-self: start; }
 .setup [role="alert"] { color: var(--accent); margin-block: .65rem; }
 .setup [role="status"]:not(:empty), .saved-desk { margin: 1.2rem 0; }
