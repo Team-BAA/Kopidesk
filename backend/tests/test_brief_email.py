@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from html import unescape
 from html.parser import HTMLParser
 from unittest.mock import Mock
@@ -6,9 +7,12 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import urllib3
+from fastapi.testclient import TestClient
 
+from backend.brief_translations import LANGUAGES, display_copy, edition_key
 from backend.brief_email import main, render_email, send_once
 from backend.load_sample import SAMPLE_FILE, load_sample
+from backend.main import app
 from backend.models import Brief
 from backend.storage import BriefStore
 
@@ -145,3 +149,80 @@ def test_uncertain_submission_stays_reserved(tmp_path, brief, resend_request, re
     with pytest.raises(ValueError, match="Already attempted"):
         send_once(store, brief, message)
     resend_request.assert_called_once()
+
+
+@pytest.fixture
+def email_api(tmp_path, monkeypatch, resend_request):
+    db = tmp_path / "email.db"
+    monkeypatch.setenv("KOPIDESK_DB", str(db))
+    monkeypatch.setenv("KOPIDESK_PUBLIC_URL", "https://desk.example")
+    monkeypatch.delenv("KOPIDESK_EMAIL_TO")
+    with TestClient(app) as client:
+        store = app.state.brief_store
+        brief = load_sample(store)
+        path = f"/desks/{brief.desk_id}/briefs/{brief.id}/email"
+        yield client, store, brief, path
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_api_sends_saved_language_to_chosen_recipient(email_api, resend_request, language):
+    client, store, brief, path = email_api
+    body = {"recipient": "reader+desk@Example.com", "kind": "normal", "language": language}
+    assert client.post(path, json=body).status_code == 409
+    resend_request.assert_not_called()
+    lines = {}
+    display_copy(brief, lambda text: lines.setdefault(text, "Translated " + text))
+    store.translated_lines(edition_key(brief, language), lines)
+    assert client.post(path, json=body).status_code == 202
+    payload = resend_request.call_args.kwargs["json"]
+    assert payload["to"] == ["reader+desk@example.com"]
+    assert f'lang="{language}"' in payload["html"]
+    assert lines[brief.stories[0].headline.text] in payload["text"]
+    assert f"language={language}" in payload["text"]
+    assert client.post(path, json=body).status_code == 409
+    assert client.post(path, json={**body, "language": "en"}).status_code == 202
+    assert client.post(path, json={**body, "recipient": "second@example.net"}).status_code == 202
+    assert resend_request.call_count == 3
+
+
+@pytest.mark.parametrize("address", ["", "missing-domain", "a@b.com,c@d.com", "a@b.com\r\nCc: c@d.com", "a@-bad.com"])
+def test_api_rejects_invalid_recipient_before_send(email_api, resend_request, address):
+    client, _, _, path = email_api
+    assert client.post(path, json={"kind": "normal", "language": "en", "recipient": address}).status_code == 422
+    resend_request.assert_not_called()
+
+
+def test_api_sends_requested_kind_and_preserves_uncertain_reservation(email_api, resend_request):
+    client, store, brief, path = email_api
+    body = {"recipient": "reader@example.test", "language": "en", "kind": "outage_test"}
+    assert client.post(path, json=body).status_code == 404
+    store.save_brief(brief.model_copy(update={"kind": "outage_test"}))
+    resend_request.return_value = urllib3.HTTPResponse(status=503)
+    response = client.post(path, json=body)
+    assert response.status_code == 502 and "unknown" in response.json()["detail"]
+    assert "Test edition" in resend_request.call_args.kwargs["json"]["text"]
+    assert client.post(path, json=body).status_code == 409
+    resend_request.assert_called_once()
+
+
+def test_public_limit_applies_across_recipients(email_api, resend_request):
+    client, store, brief, path = email_api
+    for number in range(30):
+        assert store.reserve_email(brief, f"reader{number}@example.net", "en", True)
+    body = {"recipient": "next@example.net", "language": "en", "kind": "normal"}
+    assert client.post(path, json=body).status_code == 429
+    resend_request.assert_not_called()
+    with sqlite3.connect(store.path) as db:
+        db.execute("UPDATE email_attempts SET public_send_at=unixepoch()-3601")
+    assert client.post(path, json=body).status_code == 202
+
+
+def test_legacy_cli_reservations_block_duplicate_english_email(tmp_path, brief):
+    path = tmp_path / "legacy.db"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE email_attempts (desk_id TEXT, kind TEXT, brief_id TEXT, recipient TEXT)")
+        db.execute("INSERT INTO email_attempts VALUES (?, ?, ?, ?)",
+                   (brief.desk_id, brief.kind, brief.id, "Reader@EXAMPLE.COM"))
+    store = BriefStore(path)
+    assert not store.reserve_email(brief, "Reader@example.com", "en", True)
+    assert store.reserve_email(brief, "Reader@example.com", "ms", True)
