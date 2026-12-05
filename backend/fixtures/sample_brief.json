@@ -127,7 +127,7 @@
         },
         "summary": [
           {
-            "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+            "text": "AirTrunk began operations at its JHB1 campus in Johor.",
             "claim_ids": [
               "johor-campus-claim"
             ]
@@ -175,7 +175,7 @@
         "claims": [
           {
             "id": "johor-campus-claim",
-            "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+            "text": "AirTrunk began operations at its JHB1 campus in Johor.",
             "evidence": [
               {
                 "article_id": "dcd-article",
@@ -208,11 +208,11 @@
         "draft": {
           "headline": "AirTrunk opened JHB1 in Johor",
           "summary": [
-            "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor."
+            "AirTrunk began operations at its JHB1 campus in Johor."
           ],
           "claims": [
             {
-              "text": "Two outlets reported that operations had begun at AirTrunk’s JHB1 campus in Johor.",
+              "text": "AirTrunk began operations at its JHB1 campus in Johor.",
               "article_ids": [
                 "dcd-article",
                 "edge-article"
