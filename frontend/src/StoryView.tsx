@@ -26,6 +26,14 @@ function Passages({ sentences, language }: { sentences: Article["sentences"], la
   </figure>)
 }
 
+function hasDisplayedPassages(answer: Answer, articles: Article[]) {
+  return answer.sources.length > 0 && answer.sources.every(source => {
+    const article = articles.find(item => item.id === source.article_id)
+    return article?.url === source.url && source.sentences.length > 0 && source.sentences.every(cited =>
+      article.sentences.some(stored => stored.number === cited.number && stored.text === cited.text))
+  })
+}
+
 function Questions({ endpoint, articles }: { endpoint: string, articles: Article[] }) {
   const [question, setQuestion] = useState("")
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -43,8 +51,18 @@ function Questions({ endpoint, articles }: { endpoint: string, articles: Article
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: question.trim() }),
       })
+      if (response.status === 404) {
+        setError("This story is no longer in the current brief. Return to the daily brief.")
+        return
+      }
       if (!response.ok) throw new Error()
-      setAnswer(await response.json() as Answer)
+      const reply: Answer = await response.json()
+      // A new run or a demo reset can change the current brief after this page loads.
+      if (reply.covered && !hasDisplayedPassages(reply, articles)) {
+        setError("The answer cites a passage outside this version of the story. Refresh to load the current story.")
+        return
+      }
+      setAnswer(reply)
     } catch {
       setError("The question could not be answered. Please try again.")
     } finally {
