@@ -22,6 +22,10 @@ class BriefStore:
                     id TEXT PRIMARY KEY,
                     payload TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS demo_desk_backups (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    payload TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -57,6 +61,36 @@ class BriefStore:
     def load_desk(self, desk_id: str) -> Desk | None:
         with closing(self._connect()) as db:
             row = db.execute("SELECT payload FROM desks WHERE id = ?", (desk_id,)).fetchone()
+        return Desk.model_validate_json(row[0]) if row else None
+
+    def approve_desk(self, desk: Desk, *, demo_backup: bool) -> Desk:
+        """Persist the first approval and optional demo snapshot atomically."""
+        desk = Desk.model_validate_json(desk.model_dump_json())
+        if desk.status != "approved":
+            raise ValueError("Expected an approved desk")
+        payload = desk.model_dump_json()
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM desks WHERE id = ?", (desk.id,)).fetchone()
+            if row is None:
+                db.execute("INSERT INTO desks VALUES (?, ?)", (desk.id, payload))
+            elif Desk.model_validate_json(row[0]) != desk:
+                raise ValueError("A different configuration is already saved for this desk.")
+            if demo_backup:
+                db.execute("INSERT OR IGNORE INTO demo_desk_backups VALUES (?, ?)",
+                           (desk.id, payload))
+        return desk
+
+    def load_run_desk(self, desk_id: str) -> Desk | None:
+        """Entry point for the daily run. Only explicitly approved desks qualify."""
+        desk = self.load_desk(desk_id)
+        return desk if desk and desk.status == "approved" else None
+
+    def load_demo_backup(self) -> Desk | None:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT payload FROM demo_desk_backups ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
         return Desk.model_validate_json(row[0]) if row else None
 
     def save_brief(self, brief: Brief) -> None:
