@@ -85,6 +85,22 @@ contract. The later checking and use counts belong to #45. Offline tests
 replayed transient errors, unusable searches, quiet feeds and SQLite reloads.
 Bryan requested independent issue branches. No model or contract override.
 
+## Issue #43 · Simulated outage and Reset
+
+Prepare a source's outage edition before rehearsal with
+`uv run python -m backend.outage_demo DESK_ID SOURCE_ID`. An isolated copy of
+the database runs the pipeline with the selected feed disabled. Its two failed
+attempts take the usual outlet-search fallback. Only the stored outage brief
+is copied back. Preparation can be repeated for a new normal edition.
+
+Bryan approved POST /desks/{desk_id}/demo/sources/{source_id}/outage to select
+the prepared test, POST /desks/{desk_id}/demo/sources/{source_id}/rerun for
+a single-source health update, and POST /desks/{desk_id}/demo/reset. GET
+/desks/{desk_id}/source-health includes the latest rerun. The displayed brief
+keeps the prepared footer. Reset restores the pre-outage source list and
+clears both outage and planted-error selections. A late rerun cannot re-enable
+a reset test. Offline replay exercised all three routes and preparation.
+
 ## Issue #21 · Score, drop and group
 
 The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
