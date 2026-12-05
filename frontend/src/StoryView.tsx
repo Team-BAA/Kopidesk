@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
 import { deskUrl, editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
-import { notices, storyWording, requestedLanguage, translationPath, type Language } from "./BriefLanguage"
+import { notices, requestedLanguage, translationPath, type Language } from "./BriefLanguage"
 import QuoteTranslation from "./QuoteTranslation"
+import { Chip, ClaimCount, EditionRibbon, StoryLabel } from "./BriefChips"
+import { languages, readDepths, verdicts } from "./lib/display"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
@@ -11,17 +13,13 @@ type Citation = Story["claims"][number]["evidence"][number]
 type Answer = components["schemas"]["StoryAnswer"]
 type Events = Brief["threads"][number]["events"]
 
-const languages = { en: "English", ms: "Malay", zh: "Chinese" }
-const readDepths = { full_text: "Full text", summary_only: "Summary only", web_search: "Web search" }
-
-function evidenceLabel(check: Citation, article: Article) {
-  if (check.status === "pending") return "Awaiting check"
-  if (check.verdict === "contradicted") return "Contradicted"
-  if (check.verdict === "not_in_source") return "Not in source"
+function EvidenceVerdict({ check, article }: { check: Citation, article: Article }) {
+  if (check.status === "pending") return <Chip tone="warn">Awaiting check</Chip>
+  if (check.verdict !== "supported") return <Chip tone="bad">{verdicts[check.verdict]}</Chip>
   if (article.read_depth === "full_text" && check.quote_check_passed && check.number_check_passed) {
-    return "Supported by full text"
+    return <Chip tone="ok" icon="✓">{verdicts.supported}</Chip>
   }
-  return "Unchecked"
+  return <Chip tone="warn">Unchecked</Chip>
 }
 
 function Passages({ sentences, language, glosses }: {
@@ -82,7 +80,11 @@ function Questions({ endpoint, articles }: { endpoint: string, articles: Article
     <h2><label htmlFor="story-question">Ask about this story</label></h2>
     <div>
       <form onSubmit={ask}>
-        <textarea id="story-question" rows={2} value={question} required readOnly={pending}
+        <div className="suggestions">{["What do the sources agree on?", "Which details remain uncertain?"].map(prompt =>
+          <button type="button" key={prompt} disabled={pending} onClick={() => {
+            setQuestion(prompt); setAnswer(null); setError(""); document.getElementById("story-question")?.focus()
+          }}>{prompt}</button>)}</div>
+        <textarea placeholder="Ask about this story’s sources" id="story-question" rows={2} value={question} required readOnly={pending}
           onChange={event => { setQuestion(event.target.value); setAnswer(null); setError("") }} />
         <button disabled={pending || !question.trim()}>Ask question</button>
       </form>
@@ -105,7 +107,7 @@ const eventDate = new Intl.DateTimeFormat("en-MY", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 })
 
-function Timeline({ events }: { events: Events }) {
+function Timeline({ events, headline }: { events: Events, headline: string }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (location.hash === "#timeline") heading.current?.focus()
@@ -118,8 +120,8 @@ function Timeline({ events }: { events: Events }) {
       <p className="source-meta">These events have not been claim-checked.</p>
       <ol className="timeline-events">{ordered.map((event, index) => <li key={index}>
         <time dateTime={event.date}>{eventDate.format(new Date(event.date))}</time>
-        <p><a href={event.source_url}>{event.text}</a></p>
-      </li>)}</ol>
+        <p>{event.text} <a href={event.source_url}>Source</a></p>
+      </li>)}<li><strong>Today</strong><p>{headline}</p></li></ol>
     </div>
   </section>
 }
@@ -127,13 +129,12 @@ function Timeline({ events }: { events: Events }) {
 function StoryEvidence({ story, events, endpoint, glosses, language }: {
   story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language,
 }) {
-  const wording = storyWording[language]
   const articles = new Map(story.articles.map(article => [article.id, article]))
   return <>
     <header>
       <h1 lang={language}>{story.headline.text}</h1>
-      <p className="evidence-count" lang={language}><strong>{wording[story.label]}</strong>
-        {wording.checked(story.checked_claim_count, story.claims.length)}</p>
+      <p className="evidence-count" lang={language}><StoryLabel story={story} language={language} />
+        <ClaimCount story={story} language={language} /></p>
     </header>
     <section className="end">
       <h2>Claim evidence</h2>
@@ -145,8 +146,8 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
           const sentences = check.status === "pending" ? [] : article.sentences.filter(sentence => check.sentence_numbers.includes(sentence.number))
           return <div className="claim-source" key={article.id}>
             <div className="evidence-byline"><a href={article.url}>{article.outlet}</a>
-              <span>{evidenceLabel(check, article)}</span></div>
-            <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p>
+              <EvidenceVerdict check={check} article={article} /></div>
+            <p className="source-meta">{languages[article.language]} · <Chip>{readDepths[article.read_depth]}</Chip></p>
             <Passages sentences={sentences} language={article.language} glosses={glosses} />
             {check.status !== "pending" && !sentences.length && <p>No sentence cited.</p>}
             {check.status !== "pending" && check.reason && <p className="evidence-reason">{check.reason}</p>}
@@ -158,11 +159,11 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
     {story.disagreements.length > 0 && <section className="end">
       <h2>Where sources disagree</h2>
       <div>{story.disagreements.map((item, index) => <div className="disagreement" key={index}>
-        <p>{item.description}</p>
-        <div className="evidence-byline">{item.article_ids.map(id => {
+        <div className="disagreement-sources">{item.article_ids.map(id => {
           const article = articles.get(id)
-          return article && <a href={article.url} key={id}>{article.outlet}</a>
-        })}</div>
+          return article && <div key={id}><a href={article.url}>{article.outlet}</a>
+            <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p></div>
+        })}</div><p>{item.description}</p>
       </div>)}</div>
     </section>}
     <section className="end">
@@ -172,7 +173,7 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
         <span className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</span>
       </li>)}</ul>
     </section>
-    {events.length > 0 && <Timeline events={events} />}
+    {events.length > 0 && <Timeline events={events} headline={story.headline.text} />}
     <Questions endpoint={editionUrl(endpoint + "/questions", true)} articles={story.articles} />
   </>
 }
@@ -216,6 +217,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
 
   return <main className="story-view">
     <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId) + (language === "en" ? "" : "&language=" + language)}>Back to daily brief</a></div>
+    {brief && <EditionRibbon kind={brief.kind} />}
     {language !== "en" && <p lang={language}>{notices[language]}</p>}
     {fallback && <p role="status">Translation unavailable. Showing the checked English original.</p>}
     {brief && story ? <StoryEvidence story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>

@@ -36,14 +36,27 @@ def test_email_matches_checked_snapshot_and_links_to_its_desk(brief):
     for story in brief.stories:
         for line in [story.headline, *story.summary]:
             assert line.text in unescape(html) and line.text in plain
-        status = f"{story.label.capitalize()} · {story.checked_claim_count} of {len(story.claims)} claims checked"
-        assert status in html and status in plain
+        label = story.label.capitalize()
+        count = f"{story.checked_claim_count} of {len(story.claims)} claims checked"
+        assert label in html and label in plain and count in html and count in plain
     links = Links()
     links.feed(html)
     url, = links.urls
     parts = urlsplit(url)
     assert (parts.scheme, parts.netloc, parts.path) == ("https", "phone.example", "/")
     assert parse_qs(parts.query) == {"desk": [brief.desk_id]} and url in plain
+
+
+@pytest.mark.parametrize(("checked", "glyph"), [(0, "✗"), (1, "!"), (2, "✓")])
+def test_email_claim_count_states(brief, checked, glyph):
+    story = brief.stories[0]
+    story.claims = story.claims[:1] * 2
+    story.checked_claim_count = checked
+    message = render_email(brief, "https://phone.example")
+    for part in ("html", "plain"):
+        body = message.get_body(preferencelist=(part,)).get_content()
+        assert f"{glyph} {checked} of 2 claims checked" in body
+        assert "5 Dec 2026" in body
 
 
 def test_markup_from_a_story_is_literal_text(brief):

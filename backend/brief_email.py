@@ -30,28 +30,53 @@ def render_email(brief: Brief, base_url: str) -> EmailMessage:
             or parts.path not in {"", "/"} or parts.query or parts.fragment):
         raise ValueError("KOPIDESK_PUBLIC_URL must be the app's HTTP or HTTPS origin.")
     url = urlunsplit((parts.scheme, parts.netloc, "/", urlencode({"desk": brief.desk_id}), ""))
-    day = brief.run_at.astimezone(ZoneInfo("Asia/Kuala_Lumpur")).strftime("%d %B %Y")
     title = " ".join(brief.desk_name.splitlines())
-    plain = [title, day]
+    local_day = brief.run_at.astimezone(ZoneInfo("Asia/Kuala_Lumpur"))
+    display_day = f"{local_day.day} {local_day:%b %Y}"
+    count = len(brief.stories)
+    summary = (f"{count} {'story' if count == 1 else 'stories'} · "
+               f"{len(brief.corrections)} corrected before publishing · {brief.funnel.sources} sources")
+    edition = {"outage_test": "Test edition · Simulated outage",
+               "planted_error_test": "Test edition · Planted error"}.get(brief.kind)
+    plain = ["KopiDesk", title, display_day, summary]
+    if edition:
+        plain.append(edition)
     html = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-        '<body style="margin:16px;font:16px/1.5 Arial,sans-serif;color:#202423;max-width:640px">',
-        f'<h1>{escape(title)}</h1><p>{day}</p>',
+        '<body style="margin:16px auto;padding:0 16px;font:16px/1.5 Arial,sans-serif;color:#202423;max-width:640px">',
+        '<div style="border-bottom:3px solid #202423;color:#ad2d18;font:bold 24px Georgia,serif;padding:8px 0">KopiDesk</div>',
+        f'<header style="font-family:Georgia,serif"><h1>{escape(title)}</h1></header><p>{display_day}</p>',
+        f'<p>{summary}</p>',
     ]
+    if edition:
+        html.append(f'<p style="color:#724600"><strong>{edition}</strong></p>')
     if not brief.stories:
         plain.append("No stories in this edition.")
         html.append("<p>No stories in this edition.</p>")
     for story in brief.stories:
         headline = story.headline.text
-        status = f"{story.label.capitalize()} · {story.checked_claim_count} of {len(story.claims)} claims checked"
-        plain.extend([headline, status, *(line.text for line in story.summary)])
-        html.extend([f"<h2>{escape(headline)}</h2>", f"<p><strong>{status}</strong></p>"])
+        checked = story.checked_claim_count
+        count_text = f"{checked} of {len(story.claims)} claims checked"
+        label = story.label.capitalize()
+        if not checked:
+            glyph, color, border = "✗", "#972d20", "dashed"
+        elif checked == len(story.claims):
+            glyph, color, border = "✓", "#245d41", "solid"
+        else:
+            glyph, color, border = "!", "#724600", "solid"
+        plain.extend([headline, f"{label} · {glyph} {count_text}", *(line.text for line in story.summary)])
+        html.extend([f'<h2 style="font: bold 20px/1.2 Georgia,serif;margin:24px 0 8px">{escape(headline)}</h2>',
+                     f'<strong>{label}</strong> · '
+                     f'<span style="font-size:14px;color:{color};border:1px {border} {color};padding:2px 6px">'
+                     f'{glyph} {count_text}</span>'])
         html.extend(f"<p>{escape(line.text)}</p>" for line in story.summary)
     plain.append(f"Open the desk in KopiDesk: {url}")
-    html.append(f'<p><a href="{escape(url, quote=True)}">Open the desk in KopiDesk</a></p></body></html>')
+    html.append('<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#202423">'
+                f'<a href="{escape(url, quote=True)}" style="display:inline-block;padding:12px 18px;color:white;'
+                'font-weight:bold;text-decoration:none">Open the desk in KopiDesk</a></td></tr></table></body></html>')
     message = EmailMessage()
-    message["Subject"] = f"KopiDesk | {title} | {day}"
+    message["Subject"] = f"KopiDesk | {title} | {local_day:%d %B %Y}"
     message.set_content("\n\n".join(plain))
     message.add_alternative("\n".join(html), subtype="html")
     return message

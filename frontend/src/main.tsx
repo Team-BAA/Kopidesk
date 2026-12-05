@@ -7,6 +7,9 @@ import { deskUrl, getCurrentBrief, pinnedTimeline, type Brief, type ReadableDesk
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import SourceHealthPanel from "./SourceHealthPanel"
+import { Chip, ClaimCount, EditionRibbon, StoryLabel } from "./BriefChips"
+import SegmentedControl from "./SegmentedControl"
+import { roles as roleNames, statuses } from "./lib/display"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
@@ -19,14 +22,13 @@ type Role = typeof roles[number]
 const dateFormat = new Intl.DateTimeFormat("en-MY", {
   day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur",
 })
-const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
 function StoryCard({ deskId, story, role, eventCount, language }: { deskId: string, story: Story, role: Role, eventCount: number, language: Language }) {
   const wording = storyWording[language]
   const storyUrl = `${deskUrl(deskId)}&story=${encodeURIComponent(story.id)}` + (language === "en" ? "" : "&language=" + language)
   return <article className="story">
     <div className="story-meta">
-      <strong className={story.label === "unconfirmed" ? "warning" : ""}>{wording[story.label]}</strong>
+      <StoryLabel story={story} language={language} />
       <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
     </div>
     <div>
@@ -35,17 +37,20 @@ function StoryCard({ deskId, story, role, eventCount, language }: { deskId: stri
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
         const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
         return <p key={i} className="summary" lang={language}>{line.text}{" "}
-          {story.articles.map((article, n) => cited.has(article.id) &&
-            <sup key={article.id}><a href={article.url} aria-label={`Source ${n + 1}, ${article.outlet}`} title={article.outlet}>[{n + 1}]</a></sup>)}
+          <span className="citations">{story.articles.map((article, n) => cited.has(article.id) &&
+            <a key={article.id} href={article.url} aria-label={`Source ${n + 1}, ${article.outlet}`} data-outlet={article.outlet}>{n + 1}</a>)}</span>
         </p>
       })}
-      <div className="interpretation" lang={language}><strong>{wording.why}</strong> <small>{wording.analysis}</small>
-        <p>{story.why_it_matters[role]}</p>
+      <div className="interpretation" lang={language}><strong>{wording.why} · {roleNames[role]}</strong> <Chip>{wording.analysis}</Chip>
+        <div className="role-copy">{roles.map(item =>
+          <p key={item} aria-hidden={item !== role}>{story.why_it_matters[item]}</p>)}</div>
       </div>
-      <p className="count" lang={language}>{wording.checked(story.checked_claim_count, story.claims.length)}</p>
-      {eventCount > 0 && <a className="timeline-link" href={storyUrl + "#timeline"}>
-        Timeline ({eventCount} {eventCount === 1 ? "event" : "events"})
-      </a>}
+      <div className="evidence-links"><span lang={language}><ClaimCount story={story} language={language} /></span>
+        <a href={storyUrl}>Evidence →</a>
+        {eventCount > 0 && <a className="timeline-link" href={storyUrl + "#timeline"}>
+          Timeline ({eventCount} {eventCount === 1 ? "event" : "events"})
+        </a>}
+      </div>
     </div>
   </article>
 }
@@ -55,6 +60,7 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
   const brief = translation.edition ?? original
   const language = translation.edition ? translation.language : "en"
   const healthPanel = useRef<HTMLDetailsElement>(null)
+  const [sectionsOpen, setSectionsOpen] = useState(false)
   const [healthOpen, setHealthOpen] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
   function openHealthPanel() {
@@ -69,7 +75,7 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
       const fragment = location.hash
       if (fragment === "#source-health") {
         openHealthPanel()
-      } else if (["#corrections", "#talking-points", "#left-out"].includes(fragment)) {
+      } else if (["#stories", "#corrections", "#talking-points", "#left-out"].includes(fragment)) {
         // The fragment target first exists after the stored brief loads.
         const section = document.getElementById(fragment.slice(1))
         section?.focus({ preventScroll: true })
@@ -108,6 +114,11 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
   const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
   const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
   const funnel = brief.funnel
+  const healthSummary = (Object.keys(statuses) as Array<keyof typeof statuses>).flatMap(status => {
+    const count = brief.source_health.filter(source => source.status === status).length
+    return count ? [count + " " + statuses[status]] : []
+  }).join(" · ")
+  const sample = /\s*\(sample\)$/i
   return <>
     <header>
       <div className="mast"><b>KopiDesk</b><span>Daily brief</span>
@@ -116,31 +127,48 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
           {desks.map(desk => <option key={desk.id} value={desk.id}>{desk.name}</option>)}
         </select></label>}
         {setupEnabled && <a href="/setup">Desk setup</a>}</div>
-      <h1>{brief.desk_name}</h1>
+      <EditionRibbon kind={brief.kind} />
+      <div className="desk-name"><h1>{brief.desk_name.replace(sample, "")}</h1>
+        {sample.test(brief.desk_name) && <Chip>Sample data</Chip>}</div>
       <div className="tools">
         <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
           <span>{brief.stories.length} {brief.stories.length === 1 ? "story" : "stories"}</span></div>
-        <fieldset><legend>Reader role</legend>{readerRoles.map(item =>
-          <label key={item}><input type="radio" name="role" checked={role === item} onChange={() => setRole(item)} /><span>{titleCase(item)}</span></label>)}</fieldset>
+        <SegmentedControl label="Reader role" slide options={readerRoles.map(id => ({ id, name: roleNames[id] }))}
+          selected={role} onSelect={setRole} />
       </div>
       {original.kind === "normal" && <BriefLanguage state={translation} />}
-      {translation.edition ? brief.audio.anchor && <audio key={brief.audio.anchor.file}
-        controls preload="metadata" src={brief.audio.anchor.file} aria-label="Translated news anchor" />
-        : <BriefAudio recordings={original.audio} />}
+      <BriefAudio key={language} recordings={brief.audio} translated={language !== "en"} />
     </header>
-    <dl className="funnel" aria-label="Read-to-brief funnel">{Object.entries({
-      "Articles read": funnel.articles, "Sources": funnel.sources, "Languages": funnel.languages,
-      "Grouped stories": funnel.grouped_stories, "In the brief": funnel.published_stories,
-    }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-    {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
-    {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
-    {brief.stories.map(story => <StoryCard key={story.id} deskId={brief.desk_id} story={story} role={role} language={language}
-      eventCount={pinnedTimeline(brief, story).length} />)}
-    <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
-      <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
-      <a href="#source-health" onClick={openHealthPanel}>Source health</a></nav>
+    <nav className="brief-sections" aria-label="In this brief">
+      <button className="section-toggle" aria-expanded={sectionsOpen} aria-controls="section-links"
+        onClick={() => setSectionsOpen(!sectionsOpen)}>In this brief <span aria-hidden="true">{sectionsOpen ? "▴" : "▾"}</span></button>
+      <div id="section-links" className={sectionsOpen ? "expanded" : ""} onClick={event => {
+        const link = (event.target as HTMLElement).closest("a")
+        if (!link) return
+        setSectionsOpen(false)
+        if (link.hash === "#source-health") openHealthPanel()
+        else document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true })
+      }}>
+      <a href="#stories">Stories ({brief.stories.length})</a>
+      <a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
+      <a href="#talking-points">Talking points ({brief.talking_points.length})</a>
+      <a href="#left-out">Left out today ({brief.left_out.length})</a>
+      <a href="#source-health">Source health{healthSummary && " · " + healthSummary}</a>
+      </div>
+    </nav>
+    <div className="funnel"><p>Read <b>{funnel.articles} articles</b> from {funnel.sources} sources in {funnel.languages} languages
+      {" → "}<b>{funnel.grouped_stories} stories</b>{" → "}<b>{funnel.published_stories} in the brief</b></p>
+      <div className="funnel-bars" aria-hidden="true">{[funnel.articles, funnel.grouped_stories, funnel.published_stories].map((value, i) =>
+        <i key={i} style={{ width: Math.min(100, 100 * value / Math.max(1, funnel.articles)) + "%" }} />)}</div>
+    </div>
+    <section id="stories" tabIndex={-1} aria-label="Stories">
+      {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
+      {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
+      {brief.stories.map(story => <StoryCard key={story.id} deskId={brief.desk_id} story={story} role={role} language={language}
+        eventCount={pinnedTimeline(brief, story).length} />)}
+    </section>
     <Corrections brief={brief} />
-    <section className="end" id="talking-points" tabIndex={-1} aria-labelledby="talking-title"><h2 id="talking-title">Talking points <small>Analysis</small></h2>
+    <section className="end" id="talking-points" tabIndex={-1} aria-labelledby="talking-title"><h2 id="talking-title">Talking points <Chip>Analysis</Chip></h2>
       {brief.talking_points.length ? <ul>{brief.talking_points.map((point, i) => <li key={i}>{point}</li>)}</ul> : <p>No talking points today.</p>}
     </section>
     <section className="end" id="left-out" tabIndex={-1} aria-labelledby="left-out-title"><h2 id="left-out-title">Left out today</h2>
@@ -148,7 +176,7 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
     </section>
     <footer><strong>Coverage</strong><p>{brief.coverage_footer}</p></footer>
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
-      <summary>Source health ({brief.source_health.length})</summary>
+      <summary>Source health{healthSummary && " · " + healthSummary}</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
       <SourceHealthPanel key={brief.kind + brief.id} brief={original} open={healthOpen} onBriefChange={onBriefChange} />
     </details>

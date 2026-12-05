@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { Fragment, useEffect, useState, type FormEvent } from "react"
+import { ScorePill } from "./BriefChips"
+import { languages, roles, sourceTypes } from "./lib/display"
 import type { components } from "./lib/api"
 
 type Draft = components["schemas"]["DraftDesk"]
@@ -25,8 +27,6 @@ function post(body?: unknown): RequestInit {
   }
 }
 
-const languages = { en: "English", ms: "Malay", zh: "Chinese" }
-const roles = { executive: "Executive", finance: "Finance", sales: "Sales" }
 const draftPath = (id: string) => "/desks/drafts/" + encodeURIComponent(id)
 const approvedPath = (id: string) => "/desks/" + encodeURIComponent(id) + "/approved"
 const message = (error: unknown) => error instanceof Error ? error.message : "Please retry."
@@ -71,25 +71,25 @@ function Scorecard({ draft, selected, onSelect }: {
   return <section className="scorecard">
     <h2>Source scorecard</h2>
     <p>{draft.request.industry} · {draft.request.regions.join(", ")}</p>
-    <div className="score-rows">{draft.proposal.sources.map((source, index) => {
-      const row = rows.get(index)
-      return <article key={index}>
-        <div className="score-title"><h3><a href={source.site}>{source.name}</a></h3>
-          <strong>{row ? row.verdict === "accept" ? "Accept" : "Reject" : "Pending"}</strong></div>
-        <dl>{Object.entries({
-          Reachable: row ? row.reachable ? "Yes" : "No" : "Pending",
-          Fresh: row?.fresh == null ? "Unknown" : row.fresh ? "Yes" : "No",
-          Relevance: row?.relevance == null ? "Unassessed" : row.relevance + "/10",
-          Type: row?.source_type ?? source.type,
-        }).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-        {row && <p>{row.reason}</p>}
-        {onSelect && row?.verdict === "accept" && row.reachable && source.feed_address &&
-          <label><input type="checkbox" checked={selected.includes(index)}
-            onChange={event => onSelect(event.target.checked
-              ? [...selected, index] : selected.filter(item => item !== index))} />
-            Render JavaScript for {source.name}</label>}
-      </article>
-    })}</div>
+    <table className="records score-table"><thead><tr>{["Source", "Decision", "Reachable", "Fresh", "Relevance", "Type"].map(name =>
+      <th scope="col" key={name}>{name}</th>)}</tr></thead>
+      <tbody>{draft.proposal.sources.map((source, index) => {
+        const row = rows.get(index)
+        return <Fragment key={index}><tr><th scope="row"><a href={source.site}>{source.name}</a>
+          <small>{languages[source.language]}</small></th>
+          <td data-label="Decision"><ScorePill verdict={row?.verdict} /></td>
+          <td data-label="Reachable">{row ? row.reachable ? "Yes" : "No" : "Pending"}</td>
+          <td data-label="Fresh">{row?.fresh == null ? "Unknown" : row.fresh ? "Yes" : "No"}</td>
+          <td data-label="Relevance">{row?.relevance == null ? "Unassessed" : row.relevance + "/10"}</td>
+          <td data-label="Type">{sourceTypes[row?.source_type ?? source.type]}</td>
+        </tr>{row && <tr className="detail-row"><td colSpan={6}><p>{row.reason}</p>
+          {onSelect && row.verdict === "accept" && row.reachable && source.feed_address && <div className="js-option">
+            <label><input type="checkbox" checked={selected.includes(index)}
+              onChange={event => onSelect(event.target.checked ? [...selected, index] : selected.filter(item => item !== index))} />
+              Render JavaScript for {source.name}</label>
+            <small>Loads pages that need JavaScript to display their articles.</small></div>}
+        </td></tr>}</Fragment>
+      })}</tbody></table>
   </section>
 }
 
@@ -257,23 +257,24 @@ export default function DeskSetup() {
   const checked = draft?.scorecard?.length ?? 0
   const complete = draft && checked === draft.proposal.sources.length
   const hasFeed = draft?.scorecard?.some(row => row.verdict === "accept" && row.reachable && draft.proposal.sources[row.source_index]?.feed_address)
+  const step = approved || backup || complete || stage === "approving" ? 2 : draft || stage === "vetting" ? 1 : 0
   return <main className="setup">
     <div className="mast"><b>KopiDesk</b><a href="/">Daily brief</a></div>
     <h1>Desk setup</h1>
-    {backup ? <>
+    <div className="setup-layout">
+    <ol className="setup-steps" aria-label="Desk setup stages">{["Researching", "Vetting", "Approving"].map((name, index) =>
+      <li key={name} aria-current={step === index ? "step" : undefined}>{name}</li>)}</ol>
+    <div>{backup ? <>
       <Approved desk={backup} />
       <div className="setup-actions"><a href={"?draft=" + encodeURIComponent(backup.id)}>View stored scorecard</a>
         <button onClick={() => setBackup(null)}>Back to setup</button></div>
     </> : <>
-      <div className="setup-actions"><button onClick={useBackup} disabled={loadingBackup}>
-        {loadingBackup ? "Loading stored desk…" : "Use stored demo desk"}</button>
-        {(draft || initialId) && <a href="/setup">Start a new desk</a>}</div>
-      {backupError && <p role="alert">{backupError}</p>}
       {!draft && stage !== "loading" && <DeskForm busy={stage !== "idle"} start={start} />}
       <p role="status">{stage === "loading" ? "Loading stored scorecard…" :
         stage === "researching" ? "Finding candidate sources…" :
         stage === "approving" ? "Saving approval…" :
         draft ? checked + " of " + draft.proposal.sources.length + " sources checked." : ""}</p>
+      {draft && <progress aria-label="Sources checked" value={checked} max={draft.proposal.sources.length || 1} />}
       {error && <p role="alert">{error}</p>}
       {approvalNotice && <p role="status">{approvalNotice}</p>}
       {approved && <Approved desk={approved} />}
@@ -285,6 +286,10 @@ export default function DeskSetup() {
         </> : <button onClick={() => vet(draft.id)} disabled={stage !== "idle"}>
           {stage === "vetting" ? "Checking sources…" : "Resume source checks"}</button>)}
       </>}
-    </>}
+      <div className="setup-actions"><button className="text-button" onClick={useBackup} disabled={loadingBackup}>
+        {loadingBackup ? "Loading stored desk…" : "Use stored demo desk"}</button>
+        {(draft || initialId) && <a href="/setup">Start a new desk</a>}</div>
+      {backupError && <p role="alert">{backupError}</p>}
+    </>}</div></div>
   </main>
 }
