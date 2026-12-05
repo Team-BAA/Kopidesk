@@ -192,7 +192,8 @@
                 "number_check_passed": true,
                 "reason": null
               }
-            ]
+            ],
+            "label": "reported"
           }
         ],
         "checked_claim_count": 1,
@@ -287,7 +288,8 @@
                 "number_check_passed": true,
                 "reason": null
               }
-            ]
+            ],
+            "label": "confirmed"
           }
         ],
         "checked_claim_count": 1,
@@ -374,7 +376,8 @@
                 "number_check_passed": true,
                 "reason": null
               }
-            ]
+            ],
+            "label": "confirmed"
           }
         ],
         "checked_claim_count": 1,
@@ -453,7 +456,8 @@
                 "number_check_passed": true,
                 "reason": null
               }
-            ]
+            ],
+            "label": "confirmed"
           }
         ],
         "checked_claim_count": 1,
@@ -539,7 +543,8 @@
                 "number_check_passed": false,
                 "reason": null
               }
-            ]
+            ],
+            "label": "unconfirmed"
           }
         ],
         "checked_claim_count": 0,
@@ -746,6 +751,7 @@
         }
       }
     ],
-    "audio": {}
+    "audio": {},
+    "withheld_stories": []
   }
 }

@@ -58,6 +58,12 @@ class BriefStore:
                     payload TEXT NOT NULL,
                     PRIMARY KEY (desk_id, pin_id)
                 );
+                CREATE TABLE IF NOT EXISTS writer_editions (
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    run_id TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, run_id)
+                );
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -227,6 +233,17 @@ class BriefStore:
             ).fetchone()
         return Desk.model_validate_json(row[0]) if row else None
 
+    def save_writer_edition(self, brief: Brief) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO writer_editions VALUES (?, ?, ?)",
+                       (brief.desk_id, brief.id, brief.model_dump_json()))
+
+    def load_writer_edition(self, desk_id: str, run_id: str) -> Brief | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM writer_editions WHERE desk_id=? AND run_id=?",
+                             (desk_id, run_id)).fetchone()
+        return Brief.model_validate_json(row[0]) if row else None
+
     def save_brief(self, brief: Brief) -> None:
         # Revalidate the snapshot in case a caller edited a nested list after construction.
         payload = brief.model_dump_json()
@@ -255,8 +272,11 @@ class BriefStore:
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
             # Omit it from the cache key so pre-count recordings remain reusable.
+            snapshot.pop("withheld_stories", None)
             for story in snapshot["stories"]:
                 story.pop("timeline_event_count", None)
+                for claim in story["claims"]:
+                    claim.pop("label", None)
             cache_key = json.dumps(snapshot, sort_keys=True)
             if preset != "anchor":
                 cache_key = preset + ":" + cache_key

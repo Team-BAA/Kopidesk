@@ -43,6 +43,15 @@ def pipeline(tmp_path, monkeypatch):
             "talking_points": brief.talking_points,
         })
 
+    async def recorded_checks(draft, articles):
+        from backend.models import Evidence
+        return [[Evidence(article_id=aid, verdict="supported", sentence_numbers=[1],
+                              quote_check_passed=True, number_check_passed=True)
+                 for aid in claim.article_ids] for claim in draft.claims]
+
+    monkeypatch.setattr(daily_run.repair.claim_checker, "check_story", recorded_checks)
+    monkeypatch.setattr(daily_run.timelines, "update_pinned_timelines", AsyncMock())
+    monkeypatch.setattr(daily_run.anchor_audio, "generate_audio", AsyncMock())
     monkeypatch.setattr(writer, "draft_edition", draft)
     monkeypatch.setattr(selection, "select_articles", select)
     return store, brief, rows

@@ -241,6 +241,8 @@ export interface components {
             funnel: components["schemas"]["Funnel"];
             /** Stories */
             stories: components["schemas"]["Story"][];
+            /** Withheld Stories */
+            withheld_stories?: components["schemas"]["Story"][];
             /** Threads */
             threads: components["schemas"]["Thread"][];
             /** Corrections */
@@ -269,6 +271,8 @@ export interface components {
         };
         /** Claim */
         Claim: {
+            /** @default unconfirmed */
+            label: components["schemas"]["StoryLabel"];
             id: components["schemas"]["Text"];
             text: components["schemas"]["Text"];
             /** Evidence */

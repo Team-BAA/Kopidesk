@@ -72,6 +72,9 @@ def test_record_save_serve_and_reuse(setup):
     legacy = brief.model_dump(mode="json", exclude={"audio"})
     for story in legacy["stories"]:
         del story["timeline_event_count"]
+        for claim in story["claims"]:
+            del claim["label"]
+    del legacy["withheld_stories"]
     old_key = hashlib.sha256(json.dumps(legacy, sort_keys=True).encode()).hexdigest()
     assert audio.file == f"/desks/audio/{old_key}.wav"
     assert audio.duration_seconds == len(inputs) * 40 / 8000
@@ -147,6 +150,7 @@ def test_daily_audio_uses_only_exact_run_snapshot(setup, monkeypatch):
     assert not store.load_brief(desk.id, "different-run").audio
     # Replay a completed writer/checker snapshot at the point the daily run saves it.
     monkeypatch.setattr(daily_run.writer, "write_brief", AsyncMock(return_value=brief))
+    monkeypatch.setattr(daily_run.repair, "check_brief", AsyncMock(return_value=brief.model_copy(deep=True)))
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
     daily_run.run_daily(store, desk.id, brief.run_at)
     assert speech.await_count > 0

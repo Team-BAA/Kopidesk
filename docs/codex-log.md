@@ -160,3 +160,18 @@ On the current pipeline a writer draft with pending citations keeps the previous
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.
+
+## Issue #27 · Repair, Corrections and labels
+
+The daily run freezes the complete writer edition in SQLite before checking its
+draft claims. A contradiction goes to gpt-6.1-terra for one rewrite, then the
+checker and deterministic checks assess the proposed wording. Unsupported
+claims are removed. Each correction keeps the original wording and evidence.
+Published copy uses the surviving checked wording. Claims backed only by excerpts
+stay unconfirmed and contribute zero to the checked count.
+
+Bryan chose to withhold stories with no surviving claims while preserving their
+drafts and source passages for Corrections in withheld_stories. The frontend
+teammate should include the Corrections reader in the next production bundle.
+For #28, load_writer_edition(desk_id, run_id) returns the untouched pre-check
+edition, including claim IDs, line links, roles and talking points.
