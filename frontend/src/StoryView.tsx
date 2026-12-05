@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
-import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { deskUrl, editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import { notices, storyWording, requestedLanguage, translationPath, type Language } from "./BriefLanguage"
 import QuoteTranslation from "./QuoteTranslation"
 import "./story-view.css"
@@ -173,7 +173,7 @@ function StoryEvidence({ story, events, endpoint, glosses, language }: {
       </li>)}</ul>
     </section>
     {events.length > 0 && <Timeline events={events} />}
-    <Questions endpoint={endpoint + "/questions"} articles={story.articles} />
+    <Questions endpoint={editionUrl(endpoint + "/questions", true)} articles={story.articles} />
   </>
 }
 
@@ -215,7 +215,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
   }, [story])
 
   return <main className="story-view">
-    <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}` + (language === "en" ? "" : "&language=" + language)}>Back to daily brief</a></div>
+    <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId) + (language === "en" ? "" : "&language=" + language)}>Back to daily brief</a></div>
     {language !== "en" && <p lang={language}>{notices[language]}</p>}
     {fallback && <p role="status">Translation unavailable. Showing the checked English original.</p>}
     {brief && story ? <StoryEvidence story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>

@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import uuid4
 
@@ -15,7 +16,8 @@ def malaysia_now() -> datetime:
 
 
 def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
-              outage_source_id: str | None = None, window_start: datetime | None = None) -> ingestion.IngestionRun:
+              outage_source_id: str | None = None, window_start: datetime | None = None,
+              on_progress: Callable[[str, str | None], None] = lambda *_: None) -> ingestion.IngestionRun:
     desk = store.load_run_desk(desk_id)
     if desk is None:
         raise ValueError(f"No approved desk for {desk_id}.")
@@ -31,6 +33,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             await web_search.fill_gaps(desk, run)
         await source_health.record_health(desk, run)
         store.save_ingestion_run(run)
+        on_progress("Selecting and grouping stories…", None)
         prior = store.recent_source_health(desk_id, run_at, source_health.UNDERPERFORMING_RUNS - 1)
         weights = {row.source_id: source_health.UNDERPERFORMING_WEIGHT
                    for row in (prior[0] if prior else []) if row.underperforming}
@@ -53,6 +56,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
         store.save_thread_matches(run, matches)
         try:
             threads, _ = store.thread_history(desk_id, run_at) if matches.stories else ({}, {})
+            on_progress("Writing the brief…", None)
             brief = await writer.write_brief(desk, run, selected, matches, threads)
         except Exception as exc:
             exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
@@ -60,6 +64,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
 
         try:
             store.save_writer_edition(brief)
+            on_progress("Checking claims against the sources…", None)
             brief = await repair.check_brief(brief)
             brief.source_health, brief.coverage_footer = writer.coverage(run, selected, brief.stories)
             flagged = set(weights)
@@ -71,12 +76,15 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             if outage_source_id is not None:
                 brief.kind = "outage_test"
             await quote_glosses.add_glosses(brief)
+            on_progress("Saving the checked brief…", None)
             store.save_brief(brief)
         except Exception as exc:
             exc.add_note(f"Brief publication failed. Evidence and thread matches are saved under run {run.id}.")
             raise
         if outage_source_id is None and brief.stories and anchor_audio.has_checked_content(brief):
             for preset in anchor_audio.AUDIO_PRESETS:
+                edition = {"anchor": "news anchor edition", "exec60": "executive edition", "podcast": "podcast"}[preset]
+                on_progress(f"Recording the {edition}…", brief.id)
                 await anchor_audio.generate_audio(store, brief, preset, prepare_voices=True)
 
     asyncio.run(process_stories())

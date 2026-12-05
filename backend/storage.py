@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import ENGLISH_VOICES, AudioFile, AudioPreset, Brief, BriefKind, Desk, EnglishVoice, SourceHealth, Thread
+from backend.models import ENGLISH_VOICES, AudioFile, AudioPreset, Brief, BriefKind, Desk, DeskSummary, EnglishVoice, SourceHealth, Thread
 
 if TYPE_CHECKING:
     from backend.anchor_audio import Recording
@@ -39,6 +39,11 @@ class BriefStore:
                     id TEXT PRIMARY KEY,
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS news_collections (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    token TEXT NOT NULL, state TEXT NOT NULL, message TEXT NOT NULL,
+                    brief_id TEXT, heartbeat INTEGER NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS article_selections (
                     run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
@@ -130,6 +135,15 @@ class BriefStore:
                 INSERT INTO desks(id, payload) VALUES (?, ?)
                 ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
             """, (desk.id, payload))
+
+    def desks_with_briefs(self) -> list[DeskSummary]:
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT d.id, json_extract(d.payload, '$.name') AS name FROM desks d
+                WHERE EXISTS (SELECT 1 FROM briefs b WHERE b.desk_id=d.id AND b.kind='normal')
+                ORDER BY (SELECT bk.rowid FROM demo_desk_backups bk WHERE bk.desk_id=d.id) DESC, d.rowid
+            """)
+            return [DeskSummary(id=desk_id, name=name) for desk_id, name in rows]
 
     def load_desk(self, desk_id: str) -> Desk | None:
         with closing(self._connect()) as db:

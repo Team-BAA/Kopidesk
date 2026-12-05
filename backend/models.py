@@ -46,6 +46,11 @@ class PinnedStory(Record):
     note: Text
 
 
+class DeskSummary(Record):
+    id: Text
+    name: Text
+
+
 class Desk(Record):
     id: Text
     name: Text

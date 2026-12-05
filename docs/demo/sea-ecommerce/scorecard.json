@@ -1,0 +1,201 @@
+{
+  "id": "049c8631-15ec-412b-8db9-7786cf8c0dc2",
+  "status": "draft",
+  "request": {
+    "industry": "Southeast Asian e-commerce marketplaces",
+    "company_lens": "Marketplace operations leader preparing for a meeting about Shopee, TikTok Shop and Lazada. Track changes to seller commission rates, merchant onboarding, return and shipping subsidies, and competition rules. Prefer marketplace-specific or seller-trade feeds with concrete decisions; exclude generic freight, consumer bargains and global technology roundups. A focused watchlist of the three platforms and one relevant regulator is adequate.",
+    "regions": [
+      "Malaysia",
+      "Singapore",
+      "Indonesia",
+      "Vietnam",
+      "Philippines",
+      "Thailand"
+    ],
+    "languages": [
+      "en",
+      "ms"
+    ],
+    "roles": [
+      "executive",
+      "finance",
+      "sales"
+    ]
+  },
+  "proposal": {
+    "sources": [
+      {
+        "name": "The Low Down by Momentum Works — Ecommerce",
+        "site": "https://thelowdown.momentum.asia/category/ecommerce/",
+        "feed_address": "https://thelowdown.momentum.asia/category/ecommerce/feed/",
+        "type": "trade",
+        "language": "en"
+      },
+      {
+        "name": "Lowyat.NET — E-commerce",
+        "site": "https://www.lowyat.net/ecommerce/",
+        "feed_address": "https://www.lowyat.net/ecommerce/feed/",
+        "type": "trade",
+        "language": "en"
+      },
+      {
+        "name": "SoyaCincau — TikTok Shop",
+        "site": "https://soyacincau.com/tag/tiktok-shop/",
+        "feed_address": "https://soyacincau.com/tag/tiktok-shop/feed/",
+        "type": "trade",
+        "language": "en"
+      },
+      {
+        "name": "Amanz — Malay-language supplement",
+        "site": "https://amanz.my/niaga",
+        "feed_address": "https://cms.amanz.my/feed/",
+        "type": "trade",
+        "language": "ms"
+      },
+      {
+        "name": "Việt Nam News — BizHub",
+        "site": "https://bizhub.vietnamnews.vn/",
+        "feed_address": "https://vietnamnews.vn/rss/bizhub.rss",
+        "type": "trade",
+        "language": "en"
+      },
+      {
+        "name": "BigSeller — Marketplace News, manual reference only",
+        "site": "https://www.bigseller.com/blog/topicsContent/17/%20Marketplace%20News.htm",
+        "feed_address": null,
+        "type": "vendor",
+        "language": "en"
+      },
+      {
+        "name": "Malaysia Competition Commission — public releases, manual reference only",
+        "site": "https://www.mycc.gov.my/",
+        "feed_address": null,
+        "type": "primary",
+        "language": "en"
+      }
+    ],
+    "watchlist": {
+      "companies": [
+        "Shopee",
+        "TikTok Shop (include Tokopedia when a decision affects its Indonesian operations)",
+        "Lazada"
+      ],
+      "customers": [
+        "Local micro and small marketplace sellers, especially new sellers eligible for fee waivers",
+        "Brands and authorized distributors selling through Shopee Mall, TikTok Shop Mall, or LazMall",
+        "Cross-border merchants selling into Malaysia, Singapore, Indonesia, Vietnam, the Philippines, or Thailand"
+      ],
+      "regulators": [
+        "Malaysia Competition Commission (MyCC)"
+      ]
+    },
+    "signals": [
+      "Seller fees: capture the old and new commission, transaction and per-order fees, the calculation base, tax treatment, exemptions and effective date. Separate Marketplace from Mall, domestic from cross-border, and mandatory fees from optional programme charges. Show the net payout impact on a representative order. ([seller-my.tiktok.com](https://seller-my.tiktok.com/university/essay?knowledge_id=6907739532281602&lang=en&utm_source=openai))",
+      "Merchant onboarding: track registration and verification requirements, category or Mall approval, cross-border eligibility, and changes to new-seller waiver thresholds. Record who qualifies, when the waiver expires and what sellers must do. ([zetpy.com](https://www.zetpy.com/2026/07/22/shopee-new-seller-commission-fee-waiver-200-orders/?utm_source=openai))",
+      "Returns and shipping: track return windows, refund triggers, who pays outbound and reverse shipping, and changes to subsidy caps or co-funding. Separate a temporary platform-funded waiver from a permanent rate-card change. ([soyacincau.com](https://soyacincau.com/2025/07/09/tiktok-shop-mall-30-day-free-returns-policy-malaysia/?utm_source=openai))",
+      "Competition and enforcement: track fee transparency, licensing, restrictive seller terms and platform conduct. Distinguish consultations and proposals from binding decisions, and report the jurisdiction, affected sellers and compliance date. ([mycc.gov.my](https://www.mycc.gov.my/media-release/mycc-launches-market-review-on-the-digital-economy-to-protect-consumers-and-market?utm_source=openai))",
+      "Use Malaysia feeds for local operating changes and Momentum Works for comparisons across all six markets. Attribute its estimates as analysis. Keep a country-by-platform decision log, and flag thin local coverage rather than treating a regional headline as proof of a six-market rollout. ([thelowdown.momentum.asia](https://thelowdown.momentum.asia/category/ecommerce/))",
+      "For the meeting, lead with what changed, who is affected, the margin or operating impact, and the next action. Verify reported rates and effective dates against the local platform notice or regulator release before briefing. ([seller-my.tiktok.com](https://seller-my.tiktok.com/university/essay?knowledge_id=6907739532281602&lang=en&utm_source=openai))"
+    ],
+    "exclusions": [
+      "Exclude generic freight and courier stories, consumer bargains, shopping guides, gadget reviews, and global technology roundups. Keep shipping or campaign coverage only when it changes seller costs, eligibility, or obligations.",
+      "Do not activate an endpoint until it parses as RSS or Atom and a recent-item sample matches its section. The Low Down, Lowyat.NET E-commerce and SoyaCincau TikTok Shop addresses are pilots: their public coverage was checked, but their feed XML was not confirmed directly. Apply the platform-plus-policy filter to the broader Amanz and BizHub feeds; null entries are not ingested. ([thelowdown.momentum.asia](https://thelowdown.momentum.asia/category/ecommerce/))",
+      "Skip Lowyat.NET’s stale Lazada tag and avoid duplicating its E-commerce section with the Shopee tag. Hold SoyaCincau’s Shopee tag and Vulcan Post’s Shopee tag in reserve; do not rely on Tech in Asia’s Shopee tag for alerts without enough public detail to verify a decision. ([lowyat.net](https://www.lowyat.net/tag/lazada/))",
+      "Do not add The Loadstar, broad VnEconomy Digital Biz coverage, or TNGlobal’s wider eCommerce section at launch. Exclude sponsored copy, vendor product recaps, and campaign-growth claims without an actionable change in seller terms. ([technode.global](https://technode.global/category/industry/ecommerce/))"
+    ]
+  },
+  "used_candidate_list": true,
+  "scorecard": [
+    {
+      "source_index": 0,
+      "name": "The Low Down by Momentum Works — Ecommerce",
+      "source_type": "trade",
+      "reachable": true,
+      "fresh": false,
+      "latest_post": "2026-11-20T10:20:15Z",
+      "posts_last_7_days": 0,
+      "sample_size": 5,
+      "relevance": 5,
+      "verdict": "reject",
+      "reason": "The English-language trade feed is useful for regional comparisons, but the short five-item sample shows no actionable seller-policy changes and no posts in the last seven days. Keep it as a research reference, not an active alert feed."
+    },
+    {
+      "source_index": 1,
+      "name": "Lowyat.NET — E-commerce",
+      "source_type": "trade",
+      "reachable": true,
+      "fresh": true,
+      "latest_post": "2026-11-30T03:19:19Z",
+      "posts_last_7_days": 1,
+      "sample_size": 5,
+      "relevance": 7,
+      "verdict": "accept",
+      "reason": "This fresh Malaysian trade feed has a short five-item sample, with one post in the past week. Four items fit the regulatory watch but cover proposals, not binding decisions; the ShopeePay story shows no change to seller terms. Keep it as a pilot until the feed XML is verified."
+    },
+    {
+      "source_index": 2,
+      "name": "SoyaCincau — TikTok Shop",
+      "source_type": "trade",
+      "reachable": true,
+      "fresh": false,
+      "latest_post": "2026-10-29T11:33:28Z",
+      "posts_last_7_days": 0,
+      "sample_size": 5,
+      "relevance": 4,
+      "verdict": "reject",
+      "reason": "This Malaysia-focused TikTok Shop trade feed has one actionable Mall returns change in a short five-item sample; the rest is campaign or sales-growth coverage and a consumer deal. With no posts in the past seven days and RSS validation still pending, keep it inactive."
+    },
+    {
+      "source_index": 3,
+      "name": "Amanz — Malay-language supplement",
+      "source_type": "trade",
+      "reachable": true,
+      "fresh": true,
+      "latest_post": "2026-12-05T00:48:49Z",
+      "posts_last_7_days": 30,
+      "sample_size": 5,
+      "relevance": 1,
+      "verdict": "reject",
+      "reason": "Fresh and active (30 posts in 7 days), but this broad Malay-language tech feed offered no actionable marketplace seller-policy or competition updates in the short five-item sample."
+    },
+    {
+      "source_index": 4,
+      "name": "Việt Nam News — BizHub",
+      "source_type": "trade",
+      "reachable": true,
+      "fresh": false,
+      "latest_post": "2026-10-06T04:13:50Z",
+      "posts_last_7_days": 0,
+      "sample_size": 5,
+      "relevance": 1,
+      "verdict": "reject",
+      "reason": "This broad Vietnamese business feed had no posts in the past seven days. In the short five-item sample, the only watchlist article reports TikTok Shop campaign growth without any actionable change to seller terms."
+    },
+    {
+      "source_index": 5,
+      "name": "BigSeller — Marketplace News, manual reference only",
+      "source_type": "vendor",
+      "reachable": true,
+      "fresh": null,
+      "latest_post": null,
+      "posts_last_7_days": null,
+      "sample_size": 0,
+      "relevance": null,
+      "verdict": "reject",
+      "reason": "No feed address supplied."
+    },
+    {
+      "source_index": 6,
+      "name": "Malaysia Competition Commission — public releases, manual reference only",
+      "source_type": "primary",
+      "reachable": true,
+      "fresh": null,
+      "latest_post": null,
+      "posts_last_7_days": null,
+      "sample_size": 0,
+      "relevance": null,
+      "verdict": "reject",
+      "reason": "No feed address supplied."
+    }
+  ]
+}

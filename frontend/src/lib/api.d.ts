@@ -1,5 +1,22 @@
 // Generated from FastAPI by npm run types:generate. Do not edit.
 export interface paths {
+    "/desks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Readable Desks */
+        get: operations["list_readable_desks_desks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/brief": {
         parameters: {
             query?: never;
@@ -256,6 +273,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collection Status */
+        get: operations["collection_status_desks__desk_id__collection_get"];
+        put?: never;
+        /** Start Collection */
+        post: operations["start_collection_desks__desk_id__collection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/drafts": {
         parameters: {
             query?: never;
@@ -437,6 +472,30 @@ export interface components {
             /** Evidence */
             evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
         };
+        /** CollectionRequest */
+        CollectionRequest: {
+            /**
+             * Lookback Days
+             * @constant
+             */
+            lookback_days: 7;
+        };
+        /** CollectionStatus */
+        CollectionStatus: {
+            /**
+             * State
+             * @default idle
+             * @enum {string}
+             */
+            state: "idle" | "running" | "complete" | "failed";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Brief Id */
+            brief_id?: string | null;
+        };
         /** Correction */
         Correction: {
             story_id: components["schemas"]["Text"];
@@ -509,6 +568,11 @@ export interface components {
             feed_address?: string | null;
             /** @default trafilatura */
             article_extractor: components["schemas"]["ArticleExtractor"];
+        };
+        /** DeskSummary */
+        DeskSummary: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
         };
         /** Disagreement */
         Disagreement: {
@@ -865,9 +929,32 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    read_brief_desks__desk_id__brief_get: {
+    list_readable_desks_desks_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskSummary"][];
+                };
+            };
+        };
+    };
+    read_brief_desks__desk_id__brief_get: {
+        parameters: {
+            query?: {
+                edition?: "current" | "normal";
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 desk_id: string;
@@ -898,7 +985,10 @@ export interface operations {
     };
     read_story_desks__desk_id__stories__story_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                edition?: "current" | "normal";
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 story_id: string;
@@ -930,7 +1020,10 @@ export interface operations {
     };
     ask_story_desks__desk_id__stories__story_id__questions_post: {
         parameters: {
-            query?: never;
+            query?: {
+                edition?: "current" | "normal";
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 story_id: string;
@@ -966,7 +1059,10 @@ export interface operations {
     };
     read_source_health_desks__desk_id__source_health_get: {
         parameters: {
-            query?: never;
+            query?: {
+                edition?: "current" | "normal";
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 desk_id: string;
@@ -1362,6 +1458,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Desk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collection_status_desks__desk_id__collection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_collection_desks__desk_id__collection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
                 };
             };
             /** @description Validation Error */
