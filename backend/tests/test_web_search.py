@@ -44,7 +44,9 @@ def desk():
                 status="approved")
 
 
-def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
+@pytest.mark.parametrize("window_start", [None, END - timedelta(days=7)])
+def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch, window_start):
+    since = window_start or START
     store = BriefStore(tmp_path / "desk.sqlite3")
     store.save_desk(desk)
     feed_article = ingestion.IngestedArticle(title="From RSS", published_at=END, article={
@@ -52,10 +54,11 @@ def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
         "language": "zh", "url": "https://press.test/news?id=1&utm_source=rss",
         "read_depth": "full_text", "sentences": [{"number": 1, "text": "原文。"}],
     })
-    monkeypatch.setattr(ingestion, "fetch_source", lambda source, end:
+    monkeypatch.setattr(ingestion, "fetch_source", lambda source, *_:
                         ingestion.SourceResult(source_id=source.id, articles=[feed_article]))
-    rows = [hit("news?id=1#top"), hit("news?id=2"), hit("uncited"), hit("undated", published_at=None),
-            hit("stale", published_at=(START - timedelta(seconds=1)).isoformat()),
+    rows = [hit("news?id=1#top"), hit("news?id=2", published_at=since.isoformat()),
+            hit("uncited"), hit("undated", published_at=None),
+            hit("stale", published_at=(since - timedelta(seconds=1)).isoformat()),
             hit("future", published_at=(END + timedelta(seconds=1)).isoformat()),
             hit("date-only", published_at="2026-12-05")]
     urls = [row["url"] for row in rows if row["url"] != "https://press.test/uncited"]
@@ -80,7 +83,7 @@ def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
         yield
 
     monkeypatch.setattr(web_search, "custom_span", span)
-    saved = store.load_ingestion_run(daily_run.run_daily(store, desk.id, END).id)
+    saved = store.load_ingestion_run(daily_run.run_daily(store, desk.id, END, window_start=window_start).id)
     assert store.load_article_selection(saved.id).funnel.articles == 3
     assert spans == desk.watchlist
     assert list(saved.search_errors) == ["Power"]
@@ -91,7 +94,7 @@ def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
         agent, raw = call.args
         payload = json.loads(raw)
         assert (payload["query"], payload["since"], payload["until"]) == (
-            query, START.isoformat(), END.isoformat())
+            query, since.isoformat(), END.isoformat())
         assert call.kwargs["max_turns"] == 1
         assert agent.model == "gpt-6.2-sol"
         assert agent.tools[0].name == "web_search"
@@ -103,7 +106,7 @@ def test_daily_gap_fill_with_recorded_searches(desk, tmp_path, monkeypatch):
     assert original == feed_article
     assert (extra.article.source_id, extra.article.source_type, extra.article.outlet) == (
         "press", "trade", "Press")
-    assert extra.article.read_depth == "web_search" and extra.published_at == START
+    assert extra.article.read_depth == "web_search" and extra.published_at == since
     assert [(s.number, s.text) for s in extra.article.sentences] == [
         (1, "新园区已启用。"), (2, "首期为20兆瓦。")]
     assert str(extra.article.url) == "https://press.test/news?id=2"

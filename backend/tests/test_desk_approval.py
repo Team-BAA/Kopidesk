@@ -1,11 +1,15 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import timedelta
+from threading import Event
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import desk_proposals as drafts
+from backend import daily_run, desk_proposals as drafts
+from backend.ingestion import IngestionRun
 from backend.load_sample import load_sample
 from backend.main import app
 from backend.storage import BriefStore
@@ -112,3 +116,61 @@ def test_approval_marks_only_reviewed_js_sources(setup):
     result = client.post(url, json={"javascript_source_indices": [0]})
     assert result.status_code == 200
     assert store.load_run_desk(draft["id"]).sources[0].article_extractor == "crawl4ai"
+
+
+def test_collect_news_reuses_active_run_and_opens_published_edition(setup, monkeypatch):
+    client, store, draft, _, _ = setup
+    desk = draft["id"]
+    path = f"/desks/{desk}/collection"
+    options = {"lookback_days": 7}
+    assert client.post(path, json=options).status_code == 404
+    assert client.post(f"/desks/drafts/{desk}/approve", json={}).is_success
+    sample = load_sample(store)
+    started, finish = Event(), Event()
+    calls = []
+
+    def collect(store, desk_id, at, *, window_start, on_progress):
+        calls.append((desk_id, at - window_start))
+        on_progress("Checking claims…", None)
+        started.set()
+        assert finish.wait(10)
+        brief = sample.model_copy(update={"id": "fresh", "desk_id": desk_id, "run_at": at})
+        store.save_brief(brief)
+        return IngestionRun(id=brief.id, desk_id=desk_id, run_at=at, sources=[])
+
+    monkeypatch.setattr(daily_run, "run_daily", collect)
+    assert client.get(path).json()["state"] == "idle"
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(client.post, path, json=options)
+        try:
+            assert started.wait(10)
+            assert client.get(path).json()["message"] == "Checking claims…"
+            assert client.post(path, json=options).json()["state"] == "running"
+        finally:
+            finish.set()
+        assert first.result().status_code == 202
+    assert calls == [(desk, timedelta(days=7))]
+    assert client.get(path).json()["brief_id"] == "fresh"
+    demo = sample.model_copy(update={"id": "test-outage", "desk_id": desk, "kind": "outage_test"})
+    store.save_brief(demo)
+    store.select_demo_brief(desk, demo.kind, demo.id)
+    assert client.get(f"/desks/{desk}/brief", params={"brief_id": "fresh"}).json()["id"] == "fresh"
+    assert client.get(f"/desks/{desk}/brief").json()["id"] == demo.id
+
+
+def test_collection_retry_after_interruption_and_partial_audio_failure(setup, monkeypatch):
+    client, store, draft, _, _ = setup
+    desk = draft["id"]
+    path = f"/desks/{desk}/collection"
+    assert client.post(f"/desks/drafts/{desk}/approve", json={}).is_success
+    with closing(store._connect()) as db, db:
+        db.execute("INSERT INTO news_collections VALUES (?, 'lost', 'running', '', NULL, 0)", (desk,))
+    assert client.get(path).json()["state"] == "failed"
+    def fail(store, desk_id, at, *, window_start, on_progress):
+        on_progress("Recording the podcast…", "published")
+        raise ValueError("Test audio failure")
+    monkeypatch.setattr(daily_run, "run_daily", fail)
+    assert client.post(path, json={"lookback_days": 7}).status_code == 202
+    state = client.get(path).json()
+    assert state["state"] == "failed" and state["brief_id"] == "published"
+    assert "audio" in state["message"]

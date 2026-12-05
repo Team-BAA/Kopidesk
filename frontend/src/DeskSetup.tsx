@@ -98,7 +98,63 @@ function Approved({ desk }: { desk: Desk }) {
     <h2>Approved desk</h2><p><strong>{desk.name}</strong> · {desk.sources.length} approved {desk.sources.length === 1 ? "source" : "sources"}</p>
     <p>{desk.company_lens} · {desk.regions.join(", ")}</p>
     <ul>{desk.sources.map(source => <li key={source.id}><a href={source.url}>{source.name}</a></li>)}</ul>
+    <CollectNews key={desk.id} deskId={desk.id} />
   </section>
+}
+
+function CollectNews({ deskId }: { deskId: string }) {
+  type Status = components["schemas"]["CollectionStatus"]
+  const path = "/desks/" + encodeURIComponent(deskId) + "/collection"
+  const [status, setStatus] = useState<Status | null>(null)
+  const [disconnected, setDisconnected] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState("")
+  const [refresh, setRefresh] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const result = await read<Status>(path, { signal: controller.signal })
+        if (controller.signal.aborted) return
+        setStatus(result)
+        setDisconnected(false)
+        if (result.state !== "running") return
+      } catch {
+        if (controller.signal.aborted) return
+        setDisconnected(true)
+      }
+      timer = setTimeout(poll, 2000)
+    }
+    void poll()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [path, refresh])
+
+  async function start() {
+    setStarting(true)
+    setError("")
+    try {
+      setStatus(await read<Status>(path, post({ lookback_days: 7 })))
+    } catch (cause) {
+      setError(message(cause))
+    } finally {
+      setStarting(false)
+      setRefresh(value => value + 1)
+    }
+  }
+
+  return <>
+    <div className="setup-actions">
+      <button className="primary" onClick={start} disabled={!status || disconnected || starting || status.state === "running"}>
+        Collect news
+      </button>
+      {status?.brief_id && <a href={"/?" + new URLSearchParams({ desk: deskId, brief: status.brief_id })}>Open brief</a>}
+    </div>
+    <p role="status">{starting ? "Starting collection…" : status?.message}</p>
+    {disconnected && <p role="status">Could not read collection status. Reconnecting…</p>}
+    {error && <p role="alert">{error}</p>}
+  </>
 }
 
 export default function DeskSetup() {

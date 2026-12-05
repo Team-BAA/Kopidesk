@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
@@ -114,6 +114,17 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     assert brief.id == second_id and brief.quiet_day
     assert brief.stories == brief.talking_points == []
     assert brief.source_health[0].status == "down"
+
+
+def test_seven_day_feed_window(source, monkeypatch):
+    start = RUN_AT - timedelta(days=7)
+    feed = (FIXTURES / "ingestion.xml").read_bytes().replace(
+        b"Thu, 03 Dec 2026", b"Sat, 28 Nov 2026"
+    ).replace(b"Wed, 02 Dec 2026 16:14:59 GMT", b"Fri, 27 Nov 2026 16:14:59 GMT")
+    article = (FIXTURES / "ingestion.html").read_bytes()
+    monkeypatch.setattr(ingestion, "read_public", lambda url, **kw: feed if url.endswith("/rss") else article)
+    result = ingestion.fetch_source(source, RUN_AT, start)
+    assert [item.published_at for item in result.articles] == [start, RUN_AT - timedelta(minutes=75)]
 
 
 def test_feed_failure_is_recorded(source, monkeypatch):

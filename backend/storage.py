@@ -40,6 +40,11 @@ class BriefStore:
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     payload TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS news_collections (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    token TEXT NOT NULL, state TEXT NOT NULL, message TEXT NOT NULL,
+                    brief_id TEXT, heartbeat INTEGER NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS article_selections (
                     run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
                     payload TEXT NOT NULL
@@ -79,6 +84,10 @@ class BriefStore:
                     script TEXT NOT NULL,
                     wav BLOB NOT NULL,
                     duration REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS email_attempts (
+                    desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
+                    PRIMARY KEY (desk_id, kind, brief_id, recipient)
                 );
                 CREATE TABLE IF NOT EXISTS replacement_cards (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
@@ -296,8 +305,8 @@ class BriefStore:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
             current = Brief.model_validate_json(row[0]) if row else None
-            snapshot = brief.model_dump(mode="json", exclude={"audio"})
-            if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
+            snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses"})
+            if current is None or current.model_dump(mode="json", exclude={"audio", "quote_glosses"}) != snapshot:
                 raise ValueError("The stored brief changed. Reload it before recording.")
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.
@@ -332,6 +341,17 @@ class BriefStore:
         with closing(self._connect()) as db:
             row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
         return row[0] if row else None
+
+    def reserve_email(self, brief: Brief, recipient: str) -> bool:
+        with closing(self._connect()) as db, db:
+            row = db.execute("INSERT OR IGNORE INTO email_attempts VALUES (?, ?, ?, ?)",
+                             (brief.desk_id, brief.kind, brief.id, recipient))
+            return row.rowcount == 1
+
+    def release_email(self, brief: Brief, recipient: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM email_attempts WHERE desk_id=? AND kind=? AND brief_id=? AND recipient=?",
+                       (brief.desk_id, brief.kind, brief.id, recipient))
 
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:

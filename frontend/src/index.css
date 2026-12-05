@@ -111,3 +111,6 @@ footer { border: 0; }
 
 .desk-switch { max-width: 100%; }
 .desk-switch select { max-width: 100%; padding: .25rem .4rem; border: 1px solid var(--rule); }
+
+.quote-translation { margin-top: .4rem; font-size: .92em; }
+.quote-translation strong { display: block; }

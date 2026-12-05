@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from openai import OpenAIError
 from pydantic import StrictBool
 
-from backend import repair
+from backend import quote_glosses, repair
 from backend.claim_figures import figures
 from backend.models import Brief, Record, Story, claim_strength
 
@@ -22,7 +22,7 @@ class PlantSwitch(Record):
 
 
 def snapshot_id(normal: Brief) -> str:
-    payload = normal.model_dump_json(exclude={"audio"}).encode()
+    payload = normal.model_dump_json(exclude={"audio", "quote_glosses"}).encode()
     return "plant-" + hashlib.sha256(payload).hexdigest()
 
 
@@ -98,6 +98,7 @@ async def build_snapshot(normal: Brief, drafts: Brief) -> Brief:
         elif (correction.story_id, correction.before, correction.after) not in existing:
             demo.corrections.append(correction)
     demo.audio = {}
+    await quote_glosses.add_glosses(demo)
     return Brief.model_validate(demo.model_dump())
 
 

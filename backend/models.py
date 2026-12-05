@@ -269,6 +269,10 @@ class AudioFile(Record):
     duration_seconds: PositiveFloat
 
 
+type GlossLanguage = Literal["ms", "zh"]
+type QuoteGlosses = dict[GlossLanguage, dict[Text, Text]]
+
+
 class Brief(Record):
     id: Text
     desk_id: Text
@@ -286,6 +290,7 @@ class Brief(Record):
     coverage_footer: Text
     source_health: list[SourceHealth]
     audio: dict[AudioPreset, AudioFile]
+    quote_glosses: QuoteGlosses = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> Self:

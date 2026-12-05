@@ -79,7 +79,7 @@ def edition(tmp_path, monkeypatch):
         return reply
 
     monkeypatch.setattr(writer.Runner, "run", replay)
-    monkeypatch.setattr(ingestion, "fetch_source", lambda source, _: sources[source.id])
+    monkeypatch.setattr(ingestion, "fetch_source", lambda source, *_: sources[source.id])
     monkeypatch.setattr(selection, "select_articles", AsyncMock(return_value=selected))
     monkeypatch.setattr(daily_run, "uuid4", lambda: run.id)
     return desk, run, selected, copy, runner, store

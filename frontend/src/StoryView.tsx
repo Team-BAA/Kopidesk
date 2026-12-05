@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
-import { deskUrl, editionQuery, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { deskUrl, editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import QuoteTranslation from "./QuoteTranslation"
 import "./story-view.css"
 
 type Story = components["schemas"]["Story"]
@@ -22,10 +23,13 @@ function evidenceLabel(check: Citation, article: Article) {
   return "Unchecked"
 }
 
-function Passages({ sentences, language }: { sentences: Article["sentences"], language?: Article["language"] }) {
+function Passages({ sentences, language, glosses }: {
+  sentences: Article["sentences"], language?: Article["language"], glosses?: Brief["quote_glosses"],
+}) {
   return sentences.map(sentence => <figure key={sentence.number} className="source-passage">
     <figcaption>Sentence {sentence.number}</figcaption>
     <blockquote lang={language}>{sentence.text}</blockquote>
+    <QuoteTranslation glosses={glosses} language={language} original={sentence.text} />
   </figure>)
 }
 
@@ -119,7 +123,9 @@ function Timeline({ events }: { events: Events }) {
   </section>
 }
 
-function StoryEvidence({ story, events, endpoint }: { story: Story, events: Events, endpoint: string }) {
+function StoryEvidence({ story, events, endpoint, glosses }: {
+  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"],
+}) {
   const articles = new Map(story.articles.map(article => [article.id, article]))
   return <>
     <header>
@@ -139,7 +145,7 @@ function StoryEvidence({ story, events, endpoint }: { story: Story, events: Even
             <div className="evidence-byline"><a href={article.url}>{article.outlet}</a>
               <span>{evidenceLabel(check, article)}</span></div>
             <p className="source-meta">{languages[article.language]} · {readDepths[article.read_depth]}</p>
-            <Passages sentences={sentences} language={article.language} />
+            <Passages sentences={sentences} language={article.language} glosses={glosses} />
             {check.status !== "pending" && !sentences.length && <p>No sentence cited.</p>}
             {check.status !== "pending" && check.reason && <p className="evidence-reason">{check.reason}</p>}
           </div>
@@ -165,7 +171,7 @@ function StoryEvidence({ story, events, endpoint }: { story: Story, events: Even
       </li>)}</ul>
     </section>
     {events.length > 0 && <Timeline events={events} />}
-    <Questions endpoint={endpoint + "/questions" + editionQuery} articles={story.articles} />
+    <Questions endpoint={editionUrl(endpoint + "/questions", true)} articles={story.articles} />
   </>
 }
 
@@ -193,7 +199,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
 
   return <main className="story-view">
     <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId)}>Back to daily brief</a></div>
-    {brief && story ? <StoryEvidence story={story} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
+    {brief && story ? <StoryEvidence story={story} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}
     </>}

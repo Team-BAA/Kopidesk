@@ -238,6 +238,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collection Status */
+        get: operations["collection_status_desks__desk_id__collection_get"];
+        put?: never;
+        /** Start Collection */
+        post: operations["start_collection_desks__desk_id__collection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/drafts": {
         parameters: {
             query?: never;
@@ -400,6 +418,7 @@ export interface components {
             audio: {
                 [key: string]: components["schemas"]["AudioFile"];
             };
+            quote_glosses?: components["schemas"]["QuoteGlosses"];
         };
         /** @enum {string} */
         BriefKind: "normal" | "outage_test" | "planted_error_test";
@@ -417,6 +436,30 @@ export interface components {
             text: components["schemas"]["Text"];
             /** Evidence */
             evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
+        };
+        /** CollectionRequest */
+        CollectionRequest: {
+            /**
+             * Lookback Days
+             * @constant
+             */
+            lookback_days: 7;
+        };
+        /** CollectionStatus */
+        CollectionStatus: {
+            /**
+             * State
+             * @default idle
+             * @enum {string}
+             */
+            state: "idle" | "running" | "complete" | "failed";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Brief Id */
+            brief_id?: string | null;
         };
         /** Correction */
         Correction: {
@@ -565,6 +608,8 @@ export interface components {
             /** Published Stories */
             published_stories: number;
         };
+        /** @enum {string} */
+        GlossLanguage: "ms" | "zh";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -605,6 +650,11 @@ export interface components {
             signals: string[];
             /** Exclusions */
             exclusions: string[];
+        };
+        QuoteGlosses: {
+            [key: string]: {
+                [key: string]: components["schemas"]["Text"];
+            };
         };
         /** @enum {string} */
         ReadDepth: "full_text" | "summary_only" | "web_search";
@@ -866,6 +916,7 @@ export interface operations {
         parameters: {
             query?: {
                 edition?: "current" | "normal";
+                brief_id?: string | null;
             };
             header?: never;
             path: {
@@ -899,6 +950,7 @@ export interface operations {
         parameters: {
             query?: {
                 edition?: "current" | "normal";
+                brief_id?: string | null;
             };
             header?: never;
             path: {
@@ -933,6 +985,7 @@ export interface operations {
         parameters: {
             query?: {
                 edition?: "current" | "normal";
+                brief_id?: string | null;
             };
             header?: never;
             path: {
@@ -971,6 +1024,7 @@ export interface operations {
         parameters: {
             query?: {
                 edition?: "current" | "normal";
+                brief_id?: string | null;
             };
             header?: never;
             path: {
@@ -1268,6 +1322,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Desk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collection_status_desks__desk_id__collection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_collection_desks__desk_id__collection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
                 };
             };
             /** @description Validation Error */

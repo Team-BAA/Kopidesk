@@ -127,7 +127,7 @@ async def search_news(query: str, *, desk: Desk, since: datetime, until: datetim
 async def fill_gaps(desk: Desk, run: IngestionRun) -> None:
     groups = {source.source_id: source for source in run.sources}
     seen = {article_url(str(item.article.url)) for source in run.sources for item in source.articles}
-    since = run.run_at - timedelta(hours=24)
+    since = run.window_start or run.run_at - timedelta(hours=24)
     scope = nullcontext() if get_current_trace() else trace("Daily news run", group_id=run.id)
     with scope:
         for query in dict.fromkeys(desk.watchlist):

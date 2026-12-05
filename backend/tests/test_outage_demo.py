@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 from fastapi.testclient import TestClient
@@ -70,7 +71,11 @@ def test_prepare_runs_the_feed_off_in_isolation(tmp_path, monkeypatch):
         raise AssertionError("Disabled feed was contacted")
     monkeypatch.setattr(outage_demo.ingestion, "fetch_source", forbid)
     monkeypatch.setattr(outage_demo.daily_run, "uuid4", lambda: "isolated-run")
-    prepared = outage_demo.prepare(store, desk.id, source.id, normal.run_at)
+    since = normal.run_at - timedelta(days=7)
+    store.save_ingestion_run(outage_demo.ingestion.IngestionRun(
+        id=normal.id, desk_id=desk.id, run_at=normal.run_at, window_start=since, sources=[]
+    ))
+    prepared = outage_demo.prepare(store, desk.id, source.id, normal.run_at + timedelta(hours=1))
     assert prepared.kind == "outage_test" and prepared.stories == [] and prepared.audio == {}
     assert "Simulated outage (test)" in prepared.coverage_footer
     assert prepared.source_health[0].status == "down"
@@ -79,6 +84,8 @@ def test_prepare_runs_the_feed_off_in_isolation(tmp_path, monkeypatch):
     assert store.load_brief(desk.id, "isolated-run", "normal") is None
     assert outage_demo.prepare(store, desk.id, source.id, normal.run_at) == prepared
     search.assert_awaited_once()
+    assert search.await_args.kwargs["since"] == since
+    assert search.await_args.kwargs["until"] == normal.run_at
 
 
 def test_reset_during_outlet_search_discards_late_health(tmp_path, monkeypatch):

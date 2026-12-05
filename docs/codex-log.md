@@ -187,6 +187,18 @@ After checking, the daily run uses the saved article sentences for each matched 
 
 On the current pipeline a writer draft with pending citations keeps the previous timeline. The checking and repair integration in #27 should pass its final brief to this publication step. Offline replay covers both the pending and assessed paths.
 
+## Issue #51 · Email the stored brief
+
+Set `KOPIDESK_PUBLIC_URL` in the demo laptop’s local `.env` to the current public origin from #52. Use the same `KOPIDESK_DB` as the running app. Preview the current desk as a static HTML email with:
+
+```sh
+uv run --env-file .env python -m backend.brief_email sample-data-centres > brief-preview.html
+```
+
+For the phone demo, set `RESEND_API_KEY` to a key with sending access, `KOPIDESK_EMAIL_FROM` to a sender address on the domain verified in Resend, and `KOPIDESK_EMAIL_TO` to the demo recipient in the local `.env`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
+
+A successful submission prints the Resend email ID. Open the received message on the phone to verify delivery. The local send record suppresses duplicate submissions for the same edition and recipient. If Resend rejects the credentials or sender, fix the configuration and retry. If the result is uncertain, check the email logs in Resend before taking further action.
+
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.
@@ -255,3 +267,15 @@ selection, original numbered sentences, retries, fallback and SQLite reload.
 The data centre desk remains the main presentation. The header offers a desk switch once two desks have stored normal briefs. The reader opens the designated demo desk first, then falls back to the first stored desk with a normal edition. Switching desks opens its most recent normal edition without resetting a presenter's outage or planted-error test. Story links and the return link preserve that choice.
 
 The setup agent researched a separate Southeast Asian e-commerce marketplace desk for the closing beat. Its live [source scorecard](demo/sea-ecommerce/scorecard.json) records each candidate, feed address, freshness, relevance and recommendation. Alex approved Lowyat.NET. The [presenter instructions](demo/sea-ecommerce/README.md) load the checked edition and its three saved recordings into the same working database as the primary desk.
+
+## Issue #61 · English translations for source quotes
+
+A completed run translates cited Malay and Chinese sentences with `gpt-6.1-terra` after the verdicts and deterministic checks. The claim view and Corrections show **English translation** below the original. A sentence shared by several citations uses one stored translation. If translation is unavailable, the original evidence is still published.
+
+For the frozen normal Data Centres brief from #54, set `KOPIDESK_DB` to the working copy on the presentation laptop and run this from the repository root with OpenAI access before going offline:
+
+```sh
+uv run --env-file .env python -m backend.quote_glosses 26554a8a-14c1-481b-b052-f68489975116 4dff939c-cd29-4ae2-afce-94451b64526a
+```
+
+The command fills missing translations for that edition. It can be repeated after a provider interruption. To update another stored edition, supply its desk and brief IDs and, for a demo snapshot, `--kind outage_test` or `--kind planted_error_test`. An edition with only English citations requires zero translation calls. Include the updated frontend in the presentation bundle to display the translations.

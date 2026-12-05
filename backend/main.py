@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
 from backend.models import Brief, DeskSummary, SourceHealth, Story
+from backend.news_collection import router as collection_router
 from backend.outage_demo import router as outage_router
 from backend.planted_error import router as planted_error_router
 from backend.replacements import router as replacement_router
@@ -35,9 +36,16 @@ def list_readable_desks(request: Request) -> list[DeskSummary]:
     return request.app.state.brief_store.desks_with_briefs()
 
 
-def current_brief(desk_id: str, request: Request, edition: Literal["current", "normal"] = "current") -> Brief:
+def current_brief(
+    desk_id: str, request: Request, edition: Literal["current", "normal"] = "current", brief_id: str | None = None
+) -> Brief:
     store = request.app.state.brief_store
-    brief = store.latest_brief(desk_id) if edition == "normal" else store.current_brief(desk_id)
+    if brief_id:
+        brief = store.load_brief(desk_id, brief_id)
+    elif edition == "normal":
+        brief = store.latest_brief(desk_id)
+    else:
+        brief = store.current_brief(desk_id)
     if brief is None:
         raise HTTPException(status_code=404, detail="No current brief for this desk")
     return brief
@@ -81,6 +89,7 @@ def read_audio(digest: str, request: Request) -> Response:
 app.include_router(outage_router)
 app.include_router(replacement_router)
 app.include_router(approval_router)
+app.include_router(collection_router)
 app.include_router(desk_router)
 app.include_router(planted_error_router)
 

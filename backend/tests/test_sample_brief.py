@@ -109,3 +109,8 @@ def test_reader_lists_desks_with_normal_briefs_and_can_bypass_active_demo(tmp_pa
         url = f"/desks/{desk.id}/brief"
         assert client.get(url, params={"edition": "normal"}).json() == normal.model_dump(mode="json")
         assert client.get(url).json()["kind"] == "outage_test"
+
+def test_older_brief_has_no_translations():
+    data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
+    del data["quote_glosses"]
+    assert Brief.model_validate(data).quote_glosses == {}
