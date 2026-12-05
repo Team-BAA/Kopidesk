@@ -40,6 +40,11 @@ class BriefStore:
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     payload TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS news_collections (
+                    desk_id TEXT PRIMARY KEY REFERENCES desks(id),
+                    token TEXT NOT NULL, state TEXT NOT NULL, message TEXT NOT NULL,
+                    brief_id TEXT, heartbeat INTEGER NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS article_selections (
                     run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
                     payload TEXT NOT NULL
