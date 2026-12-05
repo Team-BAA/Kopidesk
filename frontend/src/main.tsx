@@ -24,7 +24,7 @@ function BriefPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-10 sm:px-10 sm:py-16">
       <header className="border-y border-stone-400 py-4">
-        <p className="text-sm font-semibold text-teal-800">Industry Desk</p>
+        <p className="text-sm font-semibold text-teal-800">KopiDesk</p>
         <h1 className="mt-2 font-serif text-4xl leading-tight">{brief?.desk_name ?? "Daily brief"}</h1>
         {brief && <p className="mt-3 text-sm text-stone-600">
           <time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
