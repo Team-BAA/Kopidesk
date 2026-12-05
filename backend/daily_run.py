@@ -58,7 +58,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
             exc.add_note(f"Brief publication failed. Evidence and thread matches are saved under run {run.id}.")
             raise
         if brief.stories and anchor_audio.has_checked_content(brief):
-            for preset in ("anchor", "exec60"):
+            for preset in anchor_audio.AUDIO_PRESETS:
                 await anchor_audio.generate_audio(store, brief, preset)
 
     asyncio.run(process_stories())

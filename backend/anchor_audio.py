@@ -13,7 +13,7 @@ from agents import Agent, Runner
 from openai import AsyncOpenAI
 
 from backend.ingestion import numbered_sentences
-from backend.models import AudioFile, Brief, Evidence, Record, Story
+from backend.models import AudioFile, AudioPreset, Brief, Evidence, Record, Story
 from backend.storage import BriefStore, database_path
 
 NOTICE = "You’re listening to KopiDesk. This voice is AI-generated."
@@ -21,7 +21,11 @@ DELIVERY = "Read exactly as written. Use a measured, authoritative news-anchor v
 # UTF-8 byte length conservatively bounds text tokens, including for non-Latin scripts.
 MAX_TEXT_BYTES = 1800
 Transition = Literal["", "Next.", "Turning to our next story.", "Also in this edition."]
-Preset = Literal["anchor", "exec60"]
+AUDIO_PRESETS: tuple[AudioPreset, ...] = ("anchor", "exec60", "podcast")
+Speaker = Literal["anchor", "host", "analyst"]
+PODCAST_NOTICE = "You’re listening to KopiDesk. Both voices are AI-generated."
+PODCAST_HOST = "Read exactly as written. Ask in a warm, curious conversational voice."
+PODCAST_ANALYST = "Read exactly as written. Explain in a calm, conversational analyst voice."
 EXEC_DELIVERY = "Read exactly as written. Use a brisk executive-news delivery, with clear figures and short pauses."
 # Ignore digits embedded in names like JHB1 while recognising amounts such as RM89.
 FIGURE = re.compile(r"(?<!\w)(?:(?:RM|MYR|USD|SGD|AUD)\s*)?\d+(?:[.,]\d+)*(?:[kMGT]?Wh?|[kMGT]B)?(?!\w)")
@@ -39,7 +43,7 @@ class AnchorPlan(Record):
 
 
 class Segment(Record):
-    speaker: Literal["anchor"] = "anchor"
+    speaker: Speaker = "anchor"
     text: str
 
 
@@ -55,7 +59,7 @@ def punctuate(text: str) -> str:
     return text if text.endswith((".", "!", "?", "。", "！", "？", "”", "’", '"')) else text + "."
 
 
-def split_for_speech(text: str) -> list[Segment]:
+def split_for_speech(text: str, speaker: Speaker = "anchor") -> list[Segment]:
     chunks = []
     current = ""
     for sentence in numbered_sentences(text):
@@ -63,12 +67,12 @@ def split_for_speech(text: str) -> list[Segment]:
             raise ValueError("An anchor sentence exceeds the speech request limit.")
         combined = f"{current} {sentence.text}".strip()
         if len(combined.encode()) > MAX_TEXT_BYTES:
-            chunks.append(Segment(text=current))
+            chunks.append(Segment(speaker=speaker, text=current))
             current = sentence.text
         else:
             current = combined
     if current:
-        chunks.append(Segment(text=current))
+        chunks.append(Segment(speaker=speaker, text=current))
     return chunks
 
 
@@ -103,8 +107,29 @@ def executive_segments(stories: list[Story], plan: AnchorPlan, narration: list[t
                                     for segment in split_for_speech(" ".join(lines)))]
 
 
-async def anchor_script(brief: Brief, preset: Preset = "anchor") -> list[Segment]:
+def podcast_segments(stories: list[Story], plan: AnchorPlan, narration: list[tuple[str, str]]) -> list[Segment]:
+    segments = [Segment(speaker="host", text=PODCAST_NOTICE)]
+    for index, (story, cue, (role, why)) in enumerate(zip(stories, plan.stories, narration, strict=True)):
+        if story.disagreements:
+            question = "Where do the sources differ, and why does that matter?"
+        elif story.label == "unconfirmed":
+            question = "What does the brief say so far?"
+        else:
+            question = f"What does that mean for {role} readers?"
+        intro = [cue.transition if index else "", story.label.capitalize() + ".",
+                 punctuate(story.headline.text), question]
+        segments.extend(split_for_speech(" ".join(filter(None, intro)), "host"))
+        answer = [punctuate(story.summary[i].text) for i in cue.summary_indices]
+        answer.extend(punctuate(item.description) for item in story.disagreements)
+        answer.extend(["Analysis.", punctuate(why)])
+        segments.extend(split_for_speech(" ".join(answer), "analyst"))
+    return segments
+
+
+async def anchor_script(brief: Brief, preset: AudioPreset = "anchor") -> list[Segment]:
     if not brief.stories:
+        if preset == "podcast":
+            return [Segment(speaker="host", text=PODCAST_NOTICE + " There are no stories in this edition.")]
         return [Segment(text=NOTICE + " There are no stories in this edition.")]
     # The agent selects stored lines. It cannot introduce narration that alters a fact.
     selected = brief.stories[:3] if preset == "exec60" else brief.stories
@@ -118,13 +143,15 @@ async def anchor_script(brief: Brief, preset: Preset = "anchor") -> list[Segment
         "id": s.id, "headline": s.headline.text, "label": s.label,
         "summary": [line.text for line in s.summary], "why": why, "role": role,
     } for s, (role, why) in zip(selected, narration, strict=True)]
-    style = (
-        "Plan a numbers-first executive bulletin of about 60 seconds. Choose the summary lines "
-        "with the most decision-relevant figures and necessary qualifiers. No small talk."
-        if preset == "exec60" else
-        "Plan a two-to-three-minute news bulletin at a measured pace (roughly 250–360 words "
-        "when the edition supports it). Use only the listed neutral transitions."
-    )
+    style = {
+        "exec60": "Plan a numbers-first executive bulletin of about 60 seconds. Choose the summary lines "
+                  "with the most decision-relevant figures and necessary qualifiers. No small talk.",
+        "anchor": "Plan a two-to-three-minute news bulletin at a measured pace (roughly 250–360 words "
+                  "when the edition supports it). Use only the listed neutral transitions.",
+        "podcast": "Plan a short two-host conversation. The host introduces each headline and asks about "
+                   "its implications. Choose the summary lines the analyst needs to explain the story. "
+                   "Use a short neutral transition only between stories.",
+    }[preset]
     agent = Agent(
         name=f"KopiDesk script: {preset}", model="gpt-6.1-terra", output_type=AnchorPlan,
         instructions=style + (
@@ -145,6 +172,8 @@ async def anchor_script(brief: Brief, preset: Preset = "anchor") -> list[Segment
             raise ValueError("The anchor script refers to invalid summary lines.")
     if preset == "exec60":
         return executive_segments(selected, plan, narration)
+    if preset == "podcast":
+        return podcast_segments(selected, plan, narration)
     segments = [Segment(text=NOTICE)]
     for story, cue, (role, why) in zip(selected, plan.stories, narration, strict=True):
         indices = cue.summary_indices
@@ -155,15 +184,20 @@ async def anchor_script(brief: Brief, preset: Preset = "anchor") -> list[Segment
     return segments
 
 
-async def synthesize(segments: list[Segment], preset: Preset = "anchor") -> tuple[bytes, float]:
+async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor") -> tuple[bytes, float]:
     pcm = BytesIO()
     audio_format = None
+    profiles = {
+        "host": ("marin", PODCAST_HOST, 1.0),
+        "analyst": ("cedar", PODCAST_ANALYST, 1.0),
+        "anchor": ("cedar", EXEC_DELIVERY, 1.15) if preset == "exec60" else ("cedar", DELIVERY, 0.95),
+    }
     async with AsyncOpenAI() as client:
         for segment in segments:
+            voice, instructions, speed = profiles[segment.speaker]
             reply = await client.audio.speech.create(
-                input=segment.text, model="gpt-4o-mini-tts", voice="cedar",
-                instructions=EXEC_DELIVERY if preset == "exec60" else DELIVERY,
-                speed=1.15 if preset == "exec60" else 0.95, response_format="wav",
+                input=segment.text, model="gpt-4o-mini-tts", voice=voice,
+                instructions=instructions, speed=speed, response_format="wav",
             )
             with wave.open(BytesIO(reply.content), "rb") as clip:
                 fmt = (clip.getnchannels(), clip.getsampwidth(), clip.getframerate())
@@ -200,7 +234,7 @@ def has_checked_content(brief: Brief) -> bool:
     return True
 
 
-async def generate_audio(store: BriefStore, brief: Brief, preset: Preset) -> AudioFile:
+async def generate_audio(store: BriefStore, brief: Brief, preset: AudioPreset) -> AudioFile:
     if not has_checked_content(brief):
         raise ValueError("Anchor audio requires checked support for the published claims.")
     existing = store.attach_audio(brief, preset)
@@ -221,7 +255,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("desk_id")
     parser.add_argument("brief_id")
-    parser.add_argument("--preset", choices=["anchor", "exec60"], default="anchor")
+    parser.add_argument("--preset", choices=AUDIO_PRESETS, default="anchor")
     parser.add_argument("--kind", choices=["normal", "outage_test", "planted_error_test"], default="normal")
     args = parser.parse_args(argv)
     store = BriefStore(database_path())

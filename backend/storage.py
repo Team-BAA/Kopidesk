@@ -9,10 +9,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import AudioFile, Brief, BriefKind, Desk, Thread
+from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, Thread
 
 if TYPE_CHECKING:
-    from backend.anchor_audio import Preset, Recording
+    from backend.anchor_audio import Recording
     from backend.ingestion import IngestionRun
     from backend.selection import ArticleSelection
     from backend.thread_matching import RunMatches, StoryMatch
@@ -242,7 +242,7 @@ class BriefStore:
     def attach_anchor(self, brief: Brief, recording: "Recording | None" = None) -> AudioFile | None:
         return self.attach_audio(brief, "anchor", recording)
 
-    def attach_audio(self, brief: Brief, preset: "Preset", recording: "Recording | None" = None) -> AudioFile | None:
+    def attach_audio(self, brief: Brief, preset: AudioPreset, recording: "Recording | None" = None) -> AudioFile | None:
         """Reuse or publish a complete recording, preserving concurrent changes to other presets."""
         key = (brief.desk_id, brief.kind, brief.id)
         with closing(self._connect()) as db, db:
