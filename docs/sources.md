@@ -32,3 +32,8 @@ Candidate news sources for data centre coverage (Malaysia / APAC / global), with
 | W.Media 中文 | https://w.media/zh/ | zh | APAC/Greater China | Trade | — | UNVERIFIED (zh pages exist e.g. /zh/tag/johor; nav is English) | Crawl4AI on /zh/ listings | Check whether article bodies are actually Chinese or translated. |
 | 机房360 (Jifang360) | https://www.jifang360.com | zh-Hans | Mainland China | Trade | — | UNVERIFIED | Crawl4AI -> trafilatura (zh) | Mainland DC specialist; check ICP/geo blocking from your server region. |
 | 中国IDC圈 (IDCquan) | https://www.idcquan.com | zh-Hans | Mainland China | Trade | — | UNVERIFIED | Crawl4AI -> trafilatura (zh) | Mainland DC specialist; check geo-blocking and robots.txt. |
+
+## Pinned stories
+
+- Johor, 13 August 2026. STT GDC announced up to US$1.37 billion in green financing for its Johor campus. Track when funded phases open so the Johor sales team can update its view of competing capacity. [STT GDC announcement](https://www.sttgdc.com/newsroom/stt-gdc-deepens-malaysia-commitment-up-to-usd-1.37-billion-green-financing-stt-johor-campus)
+- Victoria, 9 November 2026. AirTrunk said its proposed Mickleham campus would need planning and environmental approvals. Track those decisions to judge when a competing site could serve customers in northern Melbourne. [AirTrunk project update](https://airtrunk.com/airtrunk-advances-plans-for-proposed-mickleham-data-centre/)
