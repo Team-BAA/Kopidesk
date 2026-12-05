@@ -90,3 +90,9 @@ none of their URLs match the search tool's sources, the run now records the
 failure under `search_errors` for that item. Offline tests exercised both sides
 of the time window, feed precedence, SQLite reload, continuation after an
 incomplete search, and the single-call limit on the SDK request itself.
+
+## Issue #37 · Match stories to threads
+
+After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
+
+For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.
