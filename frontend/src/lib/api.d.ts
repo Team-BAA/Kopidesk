@@ -1,5 +1,22 @@
 // Generated from FastAPI by npm run types:generate. Do not edit.
 export interface paths {
+    "/desks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Readable Desks */
+        get: operations["list_readable_desks_desks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/brief": {
         parameters: {
             query?: never;
@@ -517,6 +534,11 @@ export interface components {
             /** @default trafilatura */
             article_extractor: components["schemas"]["ArticleExtractor"];
         };
+        /** DeskSummary */
+        DeskSummary: {
+            id: components["schemas"]["Text"];
+            name: components["schemas"]["Text"];
+        };
         /** Disagreement */
         Disagreement: {
             /** Article Ids */
@@ -870,9 +892,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_readable_desks_desks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskSummary"][];
+                };
+            };
+        };
+    };
     read_brief_desks__desk_id__brief_get: {
         parameters: {
             query?: {
+                edition?: "current" | "normal";
                 brief_id?: string | null;
             };
             header?: never;
@@ -906,6 +949,7 @@ export interface operations {
     read_story_desks__desk_id__stories__story_id__get: {
         parameters: {
             query?: {
+                edition?: "current" | "normal";
                 brief_id?: string | null;
             };
             header?: never;
@@ -940,6 +984,7 @@ export interface operations {
     ask_story_desks__desk_id__stories__story_id__questions_post: {
         parameters: {
             query?: {
+                edition?: "current" | "normal";
                 brief_id?: string | null;
             };
             header?: never;
@@ -978,6 +1023,7 @@ export interface operations {
     read_source_health_desks__desk_id__source_health_get: {
         parameters: {
             query?: {
+                edition?: "current" | "normal";
                 brief_id?: string | null;
             };
             header?: never;

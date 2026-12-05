@@ -59,7 +59,7 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
       if (!r.ok && r.status !== 404) throw new Error()
       const next = r.ok ? await r.json() as Review : null
       if (!controller.signal.aborted && version === revision.current) {
-        setReview(next)
+        setReview(brief.kind === "normal" && next?.scope !== "normal:" + brief.id ? null : next)
         setLoadingError(false)
       }
     }

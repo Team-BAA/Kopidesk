@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
-import { editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { deskUrl, getCurrentBrief, pinnedTimeline, type Brief, type ReadableDesk } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import SourceHealthPanel from "./SourceHealthPanel"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
-const deskId = new URLSearchParams(location.search).get("desk") || "sample-data-centres"
+const requestedDesk = new URLSearchParams(location.search).get("desk")
+const sampleDesk = "sample-data-centres"
 
 type Story = Brief["stories"][number]
 const roles = ["executive", "finance", "sales"] as const
@@ -19,8 +20,8 @@ const dateFormat = new Intl.DateTimeFormat("en-MY", {
 })
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
-function StoryCard({ story, role, eventCount }: { story: Story, role: Role, eventCount: number }) {
-  const storyUrl = editionUrl(`/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`)
+function StoryCard({ deskId, story, role, eventCount }: { deskId: string, story: Story, role: Role, eventCount: number }) {
+  const storyUrl = `${deskUrl(deskId)}&story=${encodeURIComponent(story.id)}`
   return <article className="story">
     <div className="story-meta">
       <strong className={story.label === "unconfirmed" ? "warning" : ""}>{titleCase(story.label)}</strong>
@@ -47,7 +48,7 @@ function StoryCard({ story, role, eventCount }: { story: Story, role: Role, even
   </article>
 }
 
-function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief: Brief) => void }) {
+function Edition({ brief, desks, onBriefChange }: { brief: Brief, desks: ReadableDesk[], onBriefChange: (brief: Brief) => void }) {
   const healthPanel = useRef<HTMLDetailsElement>(null)
   const [healthOpen, setHealthOpen] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -81,7 +82,7 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     async function refresh() {
       try {
         if (!document.hidden) {
-          const nextBrief = await getCurrentBrief(deskId, controller.signal)
+          const nextBrief = await getCurrentBrief(brief.desk_id, controller.signal)
           if (controller.signal.aborted) return
           onBriefChange(nextBrief)
           setRefreshFailed(false)
@@ -97,14 +98,19 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [healthOpen, onBriefChange])
+  }, [healthOpen, onBriefChange, brief.desk_id])
   const firstStory = brief.stories[0]
   const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
   const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
   const funnel = brief.funnel
   return <>
     <header>
-      <div className="mast"><b>KopiDesk</b><span>Daily brief</span>{setupEnabled && <a href="/setup">Desk setup</a>}</div>
+      <div className="mast"><b>KopiDesk</b><span>Daily brief</span>
+        {desks.length > 1 && <label className="desk-switch">Desk <select value={brief.desk_id}
+          onChange={event => location.assign(deskUrl(event.target.value, true))}>
+          {desks.map(desk => <option key={desk.id} value={desk.id}>{desk.name}</option>)}
+        </select></label>}
+        {setupEnabled && <a href="/setup">Desk setup</a>}</div>
       <h1>{brief.desk_name}</h1>
       <div className="tools">
         <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
@@ -120,7 +126,7 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
     {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
-    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role}
+    {brief.stories.map(story => <StoryCard key={story.id} deskId={brief.desk_id} story={story} role={role}
       eventCount={pinnedTimeline(brief, story).length} />)}
     <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
       <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
@@ -142,23 +148,36 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
 }
 
 function BriefPage() {
+  const [desks, setDesks] = useState<ReadableDesk[] | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    async function loadDesks() {
+      const r = await fetch("/desks", { signal: controller.signal })
+      if (!r.ok) throw new Error()
+      setDesks(await r.json() as ReadableDesk[])
+    }
+    loadDesks().catch(() => { if (!controller.signal.aborted) setDesks([]) })
+    return () => controller.abort()
+  }, [])
+  const deskId = requestedDesk || (desks && (desks[0]?.id || sampleDesk))
   const [brief, setBrief] = useState<Brief | null>(null)
   const [error, setError] = useState("")
   useEffect(() => {
+    if (!deskId) return
     const controller = new AbortController()
     getCurrentBrief(deskId, controller.signal).then(setBrief).catch((cause: Error) => {
       if (!controller.signal.aborted) setError(cause.message)
     })
     return () => controller.abort()
-  }, [])
-  return <main>{brief ? <Edition brief={brief} onBriefChange={setBrief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
+  }, [deskId])
+  return <main>{brief ? <Edition desks={desks ?? []} brief={brief} onBriefChange={setBrief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
     {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored brief…</p>}</>}</main>
 }
 
 function App() {
   if (setupEnabled && location.pathname.replace(/\/$/, "") === "/setup") return <DeskSetup />
   const storyId = new URLSearchParams(location.search).get("story")
-  if (location.pathname === "/" && storyId) return <StoryView deskId={deskId} storyId={storyId} />
+  if (location.pathname === "/" && storyId) return <StoryView deskId={requestedDesk || sampleDesk} storyId={storyId} />
   return <BriefPage />
 }
 

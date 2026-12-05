@@ -109,5 +109,8 @@ footer { border: 0; }
 #source-health button { border: 1px solid #757976; padding: .35rem .7rem; margin: .6rem .6rem .3rem 0; cursor: pointer; }
 #source-health button:disabled { opacity: .55; cursor: default; }
 
+.desk-switch { max-width: 100%; }
+.desk-switch select { max-width: 100%; padding: .25rem .4rem; border: 1px solid var(--rule); }
+
 .quote-translation { margin-top: .4rem; font-size: .92em; }
 .quote-translation strong { display: block; }

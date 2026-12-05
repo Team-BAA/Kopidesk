@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, SourceHealth, Thread
+from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, DeskSummary, SourceHealth, Thread
 
 if TYPE_CHECKING:
     from backend.anchor_audio import Recording
@@ -131,6 +131,15 @@ class BriefStore:
                 INSERT INTO desks(id, payload) VALUES (?, ?)
                 ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
             """, (desk.id, payload))
+
+    def desks_with_briefs(self) -> list[DeskSummary]:
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT d.id, json_extract(d.payload, '$.name') AS name FROM desks d
+                WHERE EXISTS (SELECT 1 FROM briefs b WHERE b.desk_id=d.id AND b.kind='normal')
+                ORDER BY (SELECT bk.rowid FROM demo_desk_backups bk WHERE bk.desk_id=d.id) DESC, d.rowid
+            """)
+            return [DeskSummary(id=desk_id, name=name) for desk_id, name in rows]
 
     def load_desk(self, desk_id: str) -> Desk | None:
         with closing(self._connect()) as db:

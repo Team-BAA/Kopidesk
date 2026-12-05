@@ -262,6 +262,12 @@ Bryan requested this stretch issue directly. A Chromium fixture loaded a
 separate script to render its article text. Offline tests cover extraction
 selection, original numbered sentences, retries, fallback and SQLite reload.
 
+## Issue #17 · Optional second desk
+
+The data centre desk remains the main presentation. The header offers a desk switch once two desks have stored normal briefs. The reader opens the designated demo desk first, then falls back to the first stored desk with a normal edition. Switching desks opens its most recent normal edition without resetting a presenter's outage or planted-error test. Story links and the return link preserve that choice.
+
+The setup agent researched a separate Southeast Asian e-commerce marketplace desk for the closing beat. Its live [source scorecard](demo/sea-ecommerce/scorecard.json) records each candidate, feed address, freshness, relevance and recommendation. Alex approved Lowyat.NET. The [presenter instructions](demo/sea-ecommerce/README.md) load the checked edition and its three saved recordings into the same working database as the primary desk.
+
 ## Issue #61 · English translations for source quotes
 
 A completed run translates cited Malay and Chinese sentences with `gpt-6.1-terra` after the verdicts and deterministic checks. The claim view and Corrections show **English translation** below the original. A sentence shared by several citations uses one stored translation. If translation is unavailable, the original evidence is still published.

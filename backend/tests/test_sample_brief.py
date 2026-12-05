@@ -86,6 +86,30 @@ def test_pinned_event_counts_are_in_the_saved_sample_and_old_briefs_still_load(t
     assert all(s.timeline_event_count is None for s in Brief.model_validate(legacy).stories)
 
 
+def test_reader_lists_desks_with_normal_briefs_and_can_bypass_active_demo(tmp_path, monkeypatch):
+    monkeypatch.setenv("KOPIDESK_DB", str(tmp_path / "brief.db"))
+    with TestClient(app) as client:
+        store = app.state.brief_store
+        normal = load_sample(store)
+        desk = store.load_desk(normal.desk_id)
+        other = desk.model_copy(update={"id": "regional-commerce", "name": "Regional commerce"})
+        store.save_desk(other)
+        demo = normal.model_copy(update={"kind": "outage_test"})
+        store.save_brief(demo)
+        store.select_demo_brief(desk.id, demo.kind, demo.id)
+        store.save_brief(demo.model_copy(update={"desk_id": other.id}))
+        assert client.get("/desks").json() == [{"id": desk.id, "name": desk.name}]
+        store.save_brief(normal.model_copy(update={"desk_id": other.id, "desk_name": other.name}))
+        assert {d["id"] for d in client.get("/desks").json()} == {desk.id, other.id}
+        # The explicitly saved demo desk opens first, even when it was added later.
+        saved = other.model_copy(update={"id": "featured", "name": "Featured", "status": "approved"})
+        store.approve_desk(saved, demo_backup=True)
+        store.save_brief(normal.model_copy(update={"desk_id": saved.id, "desk_name": saved.name}))
+        assert client.get("/desks").json()[0]["id"] == saved.id
+        url = f"/desks/{desk.id}/brief"
+        assert client.get(url, params={"edition": "normal"}).json() == normal.model_dump(mode="json")
+        assert client.get(url).json()["kind"] == "outage_test"
+
 def test_older_brief_has_no_translations():
     data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))["brief"]
     del data["quote_glosses"]
