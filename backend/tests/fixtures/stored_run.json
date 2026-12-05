@@ -1,0 +1,268 @@
+{
+  "desk": {
+    "id": "south",
+    "name": "Southern Data Centre Desk",
+    "industry": "Data centres",
+    "company_lens": "Fictional Johor operator",
+    "regions": [
+      "Johor"
+    ],
+    "languages": [
+      "en",
+      "ms"
+    ],
+    "roles": [
+      "executive",
+      "finance",
+      "sales"
+    ],
+    "sources": [
+      {
+        "id": "operator",
+        "name": "Operator newsroom",
+        "url": "https://operator.example/feed",
+        "language": "ms",
+        "source_type": "primary"
+      },
+      {
+        "id": "wire",
+        "name": "Trade wire",
+        "url": "https://wire.example/feed",
+        "language": "en",
+        "source_type": "trade"
+      }
+    ],
+    "watchlist": [
+      "Johor campus"
+    ],
+    "signals": [
+      "Capacity additions"
+    ],
+    "exclusions": [
+      "Sponsored announcements"
+    ],
+    "pinned_thread_ids": [
+      "campus"
+    ]
+  },
+  "brief": {
+    "id": "dec-05",
+    "desk_id": "south",
+    "desk_name": "Southern Data Centre Desk",
+    "kind": "normal",
+    "run_at": "2026-12-05T08:00:00+08:00",
+    "funnel": {
+      "articles": 3,
+      "sources": 2,
+      "languages": 2,
+      "grouped_stories": 2,
+      "published_stories": 1
+    },
+    "stories": [
+      {
+        "id": "expansion",
+        "headline": {
+          "text": "Operator plans 20 MW in Johor",
+          "claim_ids": [
+            "capacity"
+          ]
+        },
+        "summary": [
+          {
+            "text": "The announcement gives the planned capacity as 20 MW.",
+            "claim_ids": [
+              "capacity"
+            ]
+          }
+        ],
+        "label": "confirmed",
+        "status": "updated",
+        "updated_since": "2026-12-01",
+        "why_it_matters": {
+          "executive": "Watch the Johor build-out.",
+          "finance": "Review the capacity assumptions.",
+          "sales": "Ask customers about timing."
+        },
+        "articles": [
+          {
+            "id": "release",
+            "source_id": "operator",
+            "outlet": "Operator newsroom",
+            "url": "https://operator.example/campus",
+            "language": "ms",
+            "source_type": "primary",
+            "read_depth": "full_text",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "Kampus itu terletak di Johor."
+              },
+              {
+                "number": 2,
+                "text": "Kapasiti yang dirancang ialah 20 MW."
+              }
+            ]
+          },
+          {
+            "id": "report",
+            "source_id": "wire",
+            "outlet": "Trade wire",
+            "url": "https://wire.example/campus",
+            "language": "en",
+            "source_type": "trade",
+            "read_depth": "summary_only",
+            "sentences": [
+              {
+                "number": 1,
+                "text": "The campus could grow to 30 MW."
+              }
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "capacity",
+            "text": "The operator announced 20 MW.",
+            "evidence": [
+              {
+                "article_id": "release",
+                "verdict": "supported",
+                "sentence_numbers": [
+                  2
+                ],
+                "quote_check_passed": true,
+                "number_check_passed": true
+              }
+            ]
+          }
+        ],
+        "checked_claim_count": 1,
+        "disagreements": [
+          {
+            "article_ids": [
+              "release",
+              "report"
+            ],
+            "description": "The trade estimate differs from the operator's planned capacity."
+          }
+        ],
+        "draft": {
+          "headline": "Operator plans 30 MW in Johor",
+          "summary": [
+            "The operator announced 30 MW.",
+            "Construction starts tomorrow."
+          ],
+          "claims": [
+            {
+              "text": "The operator announced 30 MW.",
+              "article_ids": [
+                "release"
+              ]
+            },
+            {
+              "text": "Construction starts tomorrow.",
+              "article_ids": [
+                "release"
+              ]
+            }
+          ]
+        },
+        "thread_id": "campus"
+      }
+    ],
+    "threads": [
+      {
+        "id": "campus",
+        "title": "Johor campus",
+        "story_ids": [
+          "site-chosen",
+          "expansion"
+        ],
+        "events": [
+          {
+            "date": "2026-12-01",
+            "text": "Operator named Johor as its site.",
+            "source_url": "https://operator.example/site"
+          }
+        ]
+      }
+    ],
+    "corrections": [
+      {
+        "story_id": "expansion",
+        "before": "The operator announced 30 MW.",
+        "after": "The operator announced 20 MW.",
+        "evidence": [
+          {
+            "article_id": "release",
+            "verdict": "contradicted",
+            "sentence_numbers": [
+              2
+            ],
+            "reason": "The release gives 20 MW."
+          }
+        ]
+      },
+      {
+        "story_id": "expansion",
+        "before": "Construction starts tomorrow.",
+        "after": null,
+        "evidence": [
+          {
+            "article_id": "release",
+            "verdict": "not_in_source",
+            "sentence_numbers": [],
+            "reason": "No start date was announced."
+          }
+        ]
+      }
+    ],
+    "left_out": [
+      {
+        "title": "Product showcase",
+        "reason": "Sponsored content"
+      }
+    ],
+    "talking_points": [
+      "Discuss whether to revisit the capacity forecast."
+    ],
+    "quiet_day": false,
+    "coverage_footer": "Both monitored outlets were reachable. One article was available only as a summary.",
+    "source_health": [
+      {
+        "source_id": "operator",
+        "outlet": "Operator newsroom",
+        "status": "ok",
+        "last_fetch": "2026-12-05T07:55:00+08:00",
+        "track_record": {
+          "fetched": 1,
+          "kept": 1,
+          "passed_checking": 1,
+          "used": 1,
+          "failures": 0
+        }
+      },
+      {
+        "source_id": "wire",
+        "outlet": "Trade wire",
+        "status": "degraded",
+        "last_fetch": "2026-12-05T07:56:00+08:00",
+        "fallback": "feed summary",
+        "reason": "Full article unavailable",
+        "track_record": {
+          "fetched": 2,
+          "kept": 1,
+          "passed_checking": 0,
+          "used": 1,
+          "failures": 1
+        }
+      }
+    ],
+    "audio": {
+      "anchor": {
+        "file": "audio/south/dec-05/anchor.wav",
+        "duration_seconds": 43.5
+      }
+    }
+  }
+}
