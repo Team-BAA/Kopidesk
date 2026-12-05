@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
+import BriefLanguage, { storyWording, useBriefLanguage, type Language } from "./BriefLanguage"
 import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
 import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
@@ -19,27 +20,28 @@ const dateFormat = new Intl.DateTimeFormat("en-MY", {
 })
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
-function StoryCard({ story, role, eventCount }: { story: Story, role: Role, eventCount: number }) {
-  const storyUrl = `/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`
+function StoryCard({ story, role, eventCount, language }: { story: Story, role: Role, eventCount: number, language: Language }) {
+  const wording = storyWording[language]
+  const storyUrl = `/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}` + (language === "en" ? "" : "&language=" + language)
   return <article className="story">
     <div className="story-meta">
-      <strong className={story.label === "unconfirmed" ? "warning" : ""}>{titleCase(story.label)}</strong>
+      <strong className={story.label === "unconfirmed" ? "warning" : ""}>{wording[story.label]}</strong>
       <span>{story.updated_since ? "Updated since " + dateFormat.format(new Date(story.updated_since)) : "New"}</span>
     </div>
     <div>
-      <h2><a className="story-link" href={storyUrl}>{story.headline.text}</a></h2>
+      <h2 lang={language}><a className="story-link" href={storyUrl}>{story.headline.text}</a></h2>
       {story.summary.map((line, i) => {
         const claims = story.claims.filter(claim => line.claim_ids.includes(claim.id))
         const cited = new Set(claims.flatMap(claim => claim.evidence.map(check => check.article_id)))
-        return <p key={i} className="summary">{line.text}{" "}
+        return <p key={i} className="summary" lang={language}>{line.text}{" "}
           {story.articles.map((article, n) => cited.has(article.id) &&
             <sup key={article.id}><a href={article.url} aria-label={`Source ${n + 1}, ${article.outlet}`} title={article.outlet}>[{n + 1}]</a></sup>)}
         </p>
       })}
-      <div className="interpretation"><strong>Why it matters</strong> <small>Analysis</small>
+      <div className="interpretation" lang={language}><strong>{wording.why}</strong> <small>{wording.analysis}</small>
         <p>{story.why_it_matters[role]}</p>
       </div>
-      <p className="count">{story.checked_claim_count} of {story.claims.length} claims checked</p>
+      <p className="count" lang={language}>{wording.checked(story.checked_claim_count, story.claims.length)}</p>
       {eventCount > 0 && <a className="timeline-link" href={storyUrl + "#timeline"}>
         Timeline ({eventCount} {eventCount === 1 ? "event" : "events"})
       </a>}
@@ -47,7 +49,10 @@ function StoryCard({ story, role, eventCount }: { story: Story, role: Role, even
   </article>
 }
 
-function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief: Brief) => void }) {
+function Edition({ brief: original, onBriefChange }: { brief: Brief, onBriefChange: (brief: Brief) => void }) {
+  const translation = useBriefLanguage(original)
+  const brief = translation.edition ?? original
+  const language = translation.edition ? translation.language : "en"
   const healthPanel = useRef<HTMLDetailsElement>(null)
   const [healthOpen, setHealthOpen] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -112,7 +117,10 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
         <fieldset><legend>Reader role</legend>{readerRoles.map(item =>
           <label key={item}><input type="radio" name="role" checked={role === item} onChange={() => setRole(item)} /><span>{titleCase(item)}</span></label>)}</fieldset>
       </div>
-      <BriefAudio recordings={brief.audio} />
+      {original.kind === "normal" && <BriefLanguage state={translation} />}
+      {translation.edition ? brief.audio.anchor && <audio key={brief.audio.anchor.file}
+        controls preload="metadata" src={brief.audio.anchor.file} aria-label="Translated news anchor" />
+        : <BriefAudio recordings={original.audio} />}
     </header>
     <dl className="funnel" aria-label="Read-to-brief funnel">{Object.entries({
       "Articles read": funnel.articles, "Sources": funnel.sources, "Languages": funnel.languages,
@@ -120,7 +128,7 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {brief.quiet_day && <section className="end"><h2>Quiet day</h2><p>Few stories met the desk’s threshold today.</p></section>}
     {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
-    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role}
+    {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role} language={language}
       eventCount={pinnedTimeline(brief, story).length} />)}
     <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
       <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
@@ -136,7 +144,7 @@ function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
       <summary>Source health ({brief.source_health.length})</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
-      <SourceHealthPanel key={brief.kind + brief.id} brief={brief} open={healthOpen} onBriefChange={onBriefChange} />
+      <SourceHealthPanel key={brief.kind + brief.id} brief={original} open={healthOpen} onBriefChange={onBriefChange} />
     </details>
   </>
 }
