@@ -11,6 +11,7 @@ from backend.models import Brief, BriefKind, Desk
 
 if TYPE_CHECKING:
     from backend.ingestion import IngestionRun
+    from backend.selection import ArticleSelection
 
 
 def database_path() -> Path:
@@ -33,6 +34,10 @@ class BriefStore:
                 CREATE TABLE IF NOT EXISTS ingestion_runs (
                     id TEXT PRIMARY KEY,
                     desk_id TEXT NOT NULL REFERENCES desks(id),
+                    payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS article_selections (
+                    run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
                     payload TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS briefs (
@@ -106,6 +111,19 @@ class BriefStore:
         with closing(self._connect()) as db:
             row = db.execute("SELECT payload FROM ingestion_runs WHERE id = ?", (run_id,)).fetchone()
         return IngestionRun.model_validate_json(row[0]) if row else None
+
+    def save_article_selection(self, run_id: str, selection: "ArticleSelection") -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO article_selections (run_id, payload) VALUES (?, ?)",
+                       (run_id, selection.model_dump_json()))
+
+    def load_article_selection(self, run_id: str) -> "ArticleSelection | None":
+        from backend.selection import ArticleSelection
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM article_selections WHERE run_id = ?",
+                             (run_id,)).fetchone()
+        return ArticleSelection.model_validate_json(row[0]) if row else None
 
     def load_demo_backup(self) -> Desk | None:
         with closing(self._connect()) as db:
