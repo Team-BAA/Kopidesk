@@ -1,5 +1,6 @@
 """SQLite persistence for approved desks and completed brief snapshots."""
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -8,9 +9,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import Brief, BriefKind, Desk, Thread
+from backend.models import AudioFile, Brief, BriefKind, Desk, Thread
 
 if TYPE_CHECKING:
+    from backend.anchor_audio import Recording
     from backend.ingestion import IngestionRun
     from backend.selection import ArticleSelection
     from backend.thread_matching import RunMatches, StoryMatch
@@ -66,6 +68,12 @@ class BriefStore:
                 );
                 CREATE INDEX IF NOT EXISTS briefs_latest
                     ON briefs(desk_id, kind, run_at DESC);
+                CREATE TABLE IF NOT EXISTS anchor_recordings (
+                    snapshot_hash TEXT PRIMARY KEY,
+                    script TEXT NOT NULL,
+                    wav BLOB NOT NULL,
+                    duration REAL NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS demo_selection (
                     desk_id TEXT PRIMARY KEY,
                     kind TEXT NOT NULL CHECK (kind IN ('outage_test', 'planted_error_test')),
@@ -230,6 +238,37 @@ class BriefStore:
                 ON CONFLICT(desk_id, kind, id) DO UPDATE SET
                     run_at = excluded.run_at, payload = excluded.payload
             """, (brief.desk_id, brief.kind, brief.id, run_at, payload))
+
+    def attach_anchor(self, brief: Brief, recording: "Recording | None" = None) -> AudioFile | None:
+        """Reuse or publish a complete recording, preserving concurrent changes to other presets."""
+        key = (brief.desk_id, brief.kind, brief.id)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
+            current = Brief.model_validate_json(row[0]) if row else None
+            snapshot = brief.model_dump(mode="json", exclude={"audio"})
+            if current is None or current.model_dump(mode="json", exclude={"audio"}) != snapshot:
+                raise ValueError("The stored brief changed. Reload it before recording.")
+            digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+            if recording is not None:
+                db.execute("INSERT OR IGNORE INTO anchor_recordings VALUES (?, ?, ?, ?)", (
+                    digest, json.dumps([s.model_dump() for s in recording.segments], ensure_ascii=False),
+                    recording.wav, recording.duration,
+                ))
+            row = db.execute("SELECT duration FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+            if row is None:
+                return None
+            audio = AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=row[0])
+            if current.audio.get("anchor") != audio:
+                current.audio["anchor"] = audio
+                db.execute("UPDATE briefs SET payload=? WHERE desk_id=? AND kind=? AND id=?",
+                           (current.model_dump_json(), *key))
+            return audio
+
+    def read_anchor_wav(self, digest: str) -> bytes | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT wav FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return row[0] if row else None
 
     def load_brief(self, desk_id: str, brief_id: str, kind: BriefKind = "normal") -> Brief | None:
         with closing(self._connect()) as db:

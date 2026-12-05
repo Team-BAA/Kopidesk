@@ -1,0 +1,26 @@
+.story-link { text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 1px; text-underline-offset: .14em; }
+.story-link:hover { text-decoration-color: var(--accent); }
+.story-view { overflow-wrap: anywhere; }
+.story-view h1 { max-width: 26ch; font-size: clamp(2.2rem, 5.5vw, 4rem); line-height: 1.04; margin-bottom: 1.2rem; }
+.story-view header { border-bottom: 1px solid var(--rule); }
+.evidence-count, .evidence-byline { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; }
+.evidence-count { margin-bottom: 1.5rem; color: #505553; font-size: .9rem; }
+.evidence-count strong { color: #202423; text-transform: capitalize; }
+.story-view a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+.story-view .end > div { min-width: 0; }
+.story-view details + details, .disagreement + .disagreement { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1rem; }
+.story-view summary { cursor: pointer; font-size: 1.13rem; font-weight: 600; line-height: 1.45; }
+.story-view summary::marker { color: var(--accent); }
+.claim-source, .question-answer { margin-top: 1rem; }
+.source-meta, .source-passage figcaption, .evidence-byline span { color: #505553; font-size: .875rem; }
+.source-passage { border-left: 2px solid var(--rule); padding-left: 1rem; margin-top: .7rem; }
+.source-passage blockquote, .story-view p { max-width: 70ch; line-height: 1.55; }
+.source-passage figcaption { margin-bottom: .2rem; }
+.evidence-reason, .disagreement .evidence-byline { margin-top: .5rem; }
+.story-sources { list-style: none; padding: 0; }
+.story-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; }
+.story-view textarea { display: block; width: 100%; border: 1px solid #757976; padding: .6rem .75rem; background: white; resize: vertical; }
+.story-view button { background: #202423; color: white; padding: .5rem 1rem; margin: .6rem 0; cursor: pointer; }
+.story-view button:disabled { opacity: .55; cursor: default; }
+.story-view :is(summary, button, textarea):focus-visible { outline: 3px solid #225fbd; outline-offset: 2px; }
+.question-answer h3 { font-weight: 650; }
