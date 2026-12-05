@@ -181,9 +181,10 @@ Set `KOPIDESK_PUBLIC_URL` in the demo laptop’s local `.env` to the current pub
 uv run --env-file .env python -m backend.brief_email sample-data-centres > brief-preview.html
 ```
 
-For the phone demo, set the Gmail mailbox, its Google app password and the intended recipient in the three email fields shown in `.env.example`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
+For the phone demo, set `RESEND_API_KEY` to a key with sending access, `KOPIDESK_EMAIL_FROM` to a sender address on the domain verified in Resend, and `KOPIDESK_EMAIL_TO` to the demo recipient in the local `.env`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
 
-Gmail acceptance and handset receipt are separate checks. Repeating the command for the same edition and recipient suppresses a duplicate. An explicit SMTP rejection allows a retry. If the connection drops during submission, check Gmail’s Sent folder before trying to deliver again.
+A successful submission prints the Resend email ID. Open the received message on the phone to verify delivery. The local send record suppresses duplicate submissions for the same edition and recipient. If Resend rejects the credentials or sender, fix the configuration and retry. If the result is uncertain, check the email logs in Resend before taking further action.
+
 ## Issue #50 · Two-host podcast
 
 For a rehearsal, load the checked sample with `uv run python -m backend.load_sample`, then run `uv run python -m backend.anchor_audio sample-data-centres sample-2026-12-05 --preset podcast` with OpenAI access configured. Select **Podcast** in the brief’s **Audio edition** menu. Marin introduces each labelled headline and asks a question. Cedar answers with the selected summary, any recorded disagreements and the stored role analysis. Playback uses the saved WAV.

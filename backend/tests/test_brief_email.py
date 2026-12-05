@@ -1,11 +1,13 @@
 import json
 from html import unescape
 from html.parser import HTMLParser
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+import urllib3
 
-from backend.brief_email import main, render_email
+from backend.brief_email import main, render_email, send_once
 from backend.load_sample import SAMPLE_FILE, load_sample
 from backend.models import Brief
 from backend.storage import BriefStore
@@ -71,6 +73,62 @@ def test_preview_reads_the_currently_selected_stored_brief(tmp_path, monkeypatch
     store.select_demo_brief(selected.desk_id, selected.kind, selected.id)
     monkeypatch.setenv("KOPIDESK_DB", str(db))
     monkeypatch.setenv("KOPIDESK_PUBLIC_URL", "https://phone.example")
-    monkeypatch.delenv("KOPIDESK_GMAIL_APP_PASSWORD", raising=False)
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
     main([brief.desk_id])
     assert "<h1>Outage edition</h1>" in capsys.readouterr().out
+
+
+@pytest.fixture
+def resend_request(monkeypatch):
+    monkeypatch.setenv("KOPIDESK_EMAIL_FROM", "brief@sender.example")
+    monkeypatch.setenv("KOPIDESK_EMAIL_TO", "phone@recipient.example")
+    monkeypatch.setenv("RESEND_API_KEY", "test-key")
+    request = Mock(return_value=urllib3.HTTPResponse(status=200, body=b'{"id":"email-id"}'))
+    monkeypatch.setattr(urllib3, "request", request)
+    return request
+
+
+def test_resend_receives_both_bodies_and_suppresses_duplicate(tmp_path, brief, resend_request):
+    message = render_email(brief, "https://phone.example")
+    store = BriefStore(tmp_path / "brief.db")
+    assert send_once(store, brief, message) == "email-id"
+    args, kwargs = resend_request.call_args
+    assert args == ("POST", "https://api.resend.com/emails")
+    assert kwargs["json"] == {
+        "from": "brief@sender.example", "to": ["phone@recipient.example"], "subject": message["Subject"],
+        "text": message.get_body(preferencelist=("plain",)).get_content(),
+        "html": message.get_body(preferencelist=("html",)).get_content(),
+    }
+    assert kwargs["headers"]["Authorization"] == "Bearer test-key"
+    assert kwargs["headers"]["Idempotency-Key"] and not kwargs["redirect"] and not kwargs["retries"]
+    with pytest.raises(ValueError, match="Already attempted"):
+        send_once(BriefStore(store.path), brief, message)
+    resend_request.assert_called_once()
+
+
+@pytest.mark.parametrize("status", [401, 422, 429])
+def test_explicit_rejection_allows_retry(tmp_path, brief, resend_request, status):
+    store = BriefStore(tmp_path / "brief.db")
+    message = render_email(brief, "https://phone.example")
+    resend_request.side_effect = [urllib3.HTTPResponse(status=status), resend_request.return_value]
+    with pytest.raises(ValueError, match=f"HTTP {status}"):
+        send_once(store, brief, message)
+    assert send_once(store, brief, message) == "email-id"
+    first, retry = resend_request.call_args_list
+    assert first.kwargs["headers"]["Idempotency-Key"] == retry.kwargs["headers"]["Idempotency-Key"]
+
+
+@pytest.mark.parametrize("result", [
+    urllib3.exceptions.ReadTimeoutError(None, "/emails", "timeout"),
+    urllib3.HTTPResponse(status=503),
+    urllib3.HTTPResponse(status=200, body=b"{}"),
+])
+def test_uncertain_submission_stays_reserved(tmp_path, brief, resend_request, result):
+    store = BriefStore(tmp_path / "brief.db")
+    message = render_email(brief, "https://phone.example")
+    resend_request.side_effect = [result]
+    with pytest.raises(ValueError, match="status unknown"):
+        send_once(store, brief, message)
+    with pytest.raises(ValueError, match="Already attempted"):
+        send_once(store, brief, message)
+    resend_request.assert_called_once()

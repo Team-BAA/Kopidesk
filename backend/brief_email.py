@@ -1,16 +1,17 @@
-"""Preview the current stored brief as an email, or send one copy via Gmail."""
+"""Preview the current stored brief as an email, or send one copy via Resend."""
 
 import argparse
+import hashlib
+import json
 import os
-import smtplib
-import ssl
 from email.errors import HeaderParseError
 from email.headerregistry import Address
 from email.message import EmailMessage
-from email.utils import format_datetime, localtime, make_msgid
 from html import escape
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
+
+import urllib3
 
 from backend.models import Brief
 from backend.storage import BriefStore, database_path
@@ -66,23 +67,40 @@ def mailbox(name: str) -> Address:
     return address
 
 
-def send_once(store: BriefStore, brief: Brief, message: EmailMessage) -> None:
-    sender = mailbox("KOPIDESK_GMAIL_ADDRESS")
-    recipient = mailbox("KOPIDESK_EMAIL_TO")
-    password = setting("KOPIDESK_GMAIL_APP_PASSWORD")
-    message["From"], message["To"] = sender, recipient
-    message["Date"] = format_datetime(localtime())
-    message["Message-ID"] = make_msgid()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20, context=ssl.create_default_context()) as smtp:
-        smtp.login(sender.addr_spec, password)
-        if not store.reserve_email(brief, recipient.addr_spec):
-            raise ValueError("Already attempted this edition for this recipient. Check the sender's Sent folder.")
+def send_once(store: BriefStore, brief: Brief, message: EmailMessage) -> str:
+    sender = mailbox("KOPIDESK_EMAIL_FROM").addr_spec
+    recipient = mailbox("KOPIDESK_EMAIL_TO").addr_spec
+    api_key = setting("RESEND_API_KEY")
+    payload = {
+        "from": sender, "to": [recipient], "subject": str(message["Subject"]),
+        "html": message.get_body(preferencelist=("html",)).get_content(),
+        "text": message.get_body(preferencelist=("plain",)).get_content(),
+    }
+    identity = json.dumps([brief.desk_id, brief.kind, brief.id, recipient]).encode()
+    headers = {"Authorization": f"Bearer {api_key}", "Idempotency-Key": hashlib.sha256(identity).hexdigest(),
+               "User-Agent": "KopiDesk/1.0"}
+    if not store.reserve_email(brief, recipient):
+        raise ValueError("Already attempted this edition for this recipient. Check the delivery logs.")
+
+    try:
+        response = urllib3.request("POST", "https://api.resend.com/emails", json=payload,
+                                   headers=headers, timeout=20, retries=False, redirect=False)
+    except urllib3.exceptions.ConnectTimeoutError:
+        store.release_email(brief, recipient)
+        raise ValueError("Could not connect to Resend. Retry when the connection is available.") from None
+    except urllib3.exceptions.HTTPError:
+        raise ValueError("Delivery status unknown. Check the Resend email logs.") from None
+    if 400 <= response.status < 500 and response.status not in {408, 409}:
+        store.release_email(brief, recipient)
+        raise ValueError(f"Resend rejected the request (HTTP {response.status}). Check the API logs before retrying.")
+    if 200 <= response.status < 300:
         try:
-            smtp.send_message(message, from_addr=sender.addr_spec, to_addrs=[recipient.addr_spec])
-        except (smtplib.SMTPSenderRefused, smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError):
-            # Gmail explicitly rejected the message. An ambiguous disconnect keeps the reservation.
-            store.release_email(brief, recipient.addr_spec)
-            raise
+            data = response.json()
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get("id"), str) and data["id"].strip():
+            return data["id"]
+    raise ValueError(f"Delivery status unknown (HTTP {response.status}). Check the Resend email logs.")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -97,8 +115,8 @@ def main(argv: list[str] | None = None) -> None:
     try:
         message = render_email(brief, setting("KOPIDESK_PUBLIC_URL"))
         if args.send:
-            send_once(store, brief, message)
-            print("Gmail accepted the brief for delivery.")
+            email_id = send_once(store, brief, message)
+            print(f"Resend accepted the brief for delivery (email ID {email_id}).")
         else:
             print(message.get_body(preferencelist=("html",)).get_content())
     except (OSError, ValueError) as exc:
