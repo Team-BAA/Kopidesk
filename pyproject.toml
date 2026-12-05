@@ -6,7 +6,9 @@ dependencies = [
     "fastapi",
     "openai-agents>=0.26.2",
     "uvicorn",
-    "pydantic>=2,<3"
+    "pydantic>=2,<3",
+    "feedparser>=6.0.14",
+    "urllib3>=2.8.0",
 ]
 
 [dependency-groups]

@@ -15,3 +15,16 @@ an incomplete-search failure. Live model and trace verification are pending.
 ## 5 December 2026 · #9 Stored-brief contract
 
 The team confirmed the fixed values and three brief kinds. Codex wrote the round-trip test first, then added Pydantic models and SQLite storage for desks and completed runs. The offline tests reopen a saved brief, follow a citation to its original Malay sentence, and retrieve the normal brief after both demo runs.
+
+## 5 December 2026 · #14 Source scorecard
+
+POST /desks/drafts/{id}/vet checks the proposal's sites and feeds and saves each
+recommendation with its draft. Poll GET /desks/drafts/{id} and compare the
+scorecard length with the number of proposed sources to display progress.
+Retry the POST to finish missing rows. Rows report the source index, access,
+latest dated entry, count observed in the feed over seven days, sample size,
+relevance (0–10 when assessed), source type, verdict and reason.
+
+The setup model receives the five newest dated feed titles and excerpts, or the
+available sample for a shorter feed. A missing or undated feed yields a rejection
+with no relevance score. Network and model behaviour were tested with fixtures.
