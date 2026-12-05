@@ -272,7 +272,7 @@ export interface components {
             id: components["schemas"]["Text"];
             text: components["schemas"]["Text"];
             /** Evidence */
-            evidence: components["schemas"]["Evidence"][];
+            evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
         };
         /** Correction */
         Correction: {
@@ -380,6 +380,12 @@ export interface components {
         /** Evidence */
         Evidence: {
             article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @default assessed
+             * @constant
+             */
+            status: "assessed";
             verdict: components["schemas"]["Verdict"];
             /** Sentence Numbers */
             sentence_numbers: number[];
@@ -419,6 +425,15 @@ export interface components {
         LeftOutItem: {
             title: components["schemas"]["Text"];
             reason: components["schemas"]["Text"];
+        };
+        /** PendingCitation */
+        PendingCitation: {
+            article_id: components["schemas"]["Text"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
         };
         /** PinnedStory */
         PinnedStory: {

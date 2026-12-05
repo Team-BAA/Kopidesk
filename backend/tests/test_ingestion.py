@@ -21,7 +21,7 @@ def source():
 
 
 def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
-    def read(url):
+    def read(url, *, fresh=False):
         if url == "https://press.test/hall":
             raise SourceUnavailable("Source returned HTTP 503.")
         fixture = {"https://press.test/rss": "ingestion.xml",
@@ -47,6 +47,7 @@ def test_extracts_recent_items_and_records_fallback(source, monkeypatch):
     assert [(f.url, f.error) for f in result.fetches] == [
         ("https://press.test/rss", None), ("https://press.test/campus", None),
         ("https://press.test/hall", "Source returned HTTP 503."),
+        ("https://press.test/hall", "Source returned HTTP 503."),
     ]
 
 
@@ -66,7 +67,7 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     }
     calls = []
 
-    def read(url):
+    def read(url, *, fresh=False):
         calls.append(url)
         return responses[url]
 
@@ -80,6 +81,7 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     reply.final_output_as.return_value = selection.Assessment(score=4, reason="Outside the watchlist.")
     model = AsyncMock(return_value=reply)
     monkeypatch.setattr(selection.Runner, "run", model)
+    monkeypatch.setattr(daily_run.web_search, "search_news", AsyncMock(return_value=[]))
     first_id = daily_run.main(["test"])
     selected = BriefStore(path).load_article_selection(first_id)
     assert selected.funnel.articles == len(selected.left_out) == 2
@@ -106,11 +108,14 @@ def test_daily_command_persists_snapshots_and_requires_approval(source, monkeypa
     assert second_id != first_id
     assert second.sources[0].fetches[0].error and not second.sources[0].articles
     assert store.load_ingestion_run(first_id) == original
-    assert store.current_brief(desk.id) is None
+    brief = store.current_brief(desk.id)
+    assert brief.id == second_id and brief.quiet_day
+    assert brief.stories == brief.talking_points == []
+    assert brief.source_health[0].status == "down"
 
 
 def test_feed_failure_is_recorded(source, monkeypatch):
-    def read(url):
+    def read(url, *, fresh=False):
         raise SourceUnavailable("Access denied by robots.txt.")
 
     monkeypatch.setattr(ingestion, "read_public", read)
@@ -118,12 +123,13 @@ def test_feed_failure_is_recorded(source, monkeypatch):
     assert result.articles == []
     assert [(f.url, f.error) for f in result.fetches] == [
         ("https://press.test/rss", "Access denied by robots.txt."),
+        ("https://press.test/rss", "Access denied by robots.txt."),
     ]
 
 
 def test_empty_atom_feed_counts_as_a_successful_fetch(source, monkeypatch):
     feed = b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Desk news</title></feed>'
-    monkeypatch.setattr(ingestion, "read_public", lambda url: feed)
+    monkeypatch.setattr(ingestion, "read_public", lambda url, **kwargs: feed)
     result = ingestion.fetch_source(source, RUN_AT)
     assert result.articles == []
     assert [(f.url, f.error) for f in result.fetches] == [("https://press.test/rss", None)]
