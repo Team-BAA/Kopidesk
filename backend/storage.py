@@ -1,17 +1,19 @@
 """SQLite persistence for approved desks and completed brief snapshots."""
 
+import json
 import os
 import sqlite3
 from contextlib import closing
-from datetime import UTC
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import Brief, BriefKind, Desk
+from backend.models import Brief, BriefKind, Desk, Thread
 
 if TYPE_CHECKING:
     from backend.ingestion import IngestionRun
     from backend.selection import ArticleSelection
+    from backend.thread_matching import RunMatches, StoryMatch
 
 
 def database_path() -> Path:
@@ -40,6 +42,13 @@ class BriefStore:
                     run_id TEXT PRIMARY KEY REFERENCES ingestion_runs(id),
                     payload TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS thread_match_runs (
+                    run_id TEXT PRIMARY KEY REFERENCES article_selections(run_id),
+                    desk_id TEXT NOT NULL REFERENCES desks(id),
+                    run_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS thread_history ON thread_match_runs(desk_id, run_at);
                 CREATE TABLE IF NOT EXISTS briefs (
                     desk_id TEXT NOT NULL REFERENCES desks(id),
                     kind TEXT NOT NULL,
@@ -124,6 +133,59 @@ class BriefStore:
             row = db.execute("SELECT payload FROM article_selections WHERE run_id = ?",
                              (run_id,)).fetchone()
         return ArticleSelection.model_validate_json(row[0]) if row else None
+
+    def save_thread_matches(self, run: "IngestionRun", matches: "RunMatches") -> None:
+        timestamp = run.run_at.astimezone(UTC).isoformat(timespec="microseconds")
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO thread_match_runs VALUES (?, ?, ?, ?)",
+                       (run.id, run.desk_id, timestamp, matches.model_dump_json()))
+
+    def load_thread_matches(self, run_id: str) -> "RunMatches | None":
+        from backend.thread_matching import RunMatches
+
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT payload FROM thread_match_runs WHERE run_id = ?",
+                             (run_id,)).fetchone()
+        return RunMatches.model_validate_json(row[0]) if row else None
+
+    def thread_history(self, desk_id: str, through: datetime) -> tuple[dict[str, Thread], dict[str, "StoryMatch"]]:
+        """Normal briefs and incremental matches available to this desk at run time."""
+        from backend.thread_matching import RunMatches
+
+        timestamp = through.astimezone(UTC).isoformat(timespec="microseconds")
+        threads: dict[str, Thread] = {}
+        previous = {}
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT run_at, 1 AS is_brief, rowid AS ordinal, json_extract(payload, '$.threads') FROM briefs
+                WHERE desk_id = ? AND kind = 'normal' AND run_at <= ?
+                UNION ALL
+                SELECT run_at, 0 AS is_brief, rowid AS ordinal, payload FROM thread_match_runs
+                WHERE desk_id = ? AND run_at <= ?
+                ORDER BY run_at, is_brief, ordinal
+            """, (desk_id, timestamp, desk_id, timestamp))
+            for _, is_brief, _, payload in rows:
+                if is_brief:
+                    updates = [Thread.model_validate(t) for t in json.loads(payload)]
+                else:
+                    matched = RunMatches.model_validate_json(payload)
+                    previous.update((s.story_id, s) for s in matched.stories)
+                    updates = matched.thread_updates
+                for update in updates:
+                    if update.id not in threads:
+                        threads[update.id] = update
+                        continue
+                    thread = threads[update.id]
+                    thread.title = update.title
+                    thread.story_ids = list(dict.fromkeys([*thread.story_ids, *update.story_ids]))
+                    if is_brief:
+                        # A published snapshot can correct or remove an earlier event.
+                        thread.events = update.events
+                        continue
+                    for event in update.events:
+                        if event not in thread.events:
+                            thread.events.append(event)
+        return threads, previous
 
     def load_demo_backup(self) -> Desk | None:
         with closing(self._connect()) as db:
