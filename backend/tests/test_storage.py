@@ -36,6 +36,20 @@ def test_stored_run_round_trip(tmp_path, sample):
     ]
 
 
+def test_planted_marker_is_per_correction_and_defaults_for_older_records(tmp_path, sample):
+    data = sample["brief"]
+    data["kind"] = "planted_error_test"
+    planted, ordinary = data["corrections"]
+    planted["planted"] = True
+    assert "planted" not in ordinary
+
+    store = BriefStore(tmp_path / "desk.sqlite3")
+    store.save_desk(Desk.model_validate(sample["desk"]))
+    store.save_brief(Brief.model_validate(data))
+    saved = store.latest_brief(data["desk_id"], "planted_error_test")
+    assert [entry.planted for entry in saved.corrections] == [True, False]
+
+
 def test_latest_brief_is_scoped_to_desk_kind_and_run_time(tmp_path, sample):
     store = BriefStore(tmp_path / "desk.sqlite3")
     for desk_id in ("south", "north"):
