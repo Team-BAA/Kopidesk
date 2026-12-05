@@ -11,6 +11,7 @@ from agents import (
 from openai import OpenAIError
 from pydantic import BaseModel, HttpUrl, ValidationError
 
+from backend import run_metrics
 from backend.ingestion import IngestedArticle, IngestionRun, SourceResult, article_id, numbered_sentences
 from backend.models import Article, Desk, Language, SourceType
 
@@ -78,6 +79,7 @@ async def search_news(query: str, *, desk: Desk, since: datetime, until: datetim
         raise ValueError("Search requires an ordered time window with UTC offsets.")
     tool = WebSearchTool(filters={"allowed_domains": [domain]} if domain else None)
     agent = Agent(
+        hooks=run_metrics.hooks,
         name="News search", model="gpt-6.2-sol", tools=[tool], output_type=SearchResults,
         model_settings=ModelSettings(tool_choice="required", extra_args={"max_tool_calls": 1},
                                      response_include=["web_search_call.action.sources"]),

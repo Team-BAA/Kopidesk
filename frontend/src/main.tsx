@@ -55,6 +55,21 @@ function StoryCard({ deskId, story, role, eventCount, language }: { deskId: stri
   </article>
 }
 
+function RunCost({ metrics }: { metrics: NonNullable<Brief["run_metrics"]> }) {
+  const cost = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD",
+    minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(metrics.estimated_usd)
+  return <details className="run-cost">
+    <summary>{metrics.completed ? "Run" : "Interrupted run"} · {metrics.elapsed_seconds.toLocaleString("en", { maximumFractionDigits: 1 })} s
+      {" · "}{metrics.partial ? "Partial API cost estimate" : "Estimated API cost"} {cost} USD</summary>
+    <p>{metrics.input_tokens.toLocaleString()} input tokens ({metrics.cached_input_tokens.toLocaleString()} cached)
+      {" · "}{metrics.output_tokens.toLocaleString()} output tokens
+      {" · "}{metrics.web_search_calls} web {metrics.web_search_calls === 1 ? "search" : "searches"}
+      {" · "}{metrics.audio_seconds.toLocaleString("en", { maximumFractionDigits: 1 })} s of new speech</p>
+    <p>Uses standard token rates, observed search calls and generated speech duration.
+      {metrics.partial && " Some requests returned incomplete usage."}</p>
+  </details>
+}
+
 function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desks: ReadableDesk[], onBriefChange: (brief: Brief) => void }) {
   const translation = useBriefLanguage(original)
   const brief = translation.edition ?? original
@@ -174,7 +189,8 @@ function Edition({ brief: original, desks, onBriefChange }: { brief: Brief, desk
     <section className="end" id="left-out" tabIndex={-1} aria-labelledby="left-out-title"><h2 id="left-out-title">Left out today</h2>
       {brief.left_out.length ? <ul>{brief.left_out.map((item, i) => <li key={i}><strong>{item.title}</strong><p>{item.reason}</p></li>)}</ul> : <p>No stories left out.</p>}
     </section>
-    <footer><strong>Coverage</strong><p>{brief.coverage_footer}</p></footer>
+    <footer><strong>Coverage</strong><div><p>{brief.coverage_footer}</p>
+      {original.run_metrics && <RunCost metrics={original.run_metrics} />}</div></footer>
     <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
       <summary>Source health{healthSummary && " · " + healthSummary}</summary>
       {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}

@@ -447,6 +447,7 @@ export interface components {
             /** Quiet Day */
             quiet_day: boolean;
             coverage_footer: components["schemas"]["Text"];
+            run_metrics?: components["schemas"]["RunMetrics"] | null;
             /** Source Health */
             source_health: components["schemas"]["SourceHealth"][];
             /** Audio */
@@ -720,6 +721,27 @@ export interface components {
         };
         /** @enum {string} */
         Role: "executive" | "finance" | "sales";
+        /** RunMetrics */
+        RunMetrics: {
+            /** Elapsed Seconds */
+            elapsed_seconds: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Cached Input Tokens */
+            cached_input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Web Search Calls */
+            web_search_calls: number;
+            /** Audio Seconds */
+            audio_seconds: number;
+            /** Estimated Usd */
+            estimated_usd: number;
+            /** Partial */
+            partial: boolean;
+            /** Completed */
+            completed: boolean;
+        };
         /** ScorecardRow */
         ScorecardRow: {
             /** Source Index */

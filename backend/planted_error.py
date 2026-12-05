@@ -22,7 +22,7 @@ class PlantSwitch(Record):
 
 
 def snapshot_id(normal: Brief) -> str:
-    payload = normal.model_dump_json(exclude={"audio", "quote_glosses"}).encode()
+    payload = normal.model_dump_json(exclude={"audio", "quote_glosses", "run_metrics"}).encode()
     return "plant-" + hashlib.sha256(payload).hexdigest()
 
 
@@ -85,6 +85,7 @@ async def build_snapshot(normal: Brief, drafts: Brief) -> Brief:
     demo = normal.model_copy(deep=True)
     demo.id = snapshot_id(normal)
     demo.kind = "planted_error_test"
+    demo.run_metrics = None  # The copied normal edition has a different run cost.
     published = normal.stories[index]
     repaired.thread_id = published.thread_id
     repaired.timeline_event_count = published.timeline_event_count

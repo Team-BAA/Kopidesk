@@ -9,6 +9,7 @@ from typing import Annotated
 from agents import Agent, Runner
 from pydantic import Field, StringConstraints
 
+from backend import run_metrics
 from backend.ingestion import IngestedArticle, IngestionRun
 from backend.models import Desk, Funnel, LeftOutItem, Record
 
@@ -32,6 +33,7 @@ class ArticleSelection(Record):
 
 
 scorer = Agent(
+    hooks=run_metrics.hooks,
     name="Relevance scorer", model="gpt-6-luna", output_type=Assessment,
     instructions=(
         "Score how useful this article is to the supplied desk from 0 to 10. "
@@ -44,6 +46,7 @@ scorer = Agent(
 )
 
 grouper = Agent(
+    hooks=run_metrics.hooks,
     name="Story grouper", model="gpt-6-luna", output_type=StoryGroups,
     instructions=(
         "Group reports of the same concrete event across outlets and languages. Related "

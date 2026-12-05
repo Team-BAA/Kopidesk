@@ -650,6 +650,7 @@
       "Would a peer energy rating help the Australian site qualify for tenders?"
     ],
     "quiet_day": false,
+    "run_metrics": null,
     "coverage_footer": "Sample replay of public reporting from different dates. Five of seven sources had full text. The Malay investment item and Singapore roadmap used search excerpts. Fetch times and health are simulated.",
     "source_health": [
       {

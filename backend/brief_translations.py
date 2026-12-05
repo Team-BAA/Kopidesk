@@ -88,7 +88,7 @@ def display_copy(original: Brief, render: Callable[[str], str]) -> Brief:
 
 
 def edition_key(brief: Brief, locale: EditionLocale) -> str:
-    snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses"})
+    snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses", "run_metrics"})
     return hashlib.sha256(json.dumps(["translation-v1", locale, snapshot], sort_keys=True).encode()).hexdigest()
 
 

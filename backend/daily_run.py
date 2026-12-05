@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from backend import anchor_audio, ingestion, quote_glosses, repair, selection, source_health, thread_matching, timelines, web_search, writer
+from backend import anchor_audio, ingestion, quote_glosses, repair, run_metrics, selection, source_health, thread_matching, timelines, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -23,10 +23,8 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
         raise ValueError(f"No approved desk for {desk_id}.")
     if outage_source_id is not None and all(s.id != outage_source_id for s in desk.sources):
         raise ValueError("Outage source is absent from the approved desk.")
-    sources = [ingestion.simulate_outage(source) if source.id == outage_source_id
-               else ingestion.fetch_source(source, run_at, window_start) for source in desk.sources]
     run = ingestion.IngestionRun(id=str(uuid4()), desk_id=desk.id, run_at=run_at,
-                                 sources=sources, window_start=window_start)
+                                 sources=[], window_start=window_start)
 
     async def process_stories() -> None:
         if desk.watchlist:
@@ -87,7 +85,18 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
                 on_progress(f"Recording the {edition}…", brief.id)
                 await anchor_audio.generate_audio(store, brief, preset, prepare_voices=True)
 
-    asyncio.run(process_stories())
+    with run_metrics.measure() as meter:
+        completed = False
+        try:
+            for source in desk.sources:
+                result = (ingestion.simulate_outage(source) if source.id == outage_source_id
+                          else ingestion.fetch_source(source, run_at, window_start))
+                run.sources.append(result)
+            asyncio.run(process_stories())
+            completed = True
+        finally:
+            run.run_metrics = meter.snapshot(completed)
+            store.finish_ingestion_run(run, "outage_test" if outage_source_id else "normal")
     return run
 
 

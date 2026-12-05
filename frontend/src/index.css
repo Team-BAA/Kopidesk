@@ -164,3 +164,7 @@ summary { min-height: 24px; cursor: pointer }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
+
+.run-cost { margin-top: .5rem; font-size: .875rem; color: var(--muted); }
+.run-cost summary { color: var(--ink); font-weight: 600; cursor: pointer; min-height: 24px; }
+.run-cost p { margin-top: .3rem; }

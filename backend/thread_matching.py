@@ -6,6 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from agents import Agent, Runner
 
+from backend import run_metrics
 from backend.ingestion import MALAYSIA, IngestionRun
 from backend.models import Record, StoryStatus, Text, Thread, TimelineEvent
 from backend.selection import ArticleSelection
@@ -30,6 +31,7 @@ class RunMatches(Record):
 
 
 matcher = Agent(
+    hooks=run_metrics.hooks,
     name="Thread matcher", model="gpt-6-luna", output_type=Decision,
     instructions=(
         "Match the story to a listed thread only when it continues the same concrete "

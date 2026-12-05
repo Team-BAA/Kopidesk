@@ -178,6 +178,18 @@ class BriefStore:
             db.execute("INSERT INTO ingestion_runs (id, desk_id, payload) VALUES (?, ?, ?)",
                        (run.id, run.desk_id, run.model_dump_json()))
 
+    def finish_ingestion_run(self, run: "IngestionRun", kind: BriefKind) -> None:
+        """Save final usage even on failure; update only the metadata of any published edition."""
+        assert run.run_metrics is not None
+        metrics = run.run_metrics.model_dump_json()
+        with closing(self._connect()) as db, db:
+            db.execute("""
+                INSERT INTO ingestion_runs (id, desk_id, payload) VALUES (?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET payload = json_set(payload, '$.run_metrics', json(?))
+            """, (run.id, run.desk_id, run.model_dump_json(), metrics))
+            db.execute("""UPDATE briefs SET payload = json_set(payload, '$.run_metrics', json(?))
+                          WHERE desk_id=? AND kind=? AND id=?""", (metrics, run.desk_id, kind, run.id))
+
     def load_ingestion_run(self, run_id: str) -> "IngestionRun | None":
         from backend.ingestion import IngestionRun
 
@@ -325,8 +337,8 @@ class BriefStore:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT payload FROM briefs WHERE desk_id=? AND kind=? AND id=?", key).fetchone()
             current = Brief.model_validate_json(row[0]) if row else None
-            snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses"})
-            if current is None or current.model_dump(mode="json", exclude={"audio", "quote_glosses"}) != snapshot:
+            snapshot = brief.model_dump(mode="json", exclude={"audio", "quote_glosses", "run_metrics"})
+            if current is None or current.model_dump(mode="json", exclude={"audio", "quote_glosses", "run_metrics"}) != snapshot:
                 raise ValueError("The stored brief changed. Reload it before recording.")
             # Preserve existing anchor URLs and SQLite rows from #48.
             # The count is derived from thread events and does not affect narration.

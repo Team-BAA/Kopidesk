@@ -77,6 +77,7 @@ def test_record_save_serve_and_reuse(setup):
     for row in legacy["source_health"]:
         del row["extractor"]
     del legacy["withheld_stories"]
+    del legacy["run_metrics"]
     old_key = hashlib.sha256(json.dumps(legacy, sort_keys=True).encode()).hexdigest()
     assert audio.file == f"/desks/audio/{old_key}.wav"
     assert audio.duration_seconds == len(inputs) * 40 / 8000
@@ -154,8 +155,12 @@ def test_daily_audio_uses_only_exact_run_snapshot(setup, monkeypatch):
     monkeypatch.setattr(daily_run.writer, "write_brief", AsyncMock(return_value=brief))
     monkeypatch.setattr(daily_run.repair, "check_brief", AsyncMock(return_value=brief.model_copy(deep=True)))
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
-    daily_run.run_daily(store, desk.id, brief.run_at)
+    run = daily_run.run_daily(store, desk.id, brief.run_at)
     assert speech.await_count > 0
+    saved = store.load_brief(desk.id, brief.id)
+    assert saved.run_metrics == run.run_metrics == store.load_ingestion_run(run.id).run_metrics
+    assert saved.run_metrics.completed and not saved.run_metrics.partial
+    assert saved.run_metrics.audio_seconds > 0 and saved.run_metrics.estimated_usd > 0
     recordings = store.load_brief(desk.id, brief.id).audio
     assert set(recordings) == {"anchor", "exec60", "podcast"}
     with TestClient(app) as client:

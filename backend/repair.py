@@ -4,6 +4,7 @@ import json
 
 from agents import Agent, Runner
 
+from backend import run_metrics
 from backend import claim_checker
 from backend.models import (
     LABEL_ORDER, Article, Brief, CitedLine, Claim, Correction, Disagreement, DraftClaim,
@@ -16,6 +17,7 @@ class Rewrite(Record):
 
 
 repairer = Agent(
+    hooks=run_metrics.hooks,
     name="Claim repairer", model="gpt-6.1-terra", output_type=Rewrite,
     instructions=(
         "Rewrite the single contradicted claim using only the cited passages. Preserve "

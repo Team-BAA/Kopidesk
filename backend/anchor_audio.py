@@ -13,6 +13,7 @@ from typing import Literal
 from agents import Agent, Runner
 from openai import AsyncOpenAI
 
+from backend import run_metrics
 from backend.ingestion import numbered_sentences
 from backend.models import ENGLISH_VOICES, AudioFile, AudioPreset, Brief, EnglishVoice, Evidence, Record, Story
 from backend.storage import BriefStore, database_path
@@ -154,6 +155,7 @@ async def anchor_script(brief: Brief, preset: AudioPreset = "anchor") -> list[Se
                    "Use a short neutral transition only between stories.",
     }[preset]
     agent = Agent(
+        hooks=run_metrics.hooks,
         name=f"KopiDesk script: {preset}", model="gpt-6.1-terra", output_type=AnchorPlan,
         instructions=style + (
             " Return every supplied story ID in input order. The headline, evidence label and "
@@ -204,6 +206,7 @@ async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor", *,
     async with AsyncOpenAI() as client:
         for segment in segments:
             voice, instructions, speed = profiles[segment.speaker]
+            run_metrics.speech_started()
             reply = await client.audio.speech.create(
                 input=segment.text, model="gpt-4o-mini-tts", voice=voice,
                 instructions=f"{instructions} {language_direction}".strip(), speed=speed, response_format="wav",
@@ -221,6 +224,7 @@ async def synthesize(segments: list[Segment], preset: AudioPreset = "anchor", *,
                 if (not frames or len(frames) % frame_bytes or
                         (not streaming and len(frames) != count * frame_bytes)):
                     raise ValueError("Anchor speech returned incomplete PCM frames.")
+                run_metrics.speech_received(len(frames) / frame_bytes / fmt[2])
                 pcm.write(frames)
     if audio_format is None:
         raise ValueError("An anchor recording needs at least one segment.")

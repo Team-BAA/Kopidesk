@@ -13,6 +13,7 @@ from agents import Agent, AgentsException, Runner
 from openai import OpenAIError
 from pydantic import PositiveInt
 
+from backend import run_metrics
 from backend.models import Brief, Evidence, GlossLanguage, Record, Text
 from backend.storage import BriefStore, database_path
 
@@ -27,6 +28,7 @@ class Translations(Record):
 
 
 translator = Agent(
+    hooks=run_metrics.hooks,
     name="English quote translation", model="gpt-6.1-terra", output_type=Translations,
     instructions=(
         "Translate each original Malay or Chinese sentence into faithful, natural English. "
