@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from backend.models import AudioFile, AudioPreset, Brief, BriefKind, Desk, DeskSummary, SourceHealth, Thread
+from backend.models import ENGLISH_VOICES, AudioFile, AudioPreset, Brief, BriefKind, Desk, DeskSummary, EnglishVoice, SourceHealth, Thread
 
 if TYPE_CHECKING:
     from backend.anchor_audio import Recording
@@ -84,6 +84,10 @@ class BriefStore:
                     script TEXT NOT NULL,
                     wav BLOB NOT NULL,
                     duration REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS brief_translations (
+                    edition_key TEXT PRIMARY KEY,
+                    lines TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS email_attempts (
                     desk_id TEXT NOT NULL, kind TEXT NOT NULL, brief_id TEXT NOT NULL, recipient TEXT NOT NULL,
@@ -336,6 +340,42 @@ class BriefStore:
                 db.execute("UPDATE briefs SET payload=? WHERE desk_id=? AND kind=? AND id=?",
                            (current.model_dump_json(), *key))
             return audio
+
+    @staticmethod
+    def voice_digest(original: str, voice: EnglishVoice) -> str:
+        return hashlib.sha256(f"english-voice-v1/{original}/{voice}".encode()).hexdigest()
+
+    def available_voices(self, original: str) -> dict[EnglishVoice, AudioFile]:
+        choices = {self.voice_digest(original, voice): voice for voice in ENGLISH_VOICES}
+        with closing(self._connect()) as db:
+            rows = db.execute("SELECT snapshot_hash, duration FROM anchor_recordings WHERE snapshot_hash IN (?, ?)",
+                              tuple(choices)).fetchall()
+        return {choices[key]: AudioFile(file=f"/desks/audio/{key}.wav", duration_seconds=duration)
+                for key, duration in rows}
+
+    def recording_script(self, digest: str) -> str | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT script FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return row[0] if row else None
+
+    def save_recording(self, digest: str, script: str, wav: bytes, duration: float) -> AudioFile:
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT OR IGNORE INTO anchor_recordings VALUES (?, ?, ?, ?)", (digest, script, wav, duration))
+            saved = db.execute("SELECT duration FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=saved[0])
+
+    def translated_lines(self, key: str, lines: dict[str, str] | None = None) -> dict[str, str] | None:
+        with closing(self._connect()) as db, db:
+            if lines is not None:
+                db.execute("INSERT OR IGNORE INTO brief_translations VALUES (?, ?)",
+                           (key, json.dumps(lines, ensure_ascii=False)))
+            row = db.execute("SELECT lines FROM brief_translations WHERE edition_key=?", (key,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def recording_file(self, digest: str) -> AudioFile | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT duration FROM anchor_recordings WHERE snapshot_hash=?", (digest,)).fetchone()
+        return AudioFile(file=f"/desks/audio/{digest}.wav", duration_seconds=row[0]) if row else None
 
     def read_anchor_wav(self, digest: str) -> bytes | None:
         with closing(self._connect()) as db:

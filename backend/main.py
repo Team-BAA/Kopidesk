@@ -6,9 +6,10 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from backend.brief_translations import router as translation_router
 from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
-from backend.models import Brief, DeskSummary, SourceHealth, Story
+from backend.models import AudioFile, Brief, DeskSummary, EnglishVoice, SourceHealth, Story
 from backend.news_collection import router as collection_router
 from backend.outage_demo import router as outage_router
 from backend.planted_error import router as planted_error_router
@@ -77,6 +78,11 @@ def read_source_health(brief: CurrentBrief) -> list[SourceHealth]:
     return brief.source_health
 
 
+@app.get("/desks/audio/{digest}/voices")
+def audio_voices(digest: str, request: Request) -> dict[EnglishVoice, AudioFile]:
+    return request.app.state.brief_store.available_voices(digest)
+
+
 @app.get("/desks/audio/{digest}.wav", include_in_schema=False)
 def read_audio(digest: str, request: Request) -> Response:
     wav = request.app.state.brief_store.read_anchor_wav(digest)
@@ -86,6 +92,7 @@ def read_audio(digest: str, request: Request) -> Response:
 
 
 # Match the literal /brief and /source-health suffixes before /drafts/{draft_id}.
+app.include_router(translation_router)
 app.include_router(outage_router)
 app.include_router(replacement_router)
 app.include_router(approval_router)

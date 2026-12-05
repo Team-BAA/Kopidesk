@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
 import { deskUrl, editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { notices, storyWording, requestedLanguage, translationPath, type Language } from "./BriefLanguage"
 import QuoteTranslation from "./QuoteTranslation"
 import "./story-view.css"
 
@@ -123,15 +124,16 @@ function Timeline({ events }: { events: Events }) {
   </section>
 }
 
-function StoryEvidence({ story, events, endpoint, glosses }: {
-  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"],
+function StoryEvidence({ story, events, endpoint, glosses, language }: {
+  story: Story, events: Events, endpoint: string, glosses: Brief["quote_glosses"], language: Language,
 }) {
+  const wording = storyWording[language]
   const articles = new Map(story.articles.map(article => [article.id, article]))
   return <>
     <header>
-      <h1>{story.headline.text}</h1>
-      <p className="evidence-count"><strong>{story.label}</strong>
-        {story.checked_claim_count} of {story.claims.length} claims checked</p>
+      <h1 lang={language}>{story.headline.text}</h1>
+      <p className="evidence-count" lang={language}><strong>{wording[story.label]}</strong>
+        {wording.checked(story.checked_claim_count, story.claims.length)}</p>
     </header>
     <section className="end">
       <h2>Claim evidence</h2>
@@ -177,6 +179,8 @@ function StoryEvidence({ story, events, endpoint, glosses }: {
 
 export default function StoryView({ deskId, storyId }: { deskId: string, storyId: string }) {
   const [brief, setBrief] = useState<Brief | null>(null)
+  const [language, setLanguage] = useState<Language>("en")
+  const [fallback, setFallback] = useState(false)
   const story = brief?.stories.find(item => item.id === storyId)
   const [error, setError] = useState("")
   const endpoint = `/desks/${encodeURIComponent(deskId)}/stories/${encodeURIComponent(storyId)}`
@@ -185,6 +189,19 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
     async function load() {
       try {
         const stored = await getCurrentBrief(deskId, controller.signal)
+        const requested = requestedLanguage()
+        if (requested !== "en" && stored.kind === "normal") {
+          try {
+            const response = await fetch(translationPath(stored, requested), { signal: controller.signal })
+            if (!response.ok) throw new Error()
+            const translated: Brief = await response.json()
+            if (!controller.signal.aborted) { setBrief(translated); setLanguage(requested) }
+            return
+          } catch {
+            if (controller.signal.aborted) return
+            setFallback(true)
+          }
+        }
         setBrief(stored)
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The stored brief could not be loaded.")
@@ -198,8 +215,10 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
   }, [story])
 
   return <main className="story-view">
-    <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId)}>Back to daily brief</a></div>
-    {brief && story ? <StoryEvidence story={story} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
+    <div className="mast"><b>KopiDesk</b><a href={deskUrl(deskId) + (language === "en" ? "" : "&language=" + language)}>Back to daily brief</a></div>
+    {language !== "en" && <p lang={language}>{notices[language]}</p>}
+    {fallback && <p role="status">Translation unavailable. Showing the checked English original.</p>}
+    {brief && story ? <StoryEvidence story={story} language={language} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}
     </>}

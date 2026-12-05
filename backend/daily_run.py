@@ -85,7 +85,7 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime, *,
             for preset in anchor_audio.AUDIO_PRESETS:
                 edition = {"anchor": "news anchor edition", "exec60": "executive edition", "podcast": "podcast"}[preset]
                 on_progress(f"Recording the {edition}…", brief.id)
-                await anchor_audio.generate_audio(store, brief, preset)
+                await anchor_audio.generate_audio(store, brief, preset, prepare_voices=True)
 
     asyncio.run(process_stories())
     return run

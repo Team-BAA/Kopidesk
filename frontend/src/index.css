@@ -114,3 +114,7 @@ footer { border: 0; }
 
 .quote-translation { margin-top: .4rem; font-size: .92em; }
 .quote-translation strong { display: block; }
+
+.brief-language { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .75rem 0; }
+.brief-language select, .brief-language button { border: 1px solid #757976; padding: .35rem .5rem; }
+.brief-language p { margin: 0; }

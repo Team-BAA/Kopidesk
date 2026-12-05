@@ -19,6 +19,10 @@ type StoryStatus = Literal["new", "updated"]
 type Role = Literal["executive", "finance", "sales"]
 type Language = Literal["en", "ms", "zh"]
 type AudioPreset = Literal["anchor", "exec60", "podcast"]
+type EnglishVoice = Literal["british", "american"]
+ENGLISH_VOICES: tuple[EnglishVoice, ...] = ("british", "american")
+
+
 type BriefKind = Literal["normal", "outage_test", "planted_error_test"]
 type Text = Annotated[str, Field(min_length=1)]
 
