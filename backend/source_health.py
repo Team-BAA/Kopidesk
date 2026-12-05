@@ -24,7 +24,7 @@ async def _source_health(desk: Desk, source: DeskSource, result: SourceResult,
         result.fetches.append(search)
         try:
             hits = await web_search.search_news(
-                f"{source.name}: {desk.industry}", desk=desk, since=run.run_at - timedelta(hours=24),
+                f"{source.name}: {desk.industry}", desk=desk, since=run.window_start or run.run_at - timedelta(hours=24),
                 until=run.run_at, domain=host,
             )
         except (web_search.SearchUnavailable, AgentsException, OpenAIError) as exc:

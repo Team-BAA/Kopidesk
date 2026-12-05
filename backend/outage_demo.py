@@ -45,7 +45,11 @@ def prepare(store: BriefStore, desk_id: str, source_id: str, at: datetime) -> Br
         prepared = simulation.load_brief(desk_id, snapshot_id(normal.id, source_id), "outage_test")
         if prepared:
             return prepared
-        run = daily_run.run_daily(simulation, desk_id, at, outage_source_id=source_id)
+        original = simulation.load_ingestion_run(normal.id)
+        if original and original.window_start:
+            at = original.run_at
+        run = daily_run.run_daily(simulation, desk_id, at, outage_source_id=source_id,
+                                  window_start=original.window_start if original else None)
         brief = simulation.load_brief(desk_id, run.id, "outage_test")
         if brief is None:
             raise ValueError("The outage run did not produce a brief.")
