@@ -5,6 +5,7 @@ import json
 from agents import Agent, Runner
 from pydantic import Field
 
+from backend import run_metrics
 from backend import source_health
 from backend.ingestion import IngestionRun
 from backend.models import (
@@ -41,6 +42,7 @@ class EditionCopy(Record):
 
 
 writer = Agent(
+    hooks=run_metrics.hooks,
     name="Brief writer", model="gpt-6.1-terra", output_type=EditionCopy,
     instructions=(
         "Write a concise English industry brief for the supplied company lens and roles. "

@@ -16,7 +16,7 @@ from pydantic import AwareDatetime, Field, HttpUrl
 
 from backend import source_fetch
 from backend.browser_extraction import rendered_article_text
-from backend.models import Article, ArticleExtractor, DeskSource, ReadDepth, Record, Sentence, SourceHealth
+from backend.models import Article, ArticleExtractor, DeskSource, ReadDepth, Record, RunMetrics, Sentence, SourceHealth
 from backend.source_fetch import SourceUnavailable, read_public
 
 
@@ -54,6 +54,7 @@ class IngestionRun(Record):
     source_health: list[SourceHealth] = Field(default_factory=list)
     coverage_footer: str = ""
     search_errors: dict[str, str] = Field(default_factory=dict)
+    run_metrics: RunMetrics | None = None
 
 
 def article_id(source_id: str, url: str, depth: ReadDepth, sentences: list[Sentence]) -> str:

@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 
 from agents import Agent, Runner
 
+from backend import run_metrics
 from backend import web_search
 from backend.claim_figures import figures
 from backend.ingestion import MALAYSIA, IngestedArticle
@@ -25,6 +26,7 @@ class Candidates(Record):
 
 
 extractor = Agent(
+    hooks=run_metrics.hooks,
     name="Pinned timeline extractor", model="gpt-6-luna", output_type=Candidates,
     instructions=(
         "Select one source sentence per distinct event concerning this specific pinned story. "

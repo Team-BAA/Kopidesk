@@ -277,6 +277,18 @@ type GlossLanguage = Literal["ms", "zh"]
 type QuoteGlosses = dict[GlossLanguage, dict[Text, Text]]
 
 
+class RunMetrics(Record):
+    elapsed_seconds: float = Field(ge=0, allow_inf_nan=False)
+    input_tokens: NonNegativeInt
+    cached_input_tokens: NonNegativeInt
+    output_tokens: NonNegativeInt
+    web_search_calls: NonNegativeInt
+    audio_seconds: float = Field(ge=0, allow_inf_nan=False)
+    estimated_usd: float = Field(ge=0, allow_inf_nan=False)
+    partial: bool
+    completed: bool
+
+
 class Brief(Record):
     id: Text
     desk_id: Text
@@ -292,6 +304,7 @@ class Brief(Record):
     talking_points: list[Text]
     quiet_day: bool
     coverage_footer: Text
+    run_metrics: RunMetrics | None = None
     source_health: list[SourceHealth]
     audio: dict[AudioPreset, AudioFile]
     quote_glosses: QuoteGlosses = Field(default_factory=dict)

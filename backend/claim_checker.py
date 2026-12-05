@@ -5,6 +5,7 @@ import json
 from agents import Agent, Runner
 from pydantic import ConfigDict, PositiveInt
 
+from backend import run_metrics
 from backend.code_checks import apply_code_checks
 from backend.models import Article, Evidence, Record, Text, Verdict, WriterDraft, unique_index
 
@@ -23,6 +24,7 @@ class SourceVerdicts(Record):
 
 
 checker = Agent(
+    hooks=run_metrics.hooks,
     name="Claim checker", model="gpt-6.2-sol", output_type=SourceVerdicts,
     instructions=(
         "Assess each numbered claim only against the supplied sentences from one article. "

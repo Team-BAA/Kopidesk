@@ -41,7 +41,7 @@ export function useBriefLanguage(original: Brief) {
   const path = original.kind === "normal" && language !== "en" ? translationPath(original, language) : ""
   // A corrected snapshot can keep its brief ID. Re-read its translation when the underlying content changes.
   const snapshot = useMemo(() => path && JSON.stringify(original, (key, value) =>
-    key === "audio" || key === "quote_glosses" ? undefined : value), [original, path])
+    key === "audio" || key === "quote_glosses" || key === "run_metrics" ? undefined : value), [original, path])
   useEffect(() => {
     setStored(undefined)
     setStatus("loading")
