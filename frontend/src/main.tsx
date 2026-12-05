@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
 import { getCurrentBrief, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
+import SourceHealthPanel from "./SourceHealthPanel"
 import "./index.css"
 
 const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
@@ -42,7 +43,49 @@ function StoryCard({ story, role }: { story: Story, role: Role }) {
   </article>
 }
 
-function Edition({ brief }: { brief: Brief }) {
+function Edition({ brief, onBriefChange }: { brief: Brief, onBriefChange: (brief: Brief) => void }) {
+  const healthPanel = useRef<HTMLDetailsElement>(null)
+  const [healthOpen, setHealthOpen] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  function openHealthPanel() {
+    const panel = healthPanel.current
+    if (!panel) return
+    panel.open = true
+    panel.querySelector("summary")?.focus({ preventScroll: true })
+    panel.scrollIntoView()
+  }
+  useEffect(() => {
+    function followFragment() {
+      if (location.hash === "#source-health") openHealthPanel()
+    }
+    followFragment()
+    window.addEventListener("hashchange", followFragment)
+    return () => window.removeEventListener("hashchange", followFragment)
+  }, [])
+  useEffect(() => {
+    if (!healthOpen) return
+    const controller = new AbortController()
+    let timer: number
+    async function refresh() {
+      try {
+        if (!document.hidden) {
+          const nextBrief = await getCurrentBrief(deskId, controller.signal)
+          if (controller.signal.aborted) return
+          onBriefChange(nextBrief)
+          setRefreshFailed(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setRefreshFailed(true)
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(refresh, 5000)
+      }
+    }
+    void refresh()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [healthOpen, onBriefChange])
   const firstStory = brief.stories[0]
   const readerRoles = roles.filter(role => !firstStory || firstStory.why_it_matters[role])
   const [role, setRole] = useState<Role>(readerRoles[0] ?? "executive")
@@ -67,7 +110,8 @@ function Edition({ brief }: { brief: Brief }) {
     {!brief.quiet_day && !brief.stories.length && <p>No stories in today’s brief.</p>}
     {brief.stories.map(story => <StoryCard key={story.id} story={story} role={role} />)}
     <nav aria-label="Brief sections"><a href="#corrections">Corrected before publishing ({brief.corrections.length})</a>
-      <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a></nav>
+      <a href="#talking-points">Talking points</a><a href="#left-out">Left out today ({brief.left_out.length})</a>
+      <a href="#source-health" onClick={openHealthPanel}>Source health</a></nav>
     <Corrections brief={brief} />
     <section className="end" id="talking-points"><h2>Talking points <small>Analysis</small></h2>
       {brief.talking_points.length ? <ul>{brief.talking_points.map((point, i) => <li key={i}>{point}</li>)}</ul> : <p>No talking points today.</p>}
@@ -76,6 +120,11 @@ function Edition({ brief }: { brief: Brief }) {
       {brief.left_out.length ? <ul>{brief.left_out.map((item, i) => <li key={i}><strong>{item.title}</strong><p>{item.reason}</p></li>)}</ul> : <p>No stories left out.</p>}
     </section>
     <footer><strong>Coverage</strong><p>{brief.coverage_footer}</p></footer>
+    <details id="source-health" ref={healthPanel} onToggle={event => setHealthOpen(event.currentTarget.open)}>
+      <summary>Source health ({brief.source_health.length})</summary>
+      {refreshFailed && <p role="status">Refresh failed. Showing the last loaded brief. Retrying shortly.</p>}
+      <SourceHealthPanel sources={brief.source_health} />
+    </details>
   </>
 }
 
@@ -89,7 +138,7 @@ function BriefPage() {
     })
     return () => controller.abort()
   }, [])
-  return <main>{brief ? <Edition brief={brief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
+  return <main>{brief ? <Edition brief={brief} onBriefChange={setBrief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
     {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored brief…</p>}</>}</main>
 }
 
