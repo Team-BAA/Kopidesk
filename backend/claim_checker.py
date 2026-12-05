@@ -38,12 +38,14 @@ checker = Agent(
 )
 
 
-async def _assess(claims: dict[int, str], article: Article) -> dict[int, Evidence]:
+async def _assess(claims: dict[int, str], article: Article, *, include_outlet: bool = False) -> dict[int, Evidence]:
     unique_index(article.sentences, lambda s: s.number)
     payload = {
         "claims": [{"number": n, "text": text} for n, text in claims.items()],
         "sentences": [s.model_dump() for s in article.sentences],
     }
+    if include_outlet:
+        payload["outlet"] = article.outlet
     result = await Runner.run(checker, json.dumps(payload, ensure_ascii=False), max_turns=1)
     batch = result.final_output_as(SourceVerdicts, raise_if_incorrect_type=True)
     verdicts = unique_index(batch.verdicts, lambda row: row.claim_number)
@@ -61,6 +63,12 @@ async def check_claim(claim: str, article: Article, *, model: str) -> Evidence:
     if model != checker.model:
         raise ValueError(f"The checker uses {checker.model}")
     return (await _assess({1: claim}, article))[1]
+
+
+async def verify_claim(claim: str, cited_article: Article) -> Evidence:
+    """Check one statement against the caller's selected sentences, retaining their original numbers."""
+    raw = (await _assess({1: claim}, cited_article, include_outlet=True))[1]
+    return apply_code_checks(claim, cited_article, raw)
 
 
 async def check_story(draft: WriterDraft, articles: list[Article]) -> list[list[Evidence]]:
