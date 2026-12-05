@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { getCurrentBrief, type Brief } from "./lib/brief"
+import DeskSetup from "./DeskSetup"
 import "./index.css"
+
+const setupEnabled = import.meta.env.VITE_ENABLE_DESK_SETUP !== "false"
 
 type Story = Brief["stories"][number]
 const roles = ["executive", "finance", "sales"] as const
@@ -42,7 +45,7 @@ function Edition({ brief }: { brief: Brief }) {
   const funnel = brief.funnel
   return <>
     <header>
-      <div className="mast"><b>KopiDesk</b><span>Daily brief</span></div>
+      <div className="mast"><b>KopiDesk</b><span>Daily brief</span>{setupEnabled && <a href="/setup">Desk setup</a>}</div>
       <h1>{brief.desk_name}</h1>
       <div className="tools">
         <div className="dateline"><time dateTime={brief.run_at}>{dateFormat.format(new Date(brief.run_at))}</time>
@@ -85,8 +88,10 @@ function BriefPage() {
     })
     return () => controller.abort()
   }, [])
-  return <main>{brief ? <Edition brief={brief} /> : <><h1>Daily brief</h1>
+  return <main>{brief ? <Edition brief={brief} /> : <>{setupEnabled && <a href="/setup">Desk setup</a>}<h1>Daily brief</h1>
     {error ? <p role="alert">{error}</p> : <p role="status">Loading the stored brief…</p>}</>}</main>
 }
 
-createRoot(document.getElementById("root")!).render(<BriefPage />)
+createRoot(document.getElementById("root")!).render(
+  setupEnabled && location.pathname.replace(/\/$/, "") === "/setup" ? <DeskSetup /> : <BriefPage />,
+)

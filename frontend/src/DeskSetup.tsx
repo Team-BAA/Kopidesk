@@ -1,0 +1,208 @@
+import { useEffect, useState, type FormEvent } from "react"
+import type { components } from "./lib/api"
+
+type Draft = components["schemas"]["DraftDesk"]
+type Desk = components["schemas"]["Desk"]
+type DeskRequest = components["schemas"]["DeskRequest"]
+type Stage = "idle" | "loading" | "researching" | "vetting" | "approving"
+
+async function read<T>(url: string, options?: RequestInit, missing?: string): Promise<T> {
+  const response = await fetch(url, options)
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    if (response.status === 404 && missing) throw new Error(missing)
+    throw new Error(typeof error.detail === "string" ? error.detail : "The request failed. Please retry.")
+  }
+  return response.json()
+}
+
+function post(body?: unknown): RequestInit {
+  return body === undefined ? { method: "POST" } : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  }
+}
+
+const languages = { en: "English", ms: "Malay", zh: "Chinese" }
+const roles = { executive: "Executive", finance: "Finance", sales: "Sales" }
+const draftPath = (id: string) => "/desks/drafts/" + encodeURIComponent(id)
+const message = (error: unknown) => error instanceof Error ? error.message : "Please retry."
+
+function DeskForm({ start, busy }: { start: (input: DeskRequest) => void, busy: boolean }) {
+  const [error, setError] = useState("")
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const field = (name: string) => String(form.get(name) ?? "").trim()
+    const input: DeskRequest = {
+      industry: field("industry"), company_lens: field("lens"),
+      regions: field("regions").split(",").map(r => r.trim()).filter(Boolean),
+      languages: (Object.keys(languages) as DeskRequest["languages"]).filter(key => form.has(key)),
+      roles: (Object.keys(roles) as DeskRequest["roles"]).filter(key => form.has(key)),
+    }
+    if (!input.industry || !input.company_lens || !input.regions.length || !input.languages.length || !input.roles.length) {
+      setError("Enter an industry, company lens and region, and select at least one language and reader role.")
+      return
+    }
+    setError("")
+    start(input)
+  }
+
+  return <form className="setup-form" onSubmit={submit}>
+    <label>Industry<input name="industry" required placeholder="e.g. Data centres" /></label>
+    <label>Company lens<input name="lens" required placeholder="e.g. Operator planning its next site" /></label>
+    <label>Regions (comma-separated)<input name="regions" required placeholder="e.g. Malaysia, Australia" /></label>
+    <fieldset><legend>Languages</legend>{Object.entries(languages).map(([value, label]) =>
+      <label key={value}><input type="checkbox" name={value} defaultChecked={value === "en"} />{label}</label>)}</fieldset>
+    <fieldset><legend>Reader roles</legend>{Object.entries(roles).map(([value, label]) =>
+      <label key={value}><input type="checkbox" name={value} defaultChecked={value === "executive"} />{label}</label>)}</fieldset>
+    {error && <p role="alert">{error}</p>}
+    <button className="primary" disabled={busy}>Build desk</button>
+  </form>
+}
+
+function Scorecard({ draft }: { draft: Draft }) {
+  const rows = new Map(draft.scorecard?.map(row => [row.source_index, row]))
+  return <section className="scorecard">
+    <h2>Source scorecard</h2>
+    <p>{draft.request.industry} · {draft.request.regions.join(", ")}</p>
+    <div className="score-rows">{draft.proposal.sources.map((source, index) => {
+      const row = rows.get(index)
+      return <article key={index}>
+        <div className="score-title"><h3><a href={source.site}>{source.name}</a></h3>
+          <strong>{row ? row.verdict === "accept" ? "Accept" : "Reject" : "Pending"}</strong></div>
+        <dl>{Object.entries({
+          Reachable: row ? row.reachable ? "Yes" : "No" : "Pending",
+          Fresh: row?.fresh == null ? "Unknown" : row.fresh ? "Yes" : "No",
+          Relevance: row?.relevance == null ? "Unassessed" : row.relevance + "/10",
+          Type: row?.source_type ?? source.type,
+        }).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        {row && <p>{row.reason}</p>}
+      </article>
+    })}</div>
+  </section>
+}
+
+function Approved({ desk }: { desk: Desk }) {
+  return <section className="saved-desk">
+    <h2>Approved desk</h2><p><strong>{desk.name}</strong> · {desk.sources.length} approved {desk.sources.length === 1 ? "source" : "sources"}</p>
+    <p>{desk.company_lens} · {desk.regions.join(", ")}</p>
+    <ul>{desk.sources.map(source => <li key={source.id}><a href={source.url}>{source.name}</a></li>)}</ul>
+  </section>
+}
+
+export default function DeskSetup() {
+  const [initialId] = useState(() => new URLSearchParams(location.search).get("draft"))
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [approved, setApproved] = useState<Desk | null>(null)
+  const [backup, setBackup] = useState<Desk | null>(null)
+  const [loadingBackup, setLoadingBackup] = useState(false)
+  const [backupError, setBackupError] = useState("")
+  const [stage, setStage] = useState<Stage>(initialId ? "loading" : "idle")
+  const [error, setError] = useState("")
+  const id = draft?.id
+
+  useEffect(() => {
+    document.title = "Desk setup | KopiDesk"
+    if (!initialId) return
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    async function restore(id: string) {
+      const saved = await read<Draft>(draftPath(id), options)
+      setDraft(saved)
+      const result = await fetch("/desks/" + encodeURIComponent(id) + "/approved", options)
+      if (result.ok) setApproved(await result.json())
+      else if (result.status !== 404) throw new Error("Could not verify this desk’s approval. Reload to retry.")
+    }
+    restore(initialId).catch(cause => {
+      if (!controller.signal.aborted) setError(message(cause))
+    }).finally(() => { if (!controller.signal.aborted) setStage("idle") })
+    return () => controller.abort()
+  }, [initialId])
+
+  useEffect(() => {
+    if (stage !== "vetting" || !id) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function poll(path: string) {
+      try {
+        const saved = await read<Draft>(path, { signal: controller.signal })
+        if (!controller.signal.aborted) setDraft(current =>
+          current?.id === saved.id && (current.scorecard?.length ?? 0) < (saved.scorecard?.length ?? 0) ? saved : current)
+      } catch { /* The vet request reports failures. A missed progress read can retry. */ }
+      if (!controller.signal.aborted) timer = setTimeout(() => poll(path), 1200)
+    }
+    const path = draftPath(id)
+    timer = setTimeout(() => poll(path), 1000)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [id, stage])
+
+  async function vet(id: string) {
+    setError("")
+    setStage("vetting")
+    try { setDraft(await read<Draft>(draftPath(id) + "/vet", post())) }
+    catch (cause) { setError(message(cause)) }
+    finally { setStage("idle") }
+  }
+
+  async function start(input: DeskRequest) {
+    setBackupError("")
+    setError("")
+    setStage("researching")
+    try {
+      const result = await read<Draft>("/desks/drafts", post(input))
+      setDraft(result)
+      history.replaceState(null, "", "?draft=" + encodeURIComponent(result.id))
+      await vet(result.id)
+    } catch (cause) { setError(message(cause)); setStage("idle") }
+  }
+
+  async function approve() {
+    if (!id) return
+    setError("")
+    setStage("approving")
+    try { setApproved(await read<Desk>(draftPath(id) + "/approve", post({}))) }
+    catch (cause) { setError(message(cause)) }
+    finally { setStage("idle") }
+  }
+
+  async function useBackup() {
+    setLoadingBackup(true)
+    setBackupError("")
+    try {
+      setBackup(await read<Desk>("/desks/demo-backup", {}, "No demo backup has been saved yet."))
+    } catch (cause) { setBackupError(message(cause)) }
+    finally { setLoadingBackup(false) }
+  }
+
+  const checked = draft?.scorecard?.length ?? 0
+  const complete = draft && checked === draft.proposal.sources.length
+  const hasFeed = draft?.scorecard?.some(row => row.verdict === "accept" && row.reachable && draft.proposal.sources[row.source_index]?.feed_address)
+  return <main className="setup">
+    <div className="mast"><b>KopiDesk</b><a href="/">Daily brief</a></div>
+    <h1>Desk setup</h1>
+    {backup ? <>
+      <Approved desk={backup} />
+      <div className="setup-actions"><a href={"?draft=" + encodeURIComponent(backup.id)}>View stored scorecard</a>
+        <button onClick={() => setBackup(null)}>Back to setup</button></div>
+    </> : <>
+      <div className="setup-actions"><button onClick={useBackup} disabled={loadingBackup}>
+        {loadingBackup ? "Loading stored desk…" : "Use stored demo desk"}</button>
+        {(draft || initialId) && <a href="/setup">Start a new desk</a>}</div>
+      {backupError && <p role="alert">{backupError}</p>}
+      {!draft && stage !== "loading" && <DeskForm busy={stage !== "idle"} start={start} />}
+      <p role="status">{stage === "loading" ? "Loading stored scorecard…" :
+        stage === "researching" ? "Finding candidate sources…" :
+        stage === "approving" ? "Saving approval…" :
+        draft ? checked + " of " + draft.proposal.sources.length + " sources checked." : ""}</p>
+      {error && <p role="alert">{error}</p>}
+      {approved && <Approved desk={approved} />}
+      {draft && <><Scorecard draft={draft} />
+        {!approved && (complete ? <>
+          <button className="primary" onClick={approve} disabled={stage !== "idle" || !hasFeed}>Approve desk</button>
+          {!hasFeed && <p>No reachable feeds were accepted for this desk.</p>}
+        </> : <button onClick={() => vet(draft.id)} disabled={stage !== "idle"}>
+          {stage === "vetting" ? "Checking sources…" : "Resume source checks"}</button>)}
+      </>}
+    </>}
+  </main>
+}

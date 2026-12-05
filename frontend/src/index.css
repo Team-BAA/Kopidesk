@@ -45,3 +45,29 @@ footer { border: 0; }
   .story, .end, footer { grid-template-columns: 1fr; gap: .7rem; padding: 1.4rem 0; }
   .story-meta { flex-direction: row; align-items: baseline; gap: .8rem; }
 }
+
+.mast a, .setup a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.setup h2 { font-size: 1.55rem; font-weight: 650; letter-spacing: -.035em; }
+.setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem 0; }
+.setup button { border: 1px solid #757976; padding: .55rem .95rem; cursor: pointer; }
+.setup button.primary { background: #202423; border-color: #202423; color: white; }
+.setup button:disabled { opacity: .55; cursor: default; }
+.setup button:focus-visible, .setup input:focus-visible { outline: 3px solid #225fbd; outline-offset: 2px; }
+.setup-form { border-top: 1px solid var(--rule); padding-top: 1.25rem; display: grid; gap: 1rem; max-width: 38rem; }
+.setup-form > label { display: grid; gap: .3rem; font-weight: 600; }
+.setup-form input, .setup-form legend { position: static; width: auto; height: auto; clip-path: none; }
+.setup-form input:not([type="checkbox"]) { background: white; font-weight: 400; border: 1px solid #757976; padding: .5rem .7rem; }
+.setup-form fieldset { display: flex; flex-wrap: wrap; gap: .45rem 1rem; border: 0; }
+.setup-form legend { margin-bottom: .3rem; font-size: 1rem; font-weight: 600; }
+.setup-form fieldset label { display: inline-flex; align-items: center; gap: .35rem; }
+.setup-form button { justify-self: start; }
+.setup [role="alert"] { color: var(--accent); margin-block: .65rem; }
+.setup [role="status"]:not(:empty), .saved-desk { margin: 1.2rem 0; }
+.scorecard { margin: 1rem 0; }
+.score-rows { margin-top: .8rem; border-top: 2px solid; }
+.score-rows article { padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.score-title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.score-title h3 { font-size: 1.15rem; font-weight: 600; }
+.score-rows dl { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin: .7rem 0; }
+.score-rows dt { font-size: .8rem; color: #515655; }
+.score-rows dd { font-weight: 550; }
