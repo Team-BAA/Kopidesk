@@ -1,3 +1,4 @@
+import { Chip } from "./BriefChips"
 import type { Brief } from "./lib/brief"
 
 export default function QuoteTranslation({ glosses, language, original }: {
@@ -6,6 +7,6 @@ export default function QuoteTranslation({ glosses, language, original }: {
   if (language !== "ms" && language !== "zh") return null
   const english = glosses?.[language]?.[original]
   return typeof english === "string" && <p className="quote-translation" lang="en">
-    <strong>English translation</strong> {english}
+    <Chip>Translation</Chip> {english}
   </p>
 }

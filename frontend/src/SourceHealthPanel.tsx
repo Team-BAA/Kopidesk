@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import type { components } from "./lib/api"
 import type { Brief } from "./lib/brief"
 
-const statusLabels = { ok: "OK", degraded: "Degraded", down: "Down" }
+
+import { fallbackName, languages, sourceTypes, statuses } from "./lib/display"
+import { Chip, ScorePill } from "./BriefChips"
+
 const fetchTime = new Intl.DateTimeFormat("en-MY", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   timeZone: "Asia/Kuala_Lumpur",
 })
 const measures = [
-  ["fetched", "Fetched"], ["kept", "Kept"], ["passed_checking", "Passed checking"],
+  ["fetched", "Fetched"], ["kept", "Kept"], ["passed_checking", "Passed"],
   ["used", "Used"], ["failures", "Failures"],
 ] as const
 
@@ -24,7 +27,7 @@ function ReplacementCard({ card, busy, decide }: {
   const canApprove = score.verdict === "accept" && score.reachable && candidate.feed_address
   return <section className="replacement" aria-label={`Suggested replacement for ${card.original.name}`}>
     <h4>Suggested replacement · <a href={candidate.site}>{candidate.name}</a></h4>
-    <p>{score.verdict === "accept" ? "Accept" : "Reject"} · {score.source_type} · {candidate.language}</p>
+    <p><ScorePill verdict={score.verdict} /> · {sourceTypes[score.source_type]} · {languages[candidate.language]}</p>
     <dl className="health-counts">
       <div><dt>Reachable</dt><dd>{score.reachable ? "Yes" : "No"}</dd></div>
       <div><dt>Fresh</dt><dd>{score.fresh == null ? "Unknown" : score.fresh ? "Yes" : "No"}</dd></div>
@@ -32,7 +35,7 @@ function ReplacementCard({ card, busy, decide }: {
       <div><dt>Posts sampled</dt><dd>{score.sample_size}</dd></div>
     </dl>
     <p>{score.reason}</p>
-    <button disabled={busy || !canApprove} onClick={() => decide("approve")}>Approve</button>
+    <button className="primary" disabled={busy || !canApprove} onClick={() => decide("approve")}>Approve</button>
     <button disabled={busy} onClick={() => decide("ignore")}>Ignore</button>
   </section>
 }
@@ -94,31 +97,28 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
     {loadingError && <p role="status">Could not refresh replacement suggestions.</p>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Updating source replacement…</p>}
-    {brief.kind === "outage_test" && review && <button disabled={busy} onClick={() => act("", true)}>Reset outage demo</button>}
-    <ul className="health-sources">{sources.map(source => {
-      const card = review?.cards.find(c => c.original.id === source.source_id)
-      return <li key={source.source_id}>
-        <div>
-          <h3>{source.outlet}</h3>
-          <span className={source.status === "ok" ? "health-ok" : "health-warning"}>{statusLabels[source.status]}</span>
-        </div>
-        <div>
-          <dl className="health-fetch">
-            <div><dt>Last fetch</dt><dd>{source.last_fetch
-              ? <time dateTime={source.last_fetch}>{fetchTime.format(new Date(source.last_fetch))} MYT</time>
-              : "No fetch recorded"}</dd></div>
-            {source.extractor && <div><dt>Article extractor</dt>
-              <dd>{source.extractor === "crawl4ai" ? "Crawl4AI" : "trafilatura"}</dd></div>}
-            <div><dt>Fallback</dt><dd>{source.fallback?.replaceAll("_", " ") ?? "None recorded"}</dd></div>
-          </dl>
-          {source.reason && <p className="health-reason">{source.reason}</p>}
-          <dl className="health-counts" aria-label="Source track record">{measures.map(([key, label]) =>
-            <div key={key}><dt>{label}</dt><dd>{source.track_record[key]}</dd></div>
-          )}</dl>
+    {brief.kind === "outage_test" && review && <fieldset className="demo-controls"><legend>Demo controls</legend>
+      <button disabled={busy} onClick={() => act("", true)}>Reset outage demo</button></fieldset>}
+    <table className="records health-table" aria-label="Source health and track record">
+      <thead><tr>{["Source", "Status", "Last fetch", "Fallback", ...measures.map(([, label]) => label)].map(label =>
+        <th scope="col" key={label}>{label}</th>)}</tr></thead>
+      <tbody>{sources.map(source => {
+        const card = review?.cards.find(c => c.original.id === source.source_id)
+        const suggest = !card && review?.eligible.includes(source.source_id)
+        const reason = source.status !== "ok" && source.reason
+        return <Fragment key={source.source_id}><tr>
+          <th scope="row">{source.outlet}{source.underperforming && <Chip tone="warn">Underperforming</Chip>}</th>
+          <td data-label="Status"><Chip tone={source.status === "degraded" ? "warn" : source.status === "down" ? "bad" : "ok"}
+            icon={{ ok: "✓", degraded: "!", down: "✗" }[source.status]}>{statuses[source.status]}</Chip></td>
+          <td data-label="Last fetch">{source.last_fetch ? <time dateTime={source.last_fetch}>{fetchTime.format(new Date(source.last_fetch))} MYT</time> : "No fetch recorded"}
+            {source.extractor && <small>{source.extractor === "crawl4ai" ? "Crawl4AI" : "trafilatura"}</small>}</td>
+          <td data-label="Fallback" className={source.fallback ? "" : "empty-cell"}>{source.fallback ? fallbackName(source.fallback) : "—"}</td>
+          {measures.map(([key, label]) => <td key={key} data-label={label}>{source.track_record[key]}</td>)}
+        </tr>{(reason || (card && card.state !== "ignored") || suggest) && <tr className="detail-row"><td colSpan={9}>
+          {reason && <p>{reason}</p>}
           {card ? <ReplacementCard card={card} busy={busy} decide={choice => act(card.id + "/" + choice)} />
-            : review?.eligible.includes(source.source_id) && <button disabled={busy}
+            : suggest && <button disabled={busy}
                 onClick={() => act(encodeURIComponent(source.source_id) + "/suggest")}>Find replacement</button>}
-        </div>
-      </li>
-    })}</ul></>
+        </td></tr>}</Fragment>
+      })}</tbody></table></>
 }
