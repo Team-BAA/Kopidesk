@@ -76,3 +76,23 @@ earlier run after a publisher edits an article.
 The daily command saves its ingestion snapshot, then scores articles against the approved desk and groups coverage of each event across outlets. Scores of 6–10 qualify. Duplicate links receive 0 and a reason, with full text preferred over a summary. Separate reports can support the same event. The scorer accepts optional per-source weights from #45.
 
 For #22 and #37, use `BriefStore.load_article_selection(run_id)` alongside `load_ingestion_run(run_id)`. The selection contains scores and reasons keyed by article ID, groups of those IDs ordered by highest relevance, the “Left out today” list and funnel counts. Sources and languages count distinct values among articles read. Published stories stay at zero until the writer publishes. An absent selection means that stage has not completed, while a completed quiet run has an empty group list.
+
+## 5 December 2026 · #20 Web search gap fill
+
+Bryan selected `gpt-6.2-sol` for web search. Codex added one traced search per
+watchlist item after the feed step in the daily run. It keeps dated excerpts
+from the previous 24 hours under `web_search`, numbers their sentences, and
+skips URLs already stored by a feed or an earlier search. The same search
+function accepts a single outlet domain or a different date window for a story.
+
+Review caught an empty-result ambiguity. If the agent proposes articles and
+none of their URLs match the search tool's sources, the run now records the
+failure under `search_errors` for that item. Offline tests exercised both sides
+of the time window, feed precedence, SQLite reload, continuation after an
+incomplete search, and the single-call limit on the SDK request itself.
+
+## Issue #37 · Match stories to threads
+
+After article selection, the daily run compares grouped coverage with the same desk’s prior threads. The matcher returns a candidate thread ID or null. Code derives “updated since” from the latest recorded event through the run’s Malaysia date. For a new or undated thread, the first report supplies a linked publication date. Timeline extraction after checking belongs to #39.
+
+For #22, read `BriefStore.load_thread_matches(run_id).stories` in selection order. Each entry includes the article IDs, stable story ID, thread ID, status and date. For thread membership and events, call `thread_history(desk_id, run_at)` and take the threads dictionary. The stage can use existing normal briefs before backfill data is available. A repeated group keeps its original classification unless its supporting date was corrected.

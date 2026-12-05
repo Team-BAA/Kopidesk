@@ -206,6 +206,7 @@ class Correction(Record):
     before: Text
     after: Text | None  # null records removal
     evidence: list[Evidence] = Field(min_length=1)
+    planted: bool = False
 
 
 class Funnel(Record):

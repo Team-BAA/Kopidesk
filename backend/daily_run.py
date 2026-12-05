@@ -5,7 +5,8 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import ingestion, selection
+from backend import ingestion, selection, thread_matching, web_search
+from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
 
@@ -19,13 +20,28 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
         raise ValueError(f"No approved desk for {desk_id}.")
     sources = [ingestion.fetch_source(source, run_at) for source in desk.sources]
     run = ingestion.IngestionRun(id=str(uuid4()), desk_id=desk.id, run_at=run_at, sources=sources)
-    store.save_ingestion_run(run)
-    try:
-        selected = asyncio.run(selection.select_articles(desk, run))
-    except Exception as exc:
-        exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
-        raise
-    store.save_article_selection(run.id, selected)
+
+    async def process_stories() -> None:
+        if desk.watchlist:
+            await web_search.fill_gaps(desk, run)
+        store.save_ingestion_run(run)
+        try:
+            selected = await selection.select_articles(desk, run)
+        except Exception as exc:
+            exc.add_note(f"Article selection failed. Ingested evidence is saved under run {run.id}.")
+            raise
+        store.save_article_selection(run.id, selected)
+        history, previous = store.thread_history(desk_id, run_at) if selected.stories else ({}, {})
+        for pin in desk.pinned_stories:
+            history.setdefault(pin.id, Thread(id=pin.id, title=pin.note, story_ids=[], events=[]))
+        try:
+            matches = await thread_matching.match_stories(run, selected, history, previous)
+        except Exception as exc:
+            exc.add_note(f"Thread matching failed. Selected articles are saved under run {run.id}.")
+            raise
+        store.save_thread_matches(run, matches)
+
+    asyncio.run(process_stories())
     return run
 
 

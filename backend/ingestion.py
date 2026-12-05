@@ -12,7 +12,7 @@ import feedparser
 import trafilatura
 from pydantic import AwareDatetime, Field, HttpUrl
 
-from backend.models import Article, DeskSource, Record, Sentence
+from backend.models import Article, DeskSource, ReadDepth, Record, Sentence
 from backend.source_fetch import SourceUnavailable, read_public
 
 
@@ -42,6 +42,13 @@ class IngestionRun(Record):
     desk_id: str
     run_at: AwareDatetime
     sources: list[SourceResult]
+    search_errors: dict[str, str] = Field(default_factory=dict)
+
+
+def article_id(source_id: str, url: str, depth: ReadDepth, sentences: list[Sentence]) -> str:
+    # A publisher can edit the same URL. Give changed evidence its own citation target.
+    evidence_key = "\n".join([source_id, url, depth, *(s.text for s in sentences)])
+    return str(uuid5(NAMESPACE_URL, evidence_key))
 
 
 def numbered_sentences(text: str) -> list[Sentence]:
@@ -145,10 +152,8 @@ def fetch_source(source: DeskSource, run_at: datetime) -> SourceResult:
         sentences = numbered_sentences(text)
         if not sentences:
             continue
-        # A publisher can edit the same URL. Give changed evidence its own citation target.
-        evidence_key = "\n".join([source.id, url, depth, *(s.text for s in sentences)])
         article = Article(
-            id=str(uuid5(NAMESPACE_URL, evidence_key)), source_id=source.id,
+            id=article_id(source.id, url, depth, sentences), source_id=source.id,
             outlet=source.name, url=url, language=source.language, source_type=source.source_type,
             read_depth=depth, sentences=sentences,
         )

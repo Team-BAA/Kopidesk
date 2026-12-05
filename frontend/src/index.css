@@ -38,6 +38,19 @@ nav { padding: 1rem 0; border-bottom: 1px solid; }
 ul { padding-left: 1.1rem; list-style: disc; }
 li + li { margin-top: .65rem; }
 footer { border: 0; }
+.correction { max-width: 70ch; overflow-wrap: anywhere; }
+.correction + .correction { margin-top: 1.5rem; border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+.correction h3 { font-size: 1.2rem; font-weight: 650; line-height: 1.25; }
+.correction small { display: inline-block; margin-top: .4rem; }
+.correction-wording { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+.correction-wording > div { border-top: 2px solid var(--rule); padding-top: .45rem; }
+.correction-wording > div + div { border-color: currentColor; }
+.correction dt, .correction h4 { font-size: .875rem; font-weight: 650; }
+.correction dd { margin-top: .25rem; }
+.correction-source { margin-top: .5rem; }
+.correction-source a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.correction blockquote { border-left: 2px solid var(--rule); padding-left: .8rem; margin: .4rem 0; }
+.sentence-number, .correction-reason { font-size: .875rem; color: #515655; }
 @media (max-width: 640px) {
   main { padding-top: 1rem; }
   .funnel div { padding-inline: .35rem; justify-content: flex-end; }
