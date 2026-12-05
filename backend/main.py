@@ -7,6 +7,7 @@ from backend.desk_approval import router as approval_router
 from backend.desk_proposals import router as desk_router
 from backend.models import Brief, SourceHealth, Story
 from backend.storage import BriefStore, database_path
+from backend.story_questions import StoryAnswer, StoryQuestion, answer_question
 
 
 @asynccontextmanager
@@ -44,6 +45,11 @@ def read_story(story_id: str, brief: CurrentBrief) -> Story:
         if story.id == story_id:
             return story
     raise HTTPException(status_code=404, detail="Story is absent from the current brief")
+
+
+@app.post("/desks/{desk_id}/stories/{story_id}/questions")
+async def ask_story(question: StoryQuestion, story: Annotated[Story, Depends(read_story)]) -> StoryAnswer:
+    return await answer_question(story, question.question)
 
 
 @app.get("/desks/{desk_id}/source-health")

@@ -34,6 +34,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/stories/{story_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Story */
+        post: operations["ask_story_desks__desk_id__stories__story_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/{desk_id}/source-health": {
         parameters: {
             query?: never;
@@ -160,6 +177,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnswerSource */
+        AnswerSource: {
+            /** Article Id */
+            article_id: string;
+            /** Outlet */
+            outlet: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            /** Sentences */
+            sentences: components["schemas"]["Sentence"][];
         /** Approval */
         Approval: {
             /** Name */
@@ -502,8 +532,28 @@ export interface components {
             draft: components["schemas"]["WriterDraft"];
             thread_id?: components["schemas"]["Text"] | null;
         };
+        /** StoryAnswer */
+        StoryAnswer: {
+            /**
+             * Label
+             * @default Answer from the sources
+             * @constant
+             */
+            label: "Answer from the sources";
+            /** Covered */
+            covered: boolean;
+            /** Answer */
+            answer: string;
+            /** Sources */
+            sources: components["schemas"]["AnswerSource"][];
+        };
         /** @enum {string} */
         StoryLabel: "confirmed" | "reported" | "unconfirmed";
+        /** StoryQuestion */
+        StoryQuestion: {
+            /** Question */
+            question: string;
+        };
         /** @enum {string} */
         StoryStatus: "new" | "updated";
         Text: string;
@@ -634,6 +684,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Story"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_story_desks__desk_id__stories__story_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryAnswer"];
                 };
             };
             /** @description Validation Error */
