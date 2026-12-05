@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import BriefAudio from "./BriefAudio"
 import StoryView from "./StoryView"
-import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import DeskSetup from "./DeskSetup"
 import Corrections from "./Corrections"
 import SourceHealthPanel from "./SourceHealthPanel"
@@ -20,7 +20,7 @@ const dateFormat = new Intl.DateTimeFormat("en-MY", {
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
 function StoryCard({ story, role, eventCount }: { story: Story, role: Role, eventCount: number }) {
-  const storyUrl = `/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`
+  const storyUrl = editionUrl(`/?desk=${encodeURIComponent(deskId)}&story=${encodeURIComponent(story.id)}`)
   return <article className="story">
     <div className="story-meta">
       <strong className={story.label === "unconfirmed" ? "warning" : ""}>{titleCase(story.label)}</strong>

@@ -221,6 +221,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desks/{desk_id}/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collection Status */
+        get: operations["collection_status_desks__desk_id__collection_get"];
+        put?: never;
+        /** Start Collection */
+        post: operations["start_collection_desks__desk_id__collection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desks/drafts": {
         parameters: {
             query?: never;
@@ -401,6 +419,30 @@ export interface components {
             text: components["schemas"]["Text"];
             /** Evidence */
             evidence: (components["schemas"]["Evidence"] | components["schemas"]["PendingCitation"])[];
+        };
+        /** CollectionRequest */
+        CollectionRequest: {
+            /**
+             * Lookback Days
+             * @constant
+             */
+            lookback_days: 7;
+        };
+        /** CollectionStatus */
+        CollectionStatus: {
+            /**
+             * State
+             * @default idle
+             * @enum {string}
+             */
+            state: "idle" | "running" | "complete" | "failed";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Brief Id */
+            brief_id?: string | null;
         };
         /** Correction */
         Correction: {
@@ -830,7 +872,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     read_brief_desks__desk_id__brief_get: {
         parameters: {
-            query?: never;
+            query?: {
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 desk_id: string;
@@ -861,7 +905,9 @@ export interface operations {
     };
     read_story_desks__desk_id__stories__story_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 story_id: string;
@@ -893,7 +939,9 @@ export interface operations {
     };
     ask_story_desks__desk_id__stories__story_id__questions_post: {
         parameters: {
-            query?: never;
+            query?: {
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 story_id: string;
@@ -929,7 +977,9 @@ export interface operations {
     };
     read_source_health_desks__desk_id__source_health_get: {
         parameters: {
-            query?: never;
+            query?: {
+                brief_id?: string | null;
+            };
             header?: never;
             path: {
                 desk_id: string;
@@ -1226,6 +1276,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Desk"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collection_status_desks__desk_id__collection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_collection_desks__desk_id__collection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                desk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionStatus"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { components } from "./lib/api"
-import { getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
+import { editionUrl, getCurrentBrief, pinnedTimeline, type Brief } from "./lib/brief"
 import QuoteTranslation from "./QuoteTranslation"
 import "./story-view.css"
 
@@ -171,7 +171,7 @@ function StoryEvidence({ story, events, endpoint, glosses }: {
       </li>)}</ul>
     </section>
     {events.length > 0 && <Timeline events={events} />}
-    <Questions endpoint={endpoint + "/questions"} articles={story.articles} />
+    <Questions endpoint={editionUrl(endpoint + "/questions", true)} articles={story.articles} />
   </>
 }
 
@@ -198,7 +198,7 @@ export default function StoryView({ deskId, storyId }: { deskId: string, storyId
   }, [story])
 
   return <main className="story-view">
-    <div className="mast"><b>KopiDesk</b><a href={`/?desk=${encodeURIComponent(deskId)}`}>Back to daily brief</a></div>
+    <div className="mast"><b>KopiDesk</b><a href={editionUrl(`/?desk=${encodeURIComponent(deskId)}`)}>Back to daily brief</a></div>
     {brief && story ? <StoryEvidence story={story} glosses={brief.quote_glosses} events={pinnedTimeline(brief, story)} endpoint={endpoint} /> : <>
       <h1>Story evidence</h1>
       {brief || error ? <p role="alert">{error || "This story is absent from the current brief."}</p> : <p role="status">Loading the stored story…</p>}

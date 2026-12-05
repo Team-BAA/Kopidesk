@@ -50,7 +50,8 @@ export default function SourceHealthPanel({ brief, open, onBriefChange }: {
   const revision = useRef(0)
   // Follow the parent panel's stored-brief refresh. Opening the panel never runs research.
   useEffect(() => {
-    if (!open || writing.current) return
+    // Replacement actions operate on the desk's current edition.
+    if (!open || writing.current || new URLSearchParams(location.search).has("brief")) return
     const controller = new AbortController()
     const version = revision.current
     async function refresh() {
