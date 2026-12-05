@@ -156,3 +156,15 @@ recording. The daily-run integration follows in #27 after the writer handoff.
 After checking, the daily run uses the saved article sentences for each matched pin to select new events. The source must state a complete event date on or before the run’s Malaysia date. Each event keeps its source sentence and link. The brief stores the updated thread and each story’s `timeline_event_count` together, before audio. The story page can use a positive count to link to that thread. Unpinned stories get zero. Older snapshots can omit the count.
 
 On the current pipeline a writer draft with pending citations keeps the previous timeline. The checking and repair integration in #27 should pass its final brief to this publication step. Offline replay covers both the pending and assessed paths.
+
+## Issue #51 · Email the stored brief
+
+Set `KOPIDESK_PUBLIC_URL` in the demo laptop’s local `.env` to the current public origin from #52. Use the same `KOPIDESK_DB` as the running app. Preview the current desk as a static HTML email with:
+
+```sh
+uv run --env-file .env python -m backend.brief_email sample-data-centres > brief-preview.html
+```
+
+For the phone demo, set the Gmail mailbox, its Google app password and the intended recipient in the three email fields shown in `.env.example`. Run the same command with `--send` and without the output redirection. Open the email on the phone and tap **Open the desk in KopiDesk**. Its text reflects the saved edition at send time. The link opens the current view for that desk.
+
+Gmail acceptance and handset receipt are separate checks. Repeating the command for the same edition and recipient suppresses a duplicate. An explicit SMTP rejection allows a retry. If the connection drops during submission, check Gmail’s Sent folder before trying to deliver again.
