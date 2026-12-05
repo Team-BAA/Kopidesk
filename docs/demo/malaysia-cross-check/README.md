@@ -1,60 +1,68 @@
 # Malaysia data centre briefing for a six-minute demo
 
-The presenter is a Malaysian data centre operations head walking into a capacity-planning meeting. The prepared desk covers three decisions with six short, linked article excerpts. Each of its six factual claims has support from two distinct publishers. Both reports in a pair cover the same disclosure. The counts describe agreement on what was reported.
+Open one page for a Malaysian head of operations walking into a capacity meeting. It contains ten distinct stories, 20 linked articles from 11 publishers, and three British English recordings. All passages, meeting questions and audio are stored in the database. Playback and evidence browsing work offline.
 
-## Open the preloaded database on the presentation laptop
+## Start on the presentation laptop
 
-With the repository and Python dependencies already installed, copy [the ready SQLite database](edition.sqlite3) to `malaysia-stage.sqlite3` in the repository root. From PowerShell there, run:
+From the repository root, with KopiDesk and its dependencies already installed, run these commands in PowerShell. The first makes a separate stage copy of [the preloaded database](edition.sqlite3). Choose an unused filename if that file already exists.
 
 ```powershell
-$env:KOPIDESK_DB = (Resolve-Path .\malaysia-stage.sqlite3).Path
+[IO.File]::Copy((Resolve-Path .\docs\demo\malaysia-cross-check\edition.sqlite3).Path, (Join-Path $PWD "malaysia-ten-stage.sqlite3"))
+$env:KOPIDESK_DB = (Resolve-Path .\malaysia-ten-stage.sqlite3).Path
 uv run --offline --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the six-minute briefing](http://127.0.0.1:8000/?desk=malaysia-dc-evidence&brief=malaysia-dc-2026-12-05). This database contains the source-reading demo. Use the loader below to put it alongside the other desks in your existing demo database.
+Open the **ten-story edition** directly. Select **60-second exec** beneath the header, then press **Play**. The single voice choice appears as **Original** in the player and uses the prerecorded British voice. [Open the ten-story edition on the presentation laptop](http://127.0.0.1:8000/?desk=malaysia-dc-evidence&brief=malaysia-dc-2026-12-05-ten)
 
-## Add the briefing to your existing database
+| Audio mode | Duration | Coverage |
+|---|---:|---|
+| 60-second exec | 1:00 | Grid connection charges, the Johor land deal and cooling water, each with a meeting question |
+| News anchor | 2:06 | The headline, evidence label and a second checked fact for all ten stories |
+| Podcast | 2:59 | A British host asks ten meeting questions and a second British voice gives the evidence for each |
 
-From the repository root, use the same `KOPIDESK_DB` setting as the app. With the project’s Python dependencies already installed, run once on the presentation computer:
+## Add the pack to an existing database
+
+With this revision of the repo on the laptop, use the same `KOPIDESK_DB` value as your running app and run the loader from the root. It imports the two editions and their audio. Existing desks and recordings are preserved. The original three-story bookmark also gains the executive recording.
 
 ```sh
 uv run --offline --no-sync python -m backend.load_malaysia_demo
 ```
 
-The loader adds a separate desk and prints the exact edition path. Start FastAPI if needed:
+If the page shows **3 stories**, open the ten-story link above. If it shows **No audio for this brief**, confirm that the server and loader use the same database file, then reopen the printed link. The old pack downloaded before this change contains no recordings.
 
-```sh
-uv run --offline --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+## Six minutes on stage
 
-Open the printed path on your local server. The prepared edition is also available from the desk switcher. On the projector, select **Finance** and click **2 sources agree, 0 differ** under the first story. The source names, verdicts and quotations are available locally. [Open the prepared edition](http://127.0.0.1:8000/?desk=malaysia-dc-evidence&brief=malaysia-dc-2026-12-05)
+| Time | Action |
+|---|---|
+| 0:00–1:15 | Open the ten-story edition, introduce the HoD’s meeting, select **60-second exec** and play it. |
+| 1:15–2:45 | Select **Finance**. Open **2 sources agree, 0 differ** on grid charges. Show the passages behind the price per kilowatt and the renewable requirement. |
+| 2:45–4:15 | Open the Johor land sale. Show the filing and the article, then ask which handover date depends on utility confirmation. |
+| 4:15–5:30 | Choose one of the remaining stories for a follow-up. The chip-importer story works for procurement and the SALAM cable story works for network resilience. |
+| 5:30–6:00 | Return to the talking points and close. |
 
-The bundled edition was assembled from editorially reviewed passages. KopiDesk’s citation and number checks were replayed on every claim–article pair. The coverage footer identifies how the edition was prepared. All six excerpts came from the full article or company filing. The desk contains frozen article links for this rehearsal.
+## Evidence and meeting questions
 
-## Prepare production checks and executive audio
+This is a retrospective prepared on 5 December 2026. The dates below are the publication dates in 2026. Each story has two factual claims. An editor compared both claims against both publications, and replayed KopiDesk’s citation and number checks on all 40 assessments. The agreement count shows that two publishers support the wording. For example, a public filing and a newspaper covering that filing share one underlying disclosure.
 
-While connected, with the app’s OpenAI key configured, the presenter can run:
+| Story | Date | What the HoD can ask | Sources |
+|---|---|---|---|
+| Grid connection charges | 3–4 Dec | Which tariff is in the next hall’s connection offer? | [Bernama](https://bernama.com/tv/news.php?id=2643470) · [Malay Mail](https://www.malaymail.com/news/malaysia/2026/12/04/digital-ministry-malaysias-rm3857b-data-centre-boom-draws-7pc-of-peninsulas-electricity-supply/245836) |
+| Johor land sale | 2 Dec | Which customer handovers depend on written power confirmation? | [Crescendo Corporation (Bursa filing via KLSE Screener)](https://cdn.klsescreener.com/v2/announcements/view/11714577) · [The Edge Malaysia](https://theedgemalaysia.com/node/828218) |
+| Johor water allocation | 20 Nov | How much headroom does our site have on a hot day? | [The Star](https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told) · [Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057) |
+| Nvidia chip importers | 1 Dec | Who can document the importer and intended end customer for each GPU shipment? | [Reuters (via CNA)](https://www.channelnewsasia.com/asia/malaysia-asks-us-names-firms-import-nvidia-chips-6595596) · [The Star](https://www.thestar.com.my/news/nation/2026/12/01/us-must-list-nvidia-chip-importers-in-m039sia-to-help-monitor-export-restrictions-says-minister) |
+| SALAM submarine cable | 17 Nov | Which of our existing carriers use independent physical routes? | [Telekom Malaysia (Bursa filing)](https://tm.listedcompany.com/news.html/id/2635312) · [The Star](https://www.thestar.com.my/business/business-news/2026/11/17/tm-receives-usp-notification-of-approval-for-salam-submarine-cable-project) |
+| Kempas cooling plant | 5 Nov | How long can the next hall run if its primary water supply fails? | [DayOne](https://dayonedc.com/headliners/dayone-expands-water-infrastructure-to-advance-johors-sustainable-growth) · [The Star](https://www.thestar.com.my/news/nation/2026/11/05/johor-govt-mulls-treating-surplus-water-from-data-centre-ops-for-public-consumption) |
+| Google campus plans | 4 Nov | Which critical shifts would be hardest to cover if hiring accelerates? | [Google Malaysia](https://blog.google/intl/en-my/company-news/inside-google/google-investment-malaysia-digital-infrastructure-november-2026/) · [Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/04/google-commits-additional-us15b-to-malaysia-data-centre-expansion-over-two-years-projects-37000-jobs-as-anwar-hails-investment/241985) |
+| Utility approvals | 28 Oct | Which sites have written water and power confirmation? | [Bernama](https://bernama.com/tv/news.php?id=2626853) · [The Edge Malaysia](https://theedgemalaysia.com/node/823645) |
+| Local content reporting | 14–15 Oct | Can we substantiate the local share of our purchases before the next report? | [Bernama](https://www.bernama.com/en/region/news.php?id=2620497) · [The Star](https://www.thestar.com.my/news/nation/2026/10/15/27-data-centre-projects-worth-rm22597bil-approved-under-task-force-says-digital-ministry) |
+| AirTrunk capacity plans | 30 Apr | How much competing capacity has an actual energisation date? | [AirTrunk](https://airtrunk.com/airtrunk-doubles-down-in-malaysia-with-two-new-hyperscale-campuses-in-johor-bahru/) · [Data Center Dynamics](https://www.datacenterdynamics.com/en/news/airtrunk-to-develop-280mw-of-data-center-capacity-in-johor-malaysia/) |
+
+## Optional live preparation
+
+With an OpenAI credential configured, this command runs the production checker on the frozen passages. It saves a separate edition if every claim passes against both articles, then records a new executive bulletin. The anchor and podcast recordings carry over. A retry can reuse the saved checks. Use the exact edition path the command prints.
 
 ```sh
 uv run python -m backend.load_malaysia_demo --prepare-live
 ```
 
-This sends the frozen passages through the same checker used on a daily run. It saves a separate edition only if every pair passes, then records the 60-second executive preset. A retry reuses the saved checks and available recording. Bookmark the exact path the command prints. The default offline loader also selects that edition once it exists. [Open the model-checked edition after preparation](http://127.0.0.1:8000/?desk=malaysia-dc-evidence&brief=malaysia-dc-2026-12-05-checked)
-
-## What to show on stage
-
-| Time | Action and meeting question |
-|---|---|
-| 0:00–1:00 | Open the saved brief. Introduce the HoD’s meeting and switch to Finance. If prepared, play a short clip from the executive recording. |
-| 1:00–2:30 | Open the grid story’s agreement count. Show both passages reporting RM89.64 per kW and the 30% renewable requirement. Ask which rate is in the next hall’s connection offer. |
-| 2:30–4:00 | Open the land story. Compare the filing and the news report on the 9 June 2027 deadline for sale conditions. Ask which customer commitments depend on written power confirmation. |
-| 4:00–5:00 | Open the water story. The two reports give a statewide figure for 19 centres. Ask facilities for the individual site’s approved allocation and peak draw. |
-| 5:00–6:00 | Return to the saved talking points and close, with time for questions. |
-
-## Source pairs
-
-| Story | Publication dates | Underlying disclosure and the two articles |
-|---|---|---|
-| Grid connection | 3–4 Dec 2026 | Digital Ministry written parliamentary reply. The Malay Mail link is its separately bylined report. [Bernama](https://bernama.com/tv/news.php?id=2643470) · [Malay Mail](https://www.malaymail.com/news/malaysia/2026/12/04/digital-ministry-malaysias-rm3857b-data-centre-boom-draws-7pc-of-peninsulas-electricity-supply/245836) |
-| Johor land sale | 2 Dec 2026 | Company filing and The Edge’s coverage of it. KLSE Screener hosts the text of Crescendo’s filing. [Crescendo announcement](https://cdn.klsescreener.com/v2/announcements/view/11714577) · [The Edge Malaysia](https://theedgemalaysia.com/node/828218) |
-| Johor water | 20 Nov 2026 | State assembly remarks reported by Venesa Devi and Ben Tan. [The Star](https://www.thestar.com.my/news/nation/2026/11/20/data-centres-use-just-over-1-of-johor039s-treated-water-output-state-assembly-told) · [Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/20/johor-data-centres-water-usage-is-just-over-1pc-of-states-treated-water-production-says-exco/244057) |
+The distributed demo voices were prerecorded with Piper’s British English VCTK model, using speakers p225 and p226. The recordings open with a spoken AI-voice notice. KopiDesk’s daily pipeline continues to use its configured OpenAI speech model. The [voice model card](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/vctk/medium/MODEL_CARD) credits the [VCTK 0.92 corpus by Yamagishi, Veaux and MacDonald](https://datashare.ed.ac.uk/handle/10283/3443), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
