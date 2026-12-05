@@ -51,7 +51,7 @@ def test_approved_desk_and_backup_round_trip(setup):
     sample = load_sample(store)
     assert store.load_run_desk(sample.desk_id) is None
     notes.write_text("# Sources\n## Pinned stories\n- Johor power — grid capacity\n"
-                     "  matters for new sites.\n- Water reuse\n## Other\n- Ignore me\n")
+                     "  matters for new sites.\n- Water reuse\n## Other\n- Ignore me\n", encoding="utf-8")
     url = f"/desks/drafts/{did}/approve"
     response = client.post(url, json={"demo_backup": True})
     assert response.status_code == 200, response.text
@@ -71,7 +71,7 @@ def test_approved_desk_and_backup_round_trip(setup):
 def test_approval_rejects_unready_demo(setup, change):
     client, store, draft, save, notes = setup
     if change != "no_pins":
-        notes.write_text("## Pinned stories\n- Grid expansion\n")
+        notes.write_text("## Pinned stories\n- Grid expansion\n", encoding="utf-8")
     if change == "incomplete":
         draft["scorecard"].pop()
     if change == "unreachable":
