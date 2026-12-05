@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Industry Desk",
+    title="KopiDesk",
     lifespan=lifespan,
     description="Load the offline sample with `uv run python -m backend.load_sample` "
     "and use desk ID `sample-data-centres`.",
