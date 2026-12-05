@@ -38,6 +38,13 @@ def model_verdict(numbers, verdict: Verdict = "supported", article_id="source-a"
     ("December 5, 2026", "pada 5 Disember 2026"),
     ("two new facilities", "dua pusat data baharu"),
     ("three campuses", "共有三个园区。"),
+    ("December 5", "work starts on 5 Disember 2026"),
+    ("in 2026", "项目将于2026年竣工。"),
+    ("Q3 2027", "2027年第三季度"),
+    ("the first half of 2026", "separuh pertama 2026 (1H2026)"),
+    ("0.7%", "百分之零点七"),
+    ("US$1.2 billion", "十二亿美元"),
+    ("20 kW", "20千瓦"),
 ])
 def test_equivalent_figures_preserve_support(claim, source):
     result = apply_code_checks(claim, article(source), model_verdict([1]))
@@ -57,6 +64,10 @@ def test_equivalent_figures_preserve_support(claim, source):
     ("5 December", "December 1, with 5 sites opening"),
     ("three data centres", "two data centres"),
     ("0.7%", "0.7 MW"), ("-3%", "+3%"),
+    (".7%", "7%"), ("20 TB", "20 GB"), ("0.5 ms", "0.5 kg"),
+    ("1H2026", "1H2027"), ("H1 2026", "H2 2026"),
+    ("RM3 per MW", "RM3 million per MW"),
+    ("three percentage points", "3%"),
 ])
 def test_mismatch_overrides_support_with_a_reason(claim, source):
     result = apply_code_checks(claim, article(source), model_verdict([1]))
