@@ -19,6 +19,8 @@ The browser made only local requests and reported no uncaught JavaScript errors.
 
 Talking points and Left out today landed at the top of the page when the URL fragment arrived before the stored brief. The brief now restores focus and scroll after rendering either target. The repeat pass also verified the existing Corrections and Source health links.
 
+For the offline backup rehearsal, follow [Restore and play the offline sample](../frontend/README.md#restore-and-play-the-offline-sample).
+
 ## Freeze rehearsal still due
 
 - Exercise outage, rerun and Reset by clicking presenter controls when those controls ship. This build exposes the actions through the API.

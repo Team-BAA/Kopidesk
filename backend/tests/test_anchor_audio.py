@@ -334,3 +334,33 @@ def test_failed_extra_voice_can_be_retried(setup):
         assert client.get(original.file).status_code == 200
     speech.side_effect = None
     asyncio.run(anchor.generate_voice(store, original, "anchor", "british"))
+
+
+def test_reloading_offline_sample_keeps_prepared_audio(setup):
+    store, sample, _, planner, speech = setup
+    recordings = {
+        preset: asyncio.run(anchor.generate_audio(store, sample, preset))
+        for preset in anchor.AUDIO_PRESETS
+    }
+    planner.reset_mock()
+    speech.reset_mock()
+    with TestClient(app) as client:
+        clips = {preset: client.get(audio.file).content for preset, audio in recordings.items()}
+        other = sample.model_copy(update={"id": "active-outage", "kind": "outage_test"})
+        store.save_brief(other)
+        store.select_demo_brief(sample.desk_id, other.kind, other.id)
+        desk = store.load_desk(sample.desk_id)
+        store.save_desk(desk.model_copy(update={"status": "approved"}))
+
+        reloaded = load_sample(BriefStore(store.path))
+        assert reloaded.audio == recordings
+        assert store.current_brief(sample.desk_id).id == other.id
+        assert store.load_desk(sample.desk_id).status == "approved"
+        saved = client.get(f"/desks/{sample.desk_id}/brief", params={"brief_id": sample.id}).json()
+        for preset, audio in recordings.items():
+            assert saved["audio"][preset] == audio.model_dump()
+            served = client.get(audio.file)
+            assert served.status_code == 200 and served.headers["content-type"] == "audio/wav"
+            assert served.content.startswith(b"RIFF") and served.content == clips[preset]
+    planner.assert_not_awaited()
+    speech.assert_not_awaited()
