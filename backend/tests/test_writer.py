@@ -138,3 +138,29 @@ def test_invalid_writer_output_preserves_previous_brief(edition, fault):
     assert run.id in error.value.__notes__[0]
     assert store.load_article_selection(run.id) is not None
     assert store.current_brief(desk.id) == previous
+
+
+def test_saved_writer_draft_passes_directly_to_checker(edition, monkeypatch):
+    from backend import claim_checker
+
+    desk, run, _, _, _, store = edition
+    daily_run.run_daily(store, desk.id, run.run_at)
+    story = store.current_brief(desk.id).stories[0]
+
+    async def review(agent, raw, **kwargs):
+        assert agent is claim_checker.checker
+        payload = json.loads(raw)
+        reply = Mock()
+        reply.final_output_as.return_value = claim_checker.SourceVerdicts(verdicts=[
+            claim_checker.ClaimVerdict(claim_number=c["number"], verdict="not_in_source",
+                                       sentence_numbers=[], reason="No supporting sentence.")
+            for c in payload["claims"]
+        ])
+        return reply
+
+    monkeypatch.setattr(claim_checker.Runner, "run", review)
+    results = asyncio.run(claim_checker.check_story(story.draft, story.articles))
+    assert [[e.article_id for e in row] for row in results] == [
+        claim.article_ids for claim in story.draft.claims
+    ]
+    assert all(e.verdict == "not_in_source" for row in results for e in row)
