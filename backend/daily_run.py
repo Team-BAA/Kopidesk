@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime
 from uuid import uuid4
 
-from backend import anchor_audio, ingestion, selection, source_health, thread_matching, timelines, web_search, writer
+from backend import anchor_audio, ingestion, repair, selection, source_health, thread_matching, timelines, web_search, writer
 from backend.models import Thread
 from backend.storage import BriefStore, database_path
 
@@ -50,8 +50,10 @@ def run_daily(store: BriefStore, desk_id: str, run_at: datetime) -> ingestion.In
             exc.add_note(f"Brief writing failed. Evidence, selection and thread matches are saved under run {run.id}.")
             raise
 
-        # #27 supplies the final checked brief here. Pending drafts retain existing history.
         try:
+            store.save_writer_edition(brief)
+            brief = await repair.check_brief(brief)
+            brief.source_health, brief.coverage_footer = writer.coverage(run, selected, brief.stories)
             await timelines.update_pinned_timelines(brief, desk.pinned_thread_ids)
             store.save_brief(brief)
         except Exception as exc:

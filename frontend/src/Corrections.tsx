@@ -41,16 +41,17 @@ export default function Corrections({ brief }: { brief: Brief }) {
     <h2 id="corrections-title">Corrections</h2>
     {brief.corrections.length === 0 ? <p>No corrections in this brief.</p> :
       <div>{brief.corrections.map((entry, index) => {
-        const story = brief.stories.find(item => item.id === entry.story_id)!
+        const published = brief.stories.find(item => item.id === entry.story_id)
+        const story = published ?? brief.withheld_stories?.find(item => item.id === entry.story_id)
         return <article className="correction" key={index}>
-          <h3>{story.headline.text}</h3>
+          <h3>{published?.headline.text ?? "Story withheld"}</h3>
           {entry.planted && <small>Test correction</small>}
           <dl className="correction-wording">
             <div><dt>Draft claim</dt><dd>{entry.before}</dd></div>
             <div><dt>{entry.after === null ? "Removed" : "Corrected"}</dt>
               <dd>{entry.after ?? "Left out of the published brief."}</dd></div>
           </dl>
-          <CorrectionEvidence evidence={entry.evidence} articles={story.articles} />
+          {story && <CorrectionEvidence evidence={entry.evidence} articles={story.articles} />}
         </article>
       })}</div>}
   </section>

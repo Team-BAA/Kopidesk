@@ -32,6 +32,7 @@ def edition(tmp_path, monkeypatch):
 
     monkeypatch.setattr(daily_run, "uuid4", lambda: brief.id)
     monkeypatch.setattr(daily_run.writer, "write_brief", AsyncMock(return_value=brief))
+    monkeypatch.setattr(daily_run.repair, "check_brief", AsyncMock(return_value=brief))
     monkeypatch.setattr(daily_run.anchor_audio, "generate_audio", AsyncMock())
     return store, desk, sample, brief
 
